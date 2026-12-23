@@ -1,0 +1,276 @@
+{
+  "site_name": "guasstasp's LUCA data",
+  "version": "2.0.0",
+  "built_at": "2026-12-22",
+  "chunk_limit_bytes": 3000000,
+  "boot_total_bytes": 1287236,
+  "all_total_bytes": 3395591,
+  "datasets": {
+    "vents": {
+      "tier": "boot",
+      "desc": "表 A · 721 个全球热液区主表",
+      "raw_bytes": 1796714,
+      "gz_bytes": 320995,
+      "gz_sha256": "b3a405828a1f703880b3896ece34dd00ca689199905fed36ced92a7b46e2d36f",
+      "parts": [
+        {
+          "file": "data/vents.json.gz.part0",
+          "bytes": 320995,
+          "sha256": "b3a405828a1f703880b3896ece34dd00ca689199905fed36ced92a7b46e2d36f"
+        }
+      ]
+    },
+    "samples_core": {
+      "tier": "boot",
+      "desc": "表 B · 6,788 条流体化学核心指标",
+      "raw_bytes": 6444041,
+      "gz_bytes": 558947,
+      "gz_sha256": "a1916cc53b3397e2f4477fb90e47cc4e8468c94d737e7ce5dfba9922deeffa92",
+      "parts": [
+        {
+          "file": "data/samples_core.json.gz.part0",
+          "bytes": 558947,
+          "sha256": "a1916cc53b3397e2f4477fb90e47cc4e8468c94d737e7ce5dfba9922deeffa92"
+        }
+      ]
+    },
+    "sulfides": {
+      "tier": "boot",
+      "desc": "表 C · 1,968 条海底块状硫化物矿床记录",
+      "raw_bytes": 1637996,
+      "gz_bytes": 158253,
+      "gz_sha256": "1c2c0be0a6b3827da8fb8e34ec30b32ca8b2a08e8f63d5759c53f3f4ad4af35a",
+      "parts": [
+        {
+          "file": "data/sulfides.json.gz.part0",
+          "bytes": 158253,
+          "sha256": "1c2c0be0a6b3827da8fb8e34ec30b32ca8b2a08e8f63d5759c53f3f4ad4af35a"
+        }
+      ]
+    },
+    "references": {
+      "tier": "boot",
+      "desc": "表 D · 文献库与热液区关联",
+      "raw_bytes": 376352,
+      "gz_bytes": 61696,
+      "gz_sha256": "b28bbb3ff44ace9251ceee0d2a5444b002bb79f580876f1314ad1ea12de24eaf",
+      "parts": [
+        {
+          "file": "data/references.json.gz.part0",
+          "bytes": 61696,
+          "sha256": "b28bbb3ff44ace9251ceee0d2a5444b002bb79f580876f1314ad1ea12de24eaf"
+        }
+      ]
+    },
+    "census": {
+      "tier": "boot",
+      "desc": "全球蛇纹石化热液区普查表",
+      "raw_bytes": 24841,
+      "gz_bytes": 2880,
+      "gz_sha256": "dc14f5ebecb0c5a7713a743ed6164b2dc203fe6898b04ddfa470b06aeb24726c",
+      "parts": [
+        {
+          "file": "data/census.json.gz.part0",
+          "bytes": 2880,
+          "sha256": "dc14f5ebecb0c5a7713a743ed6164b2dc203fe6898b04ddfa470b06aeb24726c"
+        }
+      ]
+    },
+    "star_pca": {
+      "tier": "boot",
+      "desc": "化学星图确定性 PCA 坐标与相似网络",
+      "raw_bytes": 108848,
+      "gz_bytes": 13259,
+      "gz_sha256": "1f4d082e4ddd8f14168211c4892b2307fc005ddf4c75ba581ccf4ab32d64aa24",
+      "parts": [
+        {
+          "file": "data/star_pca.json.gz.part0",
+          "bytes": 13259,
+          "sha256": "1f4d082e4ddd8f14168211c4892b2307fc005ddf4c75ba581ccf4ab32d64aa24"
+        }
+      ]
+    },
+    "ml_readiness": {
+      "tier": "boot",
+      "desc": "机器学习数据就绪度审计统计",
+      "raw_bytes": 6930,
+      "gz_bytes": 2061,
+      "gz_sha256": "4840da1ad531f3c82bb43958d206eb29ba3472174eb8461f8188cafdbc6cdc12",
+      "parts": [
+        {
+          "file": "data/ml_readiness.json.gz.part0",
+          "bytes": 2061,
+          "sha256": "4840da1ad531f3c82bb43958d206eb29ba3472174eb8461f8188cafdbc6cdc12"
+        }
+      ]
+    },
+    "geo_land": {
+      "tier": "boot",
+      "desc": "Natural Earth 50m 陆地海岸线",
+      "raw_bytes": 264540,
+      "gz_bytes": 87686,
+      "gz_sha256": "9a694a99a0ce35ac79a4203a497bc661560d9dcc351dca318982ce3e6c9f1e58",
+      "parts": [
+        {
+          "file": "data/geo_land.json.gz.part0",
+          "bytes": 87686,
+          "sha256": "9a694a99a0ce35ac79a4203a497bc661560d9dcc351dca318982ce3e6c9f1e58"
+        }
+      ]
+    },
+    "geo_bathymetry": {
+      "tier": "boot",
+      "desc": "Natural Earth 分级深海等深线（200m–8000m）",
+      "raw_bytes": 113489,
+      "gz_bytes": 39880,
+      "gz_sha256": "85e39369d8a12a03bf6cb053bf114dd7b8f0380f813476f586189a6da22f13df",
+      "parts": [
+        {
+          "file": "data/geo_bathymetry.json.gz.part0",
+          "bytes": 39880,
+          "sha256": "85e39369d8a12a03bf6cb053bf114dd7b8f0380f813476f586189a6da22f13df"
+        }
+      ]
+    },
+    "geo_plates": {
+      "tier": "boot",
+      "desc": "PB2002 全球洋中脊/海沟/转换断层板块边界",
+      "raw_bytes": 140063,
+      "gz_bytes": 22492,
+      "gz_sha256": "a9d40aaa3616d666fe82916e96e8b06685b9da8c3f96f88c4c3c10e367555139",
+      "parts": [
+        {
+          "file": "data/geo_plates.json.gz.part0",
+          "bytes": 22492,
+          "sha256": "a9d40aaa3616d666fe82916e96e8b06685b9da8c3f96f88c4c3c10e367555139"
+        }
+      ]
+    },
+    "sources": {
+      "tier": "boot",
+      "desc": "数据来源、版本与许可证清单",
+      "raw_bytes": 6294,
+      "gz_bytes": 2696,
+      "gz_sha256": "3c0aa900ec859d661cb2080e227321557856931c7e933756cca41d3bd70749d9",
+      "parts": [
+        {
+          "file": "data/sources.json.gz.part0",
+          "bytes": 2696,
+          "sha256": "3c0aa900ec859d661cb2080e227321557856931c7e933756cca41d3bd70749d9"
+        }
+      ]
+    },
+    "field_dictionary": {
+      "tier": "boot",
+      "desc": "全库字段字典",
+      "raw_bytes": 30756,
+      "gz_bytes": 6160,
+      "gz_sha256": "79135e72ff779f7f0fa62036e3bcb681994404d5d9603d11564e4934badd2df7",
+      "parts": [
+        {
+          "file": "data/field_dictionary.json.gz.part0",
+          "bytes": 6160,
+          "sha256": "79135e72ff779f7f0fa62036e3bcb681994404d5d9603d11564e4934badd2df7"
+        }
+      ]
+    },
+    "match_review": {
+      "tier": "boot",
+      "desc": "两库合并待核查匹配队列",
+      "raw_bytes": 70742,
+      "gz_bytes": 10037,
+      "gz_sha256": "d82e3a9f7884c9ffac9a774a6bb067a6ec257f17b15a4c97711564299922c592",
+      "parts": [
+        {
+          "file": "data/match_review.json.gz.part0",
+          "bytes": 10037,
+          "sha256": "d82e3a9f7884c9ffac9a774a6bb067a6ec257f17b15a4c97711564299922c592"
+        }
+      ]
+    },
+    "raw_summary": {
+      "tier": "boot",
+      "desc": "原始检出限层统计摘要",
+      "raw_bytes": 89,
+      "gz_bytes": 94,
+      "gz_sha256": "b7439fea268dcff076cafd350a39ab5b4a4a30d89c8cf0f08ccf9d965c4ae62c",
+      "parts": [
+        {
+          "file": "data/raw_summary.json.gz.part0",
+          "bytes": 94,
+          "sha256": "b7439fea268dcff076cafd350a39ab5b4a4a30d89c8cf0f08ccf9d965c4ae62c"
+        }
+      ]
+    },
+    "unmerged_summary": {
+      "tier": "boot",
+      "desc": "未合并来源层统计摘要",
+      "raw_bytes": 93,
+      "gz_bytes": 100,
+      "gz_sha256": "b68646a6dfc81f20cfc66f8bc6ab9ad455ffc63d9817b580bca6c073ee086cf1",
+      "parts": [
+        {
+          "file": "data/unmerged_summary.json.gz.part0",
+          "bytes": 100,
+          "sha256": "b68646a6dfc81f20cfc66f8bc6ab9ad455ffc63d9817b580bca6c073ee086cf1"
+        }
+      ]
+    },
+    "samples_full": {
+      "tier": "lazy",
+      "desc": "表 B 完整 204 列全参数（6,788 条）",
+      "raw_bytes": 3510638,
+      "gz_bytes": 562529,
+      "gz_sha256": "d77a2a811490e88e1f263a0cf30074e2a1e0b42e11ebd3bd658d5c0e40223178",
+      "parts": [
+        {
+          "file": "data/samples_full.json.gz.part0",
+          "bytes": 562529,
+          "sha256": "d77a2a811490e88e1f263a0cf30074e2a1e0b42e11ebd3bd658d5c0e40223178"
+        }
+      ]
+    },
+    "samples_unmerged": {
+      "tier": "lazy",
+      "desc": "表 B 逐文献未合并流体记录（8,618 条）",
+      "raw_bytes": 4629842,
+      "gz_bytes": 504959,
+      "gz_sha256": "54576ce443dcd759bc5d371049388b8e2a832989d868dadd88c666500463fe8a",
+      "parts": [
+        {
+          "file": "data/samples_unmerged.json.gz.part0",
+          "bytes": 504959,
+          "sha256": "54576ce443dcd759bc5d371049388b8e2a832989d868dadd88c666500463fe8a"
+        }
+      ]
+    },
+    "samples_raw": {
+      "tier": "lazy",
+      "desc": "表 B 原始值、原单位与检出限 BDL 层（8,580 条）",
+      "raw_bytes": 7934585,
+      "gz_bytes": 1010699,
+      "gz_sha256": "c68463dfa24b756c0321cff720f5c4dd2ddda5c2be7ae5374e7b453020515da4",
+      "parts": [
+        {
+          "file": "data/samples_raw.json.gz.part0",
+          "bytes": 1010699,
+          "sha256": "c68463dfa24b756c0321cff720f5c4dd2ddda5c2be7ae5374e7b453020515da4"
+        }
+      ]
+    },
+    "merge_history": {
+      "tier": "lazy",
+      "desc": "MARHYS 4.0 样品合并历史日志（1,833 条）",
+      "raw_bytes": 619732,
+      "gz_bytes": 30168,
+      "gz_sha256": "d67ee384e96776b38c58774713797daac332d1a784067ce33e986ed4e165b8e6",
+      "parts": [
+        {
+          "file": "data/merge_history.json.gz.part0",
+          "bytes": 30168,
+          "sha256": "d67ee384e96776b38c58774713797daac332d1a784067ce33e986ed4e165b8e6"
+        }
+      ]
+    }
+  }
+}
