@@ -3,8 +3,8 @@
   "version": "2.0.0",
   "built_at": "2026-12-22",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1412859,
-  "all_total_bytes": 3521214,
+  "boot_total_bytes": 1423057,
+  "all_total_bytes": 3531412,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -149,14 +149,14 @@
     "sources": {
       "tier": "boot",
       "desc": "数据来源、版本与许可证清单",
-      "raw_bytes": 10410,
-      "gz_bytes": 4130,
-      "gz_sha256": "458c382f2ec8d21bce7b1ef734d533a0f9e79ac12938a04a967326a4d2dd2340",
+      "raw_bytes": 10649,
+      "gz_bytes": 4288,
+      "gz_sha256": "363097ca73b92c050e0a82017c1f3c4753287ce95c1576730c42d492294d53bb",
       "parts": [
         {
           "file": "data/sources.json.gz.part0",
-          "bytes": 4130,
-          "sha256": "458c382f2ec8d21bce7b1ef734d533a0f9e79ac12938a04a967326a4d2dd2340"
+          "bytes": 4288,
+          "sha256": "363097ca73b92c050e0a82017c1f3c4753287ce95c1576730c42d492294d53bb"
         }
       ]
     },
@@ -219,28 +219,28 @@
     "literature_screened": {
       "tier": "boot",
       "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
-      "raw_bytes": 476560,
-      "gz_bytes": 116220,
-      "gz_sha256": "0a3f07e99e923851507ad5e474af22412244606c7a4a7d6f52d802ebbac96464",
+      "raw_bytes": 430327,
+      "gz_bytes": 103095,
+      "gz_sha256": "4796732c587aeae106380f4a29212be4dab48bb88455a7c97e6160e4b524e72a",
       "parts": [
         {
           "file": "data/literature_screened.json.gz.part0",
-          "bytes": 116220,
-          "sha256": "0a3f07e99e923851507ad5e474af22412244606c7a4a7d6f52d802ebbac96464"
+          "bytes": 103095,
+          "sha256": "4796732c587aeae106380f4a29212be4dab48bb88455a7c97e6160e4b524e72a"
         }
       ]
     },
     "patents": {
       "tier": "boot",
       "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
-      "raw_bytes": 22676,
-      "gz_bytes": 5339,
-      "gz_sha256": "cedbc1a6e45bce11c9daf3dced1d3c7b644d58b1bc3e4bf08230b68090d6250d",
+      "raw_bytes": 29464,
+      "gz_bytes": 5845,
+      "gz_sha256": "b667d96102af325c460e8596896f5e5c98a58e3573d824292fa61784cd5f1bab",
       "parts": [
         {
           "file": "data/patents.json.gz.part0",
-          "bytes": 5339,
-          "sha256": "cedbc1a6e45bce11c9daf3dced1d3c7b644d58b1bc3e4bf08230b68090d6250d"
+          "bytes": 5845,
+          "sha256": "b667d96102af325c460e8596896f5e5c98a58e3573d824292fa61784cd5f1bab"
         }
       ]
     },
@@ -255,6 +255,34 @@
           "file": "data/iodp_serpentinite.json.gz.part0",
           "bytes": 2630,
           "sha256": "ec2128c08233345004c4aa59b88240cf55d66892e42e1880244f1b5fdd6062d9"
+        }
+      ]
+    },
+    "biology_summary": {
+      "tier": "boot",
+      "desc": "全球海底热液生物群落与微生物专题汇总（InterRidge + IODP 357）",
+      "raw_bytes": 123246,
+      "gz_bytes": 21931,
+      "gz_sha256": "b5ab20e3e376e53f73c24a33a46951202e3aa2e87b2302df1fd4711c39376560",
+      "parts": [
+        {
+          "file": "data/biology_summary.json.gz.part0",
+          "bytes": 21931,
+          "sha256": "b5ab20e3e376e53f73c24a33a46951202e3aa2e87b2302df1fd4711c39376560"
+        }
+      ]
+    },
+    "deposits_summary": {
+      "tier": "boot",
+      "desc": "全球海底块状硫化物矿床与矿物组合统计汇总（USGS SMS）",
+      "raw_bytes": 1590,
+      "gz_bytes": 728,
+      "gz_sha256": "fe85ba0c417fcd1da24bde401f9b13ea1b6bef44f0a863ebd05c1a93d44700e8",
+      "parts": [
+        {
+          "file": "data/deposits_summary.json.gz.part0",
+          "bytes": 728,
+          "sha256": "fe85ba0c417fcd1da24bde401f9b13ea1b6bef44f0a863ebd05c1a93d44700e8"
         }
       ]
     },
