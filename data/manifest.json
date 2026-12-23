@@ -3,8 +3,8 @@
   "version": "2.0.0",
   "built_at": "2026-12-22",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1423057,
-  "all_total_bytes": 3531412,
+  "boot_total_bytes": 1507879,
+  "all_total_bytes": 3953833,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -149,14 +149,14 @@
     "sources": {
       "tier": "boot",
       "desc": "数据来源、版本与许可证清单",
-      "raw_bytes": 10649,
-      "gz_bytes": 4288,
-      "gz_sha256": "363097ca73b92c050e0a82017c1f3c4753287ce95c1576730c42d492294d53bb",
+      "raw_bytes": 11366,
+      "gz_bytes": 4570,
+      "gz_sha256": "7bf33bf76d48c507ebfe39225fcc169cf94874df5f311a41b8213d8457032c73",
       "parts": [
         {
           "file": "data/sources.json.gz.part0",
-          "bytes": 4288,
-          "sha256": "363097ca73b92c050e0a82017c1f3c4753287ce95c1576730c42d492294d53bb"
+          "bytes": 4570,
+          "sha256": "7bf33bf76d48c507ebfe39225fcc169cf94874df5f311a41b8213d8457032c73"
         }
       ]
     },
@@ -219,28 +219,28 @@
     "literature_screened": {
       "tier": "boot",
       "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
-      "raw_bytes": 430327,
-      "gz_bytes": 103095,
-      "gz_sha256": "4796732c587aeae106380f4a29212be4dab48bb88455a7c97e6160e4b524e72a",
+      "raw_bytes": 711624,
+      "gz_bytes": 184315,
+      "gz_sha256": "24556ff24e62c54c5020a9b103b071dacdcfb79cf14afaecaa9d31e53712add5",
       "parts": [
         {
           "file": "data/literature_screened.json.gz.part0",
-          "bytes": 103095,
-          "sha256": "4796732c587aeae106380f4a29212be4dab48bb88455a7c97e6160e4b524e72a"
+          "bytes": 184315,
+          "sha256": "24556ff24e62c54c5020a9b103b071dacdcfb79cf14afaecaa9d31e53712add5"
         }
       ]
     },
     "patents": {
       "tier": "boot",
       "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
-      "raw_bytes": 29464,
-      "gz_bytes": 5845,
-      "gz_sha256": "b667d96102af325c460e8596896f5e5c98a58e3573d824292fa61784cd5f1bab",
+      "raw_bytes": 45576,
+      "gz_bytes": 9165,
+      "gz_sha256": "c73a3479d5eeeee82fbedc6860582c33bbb2956a2196837e91bb3da5b9f4cdfa",
       "parts": [
         {
           "file": "data/patents.json.gz.part0",
-          "bytes": 5845,
-          "sha256": "b667d96102af325c460e8596896f5e5c98a58e3573d824292fa61784cd5f1bab"
+          "bytes": 9165,
+          "sha256": "c73a3479d5eeeee82fbedc6860582c33bbb2956a2196837e91bb3da5b9f4cdfa"
         }
       ]
     },
@@ -283,6 +283,20 @@
           "file": "data/deposits_summary.json.gz.part0",
           "bytes": 728,
           "sha256": "fe85ba0c417fcd1da24bde401f9b13ea1b6bef44f0a863ebd05c1a93d44700e8"
+        }
+      ]
+    },
+    "paleo_plates": {
+      "tier": "lazy",
+      "desc": "GPlates MERDITH2021 0–1000 Ma 全球板块重建与蛇纹石化载体轨迹",
+      "raw_bytes": 1061084,
+      "gz_bytes": 337599,
+      "gz_sha256": "f1a0b8017f682ff638aea119de564d38431448a951a24d45e34cb2799a901e79",
+      "parts": [
+        {
+          "file": "data/paleo_plates.json.gz.part0",
+          "bytes": 337599,
+          "sha256": "f1a0b8017f682ff638aea119de564d38431448a951a24d45e34cb2799a901e79"
         }
       ]
     },

@@ -329,7 +329,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: var(--accent-bright);
 }
 
-/* ============================== 主体两栏布局 ============================== */
+/* ============================== 主体布局（按板块专属配置） ============================== */
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--dossier-width);
@@ -337,7 +337,91 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   padding: 16px var(--pad-x);
   align-items: start;
 }
+.workspace.full-width {
+  grid-template-columns: minmax(0, 1fr);
+}
 .main-stage { min-width: 0; }
+
+/* 多热液区对比选择栏与胶囊标签 */
+.compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 9px 12px;
+  margin-top: 8px;
+  background: rgba(8, 15, 32, 0.72);
+  border: 1px solid var(--border-map);
+  border-radius: 8px;
+  font-size: 0.86rem;
+}
+.compare-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 7px;
+  border-radius: 99px;
+  background: rgba(18, 26, 42, 0.92);
+  border: 1px solid var(--border-map);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+.compare-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 7px;
+}
+.compare-chip button {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: 0 2px;
+  font-size: 0.88rem;
+  line-height: 1;
+}
+.compare-chip button:hover { color: var(--cat-warn); }
+
+/* 板块演化重建与名词百科专属双栏 */
+.module-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 28vw, 410px);
+  gap: 16px;
+  align-items: start;
+}
+.module-side-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  position: sticky;
+  top: 66px;
+  max-height: calc(100vh - 82px);
+  overflow: auto;
+}
+.epoch-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-top: none;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+.epoch-slider {
+  flex: 1;
+  min-width: 220px;
+  accent-color: var(--accent-bright);
+  cursor: pointer;
+}
+.term-card.selected {
+  border-color: var(--accent-bright);
+  background: rgba(106, 241, 200, 0.08);
+}
+.term-card.clickable { cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
+.term-card.clickable:hover { border-color: var(--cat-primary); }
 
 /* ============================== 右侧选中对象档案栏 ============================== */
 .dossier {
@@ -997,8 +1081,8 @@ dialog.light-dialog::backdrop {
 
 /* ============================== 响应式 ============================== */
 @media (max-width: 980px) {
-  .workspace { grid-template-columns: 1fr; }
-  .dossier { position: static; max-height: none; }
+  .workspace, .module-split { grid-template-columns: 1fr; }
+  .dossier, .module-side-panel { position: static; max-height: none; }
   .relations-grid, .chart-grid-two, .compare-duo, .split-index { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
@@ -1014,7 +1098,7 @@ dialog.light-dialog::backdrop {
 <header class="topbar">
   <a class="brand" href="#map" aria-label="guasstasp's LUCA data 首页">
     <span>guasstasp's <span class="brand-accent">LUCA</span> data</span>
-    <span class="brand-tag">v4.0 · 海底热液与蛇纹石化</span>
+    <span class="brand-tag">v5.0 · 海底热液与蛇纹石化</span>
   </a>
 
   <div class="search-shell">
@@ -1040,6 +1124,7 @@ dialog.light-dialog::backdrop {
 
 <nav id="tab-bar" class="tab-bar" role="tablist" aria-label="功能模块切换">
   <button class="tab-btn" role="tab" data-tab="map" aria-selected="true">全球分布图</button>
+  <button class="tab-btn" role="tab" data-tab="paleo" aria-selected="false">板块演化重建</button>
   <button class="tab-btn" role="tab" data-tab="star" aria-selected="false">化学星图与雷达</button>
   <button class="tab-btn" role="tab" data-tab="chemistry" aria-selected="false">流体化学与相图</button>
   <button class="tab-btn" role="tab" data-tab="serpentinization" aria-selected="false">蛇纹石化专题</button>
@@ -1050,7 +1135,7 @@ dialog.light-dialog::backdrop {
   <button class="tab-btn" role="tab" data-tab="glossary" aria-selected="false">名词百科</button>
 </nav>
 
-<main class="workspace">
+<main id="workspace-shell" class="workspace">
   <div id="main-stage" class="main-stage"></div>
   <aside id="dossier-panel" class="dossier" aria-live="polite"></aside>
 </main>
@@ -1068,15 +1153,18 @@ dialog.light-dialog::backdrop {
   </div>
 </section>
 
-<section class="legend-band">
-  <details open>
-    <summary>图例、板块边界与数据依据说明</summary>
+<section id="legend-band" class="legend-band">
+  <details>
+    <summary>地图图例、板块边界与数据质量说明</summary>
     <div id="legend-body" class="legend-body"></div>
   </details>
 </section>
 
 <footer class="site-footer">
-  <p>数据底座与许可：InterRidge v3.4（CC-BY-NC-SA-4.0）· MARHYS 4.0（CC-BY-4.0）· USGS SMS-MetalML v1.1（Public Domain / CC0）· PANGAEA IODP Exp 357（CC-BY-3.0）· OpenAlex 元数据（CC0）· Google Patents 公开专利文献 · Peter Bird PB2002（ODC-By 1.0）· Natural Earth（Public Domain）。合并派生库遵循 <strong>CC-BY-NC-SA-4.0（署名-非商业-相同方式共享）</strong>。</p>
+  <p>数据底座与许可：InterRidge v3.4（CC-BY-NC-SA-4.0）· MARHYS 4.0（CC-BY-4.0）· USGS SMS-MetalML v1.1（Public Domain / CC0）· PANGAEA IODP Exp 357（CC-BY-3.0）· GPlates MERDITH2021（CC-BY-4.0）· OpenAlex（CC0）· Google Patents 公开专利文献 · PB2002（ODC-By 1.0）· Natural Earth（Public Domain）。合并派生库遵循 <strong>CC-BY-NC-SA-4.0</strong>。
+    <button type="button" class="ctrl-btn" style="margin-left:8px;padding:2px 8px;font-size:.78rem" onclick="App.openSourcesDialog()">数据源与 SHA-256</button>
+    <button type="button" class="ctrl-btn" style="margin-left:6px;padding:2px 8px;font-size:.78rem" onclick="App.openFieldDictionaryDialog()">全库字段字典</button>
+  </p>
 </footer>
 
 <dialog id="main-dialog" class="light-dialog"></dialog>
@@ -1194,9 +1282,14 @@ const state = {
     logX: true,
     logY: true,
     boxVar: "H2",
+    boxGroupBy: "hostRock",
     groupBy: "hostRock",
     ternaryMode: "NaKMg",
+    mixYVar: "H2",
+    compareVents: [],
   },
+  serpCompareVents: [],
+  depCompareVents: [],
   starState: {
     colorMode: "rock",
     showEdges: true,
@@ -1335,7 +1428,7 @@ function exportPNG(svgEl, filename, scale = 2) {
 
 /* ============================== 分块、校验、缓存与解压载入器 ============================== */
 const DataLoader = {
-  cacheName: "luca-data-cache-v2",
+  cacheName: "luca-data-cache-v5",
   pendingPromises: new Map(),
   failedKeys: new Set(),
   loadedBytes: 0,
@@ -1570,7 +1663,7 @@ const Router = {
   parse() {
     const raw = (location.hash || "#map").slice(1);
     const [tabPart, qs] = raw.split("?");
-    const validTabs = new Set(["map", "star", "index", "chemistry", "serpentinization", "deposits", "biology", "ml", "library", "glossary"]);
+    const validTabs = new Set(["map", "paleo", "star", "index", "chemistry", "serpentinization", "deposits", "biology", "ml", "library", "glossary"]);
     const tab = validTabs.has(tabPart) ? tabPart : (tabPart === "field" ? "index" : "map");
     const params = new URLSearchParams(qs || "");
     return { tab, params };
@@ -1795,16 +1888,18 @@ const BATHY_STYLES = {
 };
 
 const TILE_PROVIDERS = {
-  none: { label: "离线深海矢量图（默认）", url: null, attr: "Natural Earth 50m/10m 公共领域地形 · Peter Bird PB2002 板块边界（ODC-By 1.0）" },
+  none: { label: "离线深海矢量图（默认）", url: null, maxZ: 0, attr: "Natural Earth 50m/10m 公共领域地形 · Peter Bird PB2002 板块边界（ODC-By 1.0）" },
   carto: {
     label: "在线暗色底图（CartoDB Dark）",
     url: (z, x, y) => `https://a.basemaps.cartocdn.com/dark_nolabels/${z}/${x}/${y}.png`,
-    attr: "在线底图 © OpenStreetMap 贡献者 © CARTO（有网时显示，离线自动回退矢量底图）",
+    maxZ: 14,
+    attr: "在线底图 © OpenStreetMap 贡献者 © CARTO（渐进瓦片缓存，缩放不闪屏）",
   },
   esri: {
     label: "在线海洋地形（Esri Ocean）",
     url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/${z}/${y}/${x}`,
-    attr: "在线底图 © Esri, GEBCO, NOAA, National Geographic（有网时显示，离线自动回退）",
+    maxZ: 10,
+    attr: "在线底图 © Esri, GEBCO, NOAA, National Geographic（渐进瓦片缓存，支持超深倍率平滑缩放）",
   },
 };
 
@@ -1820,6 +1915,8 @@ const MapView = {
   view: { lon: 15, lat: 4, zoom: 0 }, // zoom = px / deg
   layers: { bathy: true, land: true, plates: true, labels: false, tileMode: "none" },
   tileCache: new Map(),
+  tileFetchTimer: null,
+  tilePendingDraw: false,
   hoverId: null,
   drag: null,
   brush: null,
@@ -1923,8 +2020,8 @@ const MapView = {
 
   ventRadius(v) {
     const total = (v.sample_counts ? v.sample_counts.total : 0) + (v.sms_count || 0);
-    const scaleBoost = Math.min(1.5, 0.85 + Math.log2(Math.max(1, this.view.zoom / 2)) * 0.16);
-    const base = total > 0 ? Math.min(2.3 + 0.34 * Math.sqrt(total), 7.6) : 2.0;
+    const scaleBoost = Math.min(1.65, 0.86 + Math.log2(Math.max(1, this.view.zoom / 2)) * 0.11);
+    const base = total > 0 ? Math.min(2.2 + 0.31 * Math.sqrt(total), 6.8) : 1.9;
     return base * scaleBoost;
   },
 
@@ -2053,7 +2150,7 @@ const MapView = {
   zoomBy(factor, cx = this.w / 2, cy = this.h / 2) {
     const [lonBefore, latBefore] = this.unproject(cx, cy);
     const minZoom = Math.min(this.w / 360, this.h / 172) * 0.96;
-    this.view.zoom = Math.max(minZoom, Math.min(85, this.view.zoom * factor));
+    this.view.zoom = Math.max(minZoom, Math.min(2500, this.view.zoom * factor));
     const [lonAfter, latAfter] = this.unproject(cx, cy);
     this.view.lon += lonBefore - lonAfter;
     this.view.lon = ((((this.view.lon + 180) % 360) + 360) % 360) - 180;
@@ -2061,10 +2158,56 @@ const MapView = {
     this.draw();
   },
 
-  drawOnlineTiles(ctx) {
-    const provider = TILE_PROVIDERS[this.layers.tileMode];
+  requestTile(mode, z, wrappedX, ty) {
+    const key = `${mode}/${z}/${wrappedX}/${ty}`;
+    if (this.tileCache.has(key)) return;
+    const provider = TILE_PROVIDERS[mode];
     if (!provider || !provider.url) return;
-    const z = Math.max(1, Math.min(10, Math.round(Math.log2(Math.max(this.view.zoom * 360 / 256, 1)))));
+    // Maintain LRU cache cap (480 tiles) so multi-level fallback tiles stay warm
+    if (this.tileCache.size > 480) {
+      const oldest = this.tileCache.keys().next().value;
+      if (oldest) this.tileCache.delete(oldest);
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const entry = { img, status: "loading" };
+    this.tileCache.set(key, entry);
+    img.onload = () => {
+      entry.status = "ok";
+      if (!this.tilePendingDraw) {
+        this.tilePendingDraw = true;
+        requestAnimationFrame(() => { this.tilePendingDraw = false; this.draw(); });
+      }
+    };
+    img.onerror = () => { entry.status = "err"; };
+    img.src = provider.url(z, wrappedX, ty);
+  },
+
+  drawFallbackAncestor(ctx, mode, z, wrappedX, ty, sx, sy, tileScreenSize) {
+    for (let pz = z - 1; pz >= 1; pz--) {
+      const dz = z - pz;
+      const factor = 1 << dz;
+      const px = Math.floor(wrappedX / factor);
+      const py = Math.floor(ty / factor);
+      const pEntry = this.tileCache.get(`${mode}/${pz}/${px}/${py}`);
+      if (pEntry && pEntry.status === "ok" && pEntry.img.naturalWidth > 0) {
+        const subW = pEntry.img.naturalWidth / factor;
+        const subH = pEntry.img.naturalHeight / factor;
+        const offX = (wrappedX - px * factor) * subW;
+        const offY = (ty - py * factor) * subH;
+        ctx.drawImage(pEntry.img, offX, offY, subW, subH, sx, sy, tileScreenSize + 0.7, tileScreenSize + 0.7);
+        return true;
+      }
+    }
+    return false;
+  },
+
+  drawOnlineTiles(ctx) {
+    const mode = this.layers.tileMode;
+    const provider = TILE_PROVIDERS[mode];
+    if (!provider || !provider.url) return;
+    const rawZ = Math.round(Math.log2(Math.max(this.view.zoom * 360 / 256, 1)));
+    const z = Math.max(1, Math.min(provider.maxZ || 10, rawZ));
     const n = 2 ** z;
     const worldPx = n * 256;
     const tileZoomPxPerDeg = worldPx / 360;
@@ -2081,28 +2224,38 @@ const MapView = {
     const ty0 = Math.max(0, Math.floor((centerWy - halfH) / 256));
     const ty1 = Math.min(n - 1, Math.floor((centerWy + halfH) / 256));
 
+    const missing = [];
     ctx.save();
-    ctx.globalAlpha = this.layers.tileMode === "esri" ? 0.72 : 0.88;
+    ctx.globalAlpha = mode === "esri" ? 0.74 : 0.88;
     for (let ty = ty0; ty <= ty1; ty++) {
       for (let tx = tx0; tx <= tx1; tx++) {
         const wrappedX = ((tx % n) + n) % n;
-        const key = `${this.layers.tileMode}/${z}/${wrappedX}/${ty}`;
+        const key = `${mode}/${z}/${wrappedX}/${ty}`;
         const sx = (tx * 256 - centerWx) * scaleRatio + this.w / 2;
         const sy = (ty * 256 - centerWy) * scaleRatio + this.h / 2;
         const cached = this.tileCache.get(key);
-        if (cached && cached.complete && cached.naturalWidth > 0) {
-          ctx.drawImage(cached, sx, sy, tileScreenSize + 0.6, tileScreenSize + 0.6);
-        } else if (!cached) {
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => this.draw();
-          img.onerror = () => {};
-          this.tileCache.set(key, img);
-          img.src = provider.url(z, wrappedX, ty);
+        if (cached && cached.status === "ok" && cached.img.naturalWidth > 0) {
+          // Refresh LRU order
+          this.tileCache.delete(key);
+          this.tileCache.set(key, cached);
+          ctx.drawImage(cached.img, sx, sy, tileScreenSize + 0.7, tileScreenSize + 0.7);
+        } else {
+          // Seamlessly stretch already-loaded ancestor tile so zooming NEVER flashes blank!
+          this.drawFallbackAncestor(ctx, mode, z, wrappedX, ty, sx, sy, tileScreenSize);
+          if (!cached) missing.push([mode, z, wrappedX, ty]);
         }
       }
     }
     ctx.restore();
+
+    if (missing.length) {
+      // Debounce rapid wheel-zoom fetches slightly while keeping low-zoom base instant
+      if (this.tileFetchTimer) clearTimeout(this.tileFetchTimer);
+      const delay = z <= 3 ? 0 : 75;
+      this.tileFetchTimer = setTimeout(() => {
+        for (const [m, zz, wx, wy] of missing) this.requestTile(m, zz, wx, wy);
+      }, delay);
+    }
   },
 
   drawPolygonsWrapped(ctx, rings, fillStyle, strokeStyle = null, lineWidth = 0.7) {
@@ -2282,16 +2435,17 @@ const MapView = {
       const r = this.ventRadius(v);
       const col = this.ventColor(v);
       const litFactor = Math.min(1, (v.lit_count || 0) / 30);
-      const alpha = 0.45 + 0.55 * (0.25 + 0.75 * litFactor);
+      const isFocus = v.id === selId || v.id === this.hoverId;
+      const alpha = isFocus ? 0.94 : (0.34 + 0.36 * (0.25 + 0.75 * litFactor));
 
       // Subtle glow halo for well-studied or serpentinization fields
       if (v.serp_evidence_tier || v.sample_counts.total >= 20 || v.id === selId) {
-        const glowR = r * (v.id === selId ? 3.2 : 2.3);
+        const glowR = r * (v.id === selId ? 3.0 : 2.1);
         const grad = ctx.createRadialGradient(x, y, r * 0.2, x, y, glowR);
         grad.addColorStop(0, col);
         grad.addColorStop(1, "rgba(8,15,32,0)");
         ctx.save();
-        ctx.globalAlpha = v.id === selId ? 0.52 : 0.26;
+        ctx.globalAlpha = v.id === selId ? 0.48 : 0.2;
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(x, y, glowR, 0, Math.PI * 2);
@@ -2299,7 +2453,7 @@ const MapView = {
         ctx.restore();
       }
 
-      // Main circle
+      // Translucent main circle (allows stacked vent clusters to show density cleanly)
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = col;
@@ -2308,19 +2462,19 @@ const MapView = {
       ctx.fill();
       ctx.restore();
 
-      // Crisp dark rim
-      ctx.strokeStyle = "rgba(8, 15, 32, 0.8)";
-      ctx.lineWidth = 0.8;
+      // Subtle crisp rim
+      ctx.strokeStyle = isFocus ? "rgba(8, 15, 32, 0.9)" : "rgba(8, 15, 32, 0.45)";
+      ctx.lineWidth = isFocus ? 1.0 : 0.65;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Distinct outer diamond/ring cue for Tier-1/Tier-2 serpentinization fields
+      // Distinct outer ring cue for Tier-1 ultramafic fluid fields
       if (v.has_ultramafic_fluid) {
-        ctx.strokeStyle = "#6af1c8";
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = "rgba(106, 241, 200, 0.72)";
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
-        ctx.arc(x, y, r + 2.5, 0, Math.PI * 2);
+        ctx.arc(x, y, r + 2.2, 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -2574,6 +2728,566 @@ const MapView = {
         this.zoomBy(1.4);
       } else if (ev.key === "-") {
         this.zoomBy(1 / 1.4);
+      }
+    });
+  },
+};
+
+
+// ===== MODULE: paleo.js =====
+/* ============================================================================
+   paleo.js — 0–1000 Ma 全球板块演化与蛇纹石化/早期生命载体古位置重建
+   数据源：EarthByte GPlates MERDITH2021 全板块动力学模型 (Merdith et al., 2021, ESR)
+   ============================================================================ */
+
+const PALEO_CAT_COLORS = {
+  "现代洋脊蛇纹石化": "#6af1c8",
+  "显生宙蛇绿岩遗址": "#ffc27a",
+  "太古宙早期生命参照": "#c5a3f2",
+};
+
+const PaleoView = {
+  epochIdx: 0,
+  selectedSiteId: "A-IS",
+  catFilter: "",
+  showBoundaries: true,
+  showTrack: true,
+  showLabels: true,
+  playing: false,
+  playTimer: null,
+  canvas: null,
+  ctx: null,
+  tooltip: null,
+  sideEl: null,
+  sliderEl: null,
+  epochLabelEl: null,
+  playBtn: null,
+  w: 0,
+  h: 0,
+  dpr: 1,
+  view: { lon: 10, lat: 8, zoom: 0 },
+  drag: null,
+  hoverSiteId: null,
+  screenSites: [],
+
+  async render(container) {
+    if (!state.db.paleo_plates) {
+      container.replaceChildren(
+        el("div", { class: "card" },
+          el("h3", null, "正在载入 0–1000 Ma GPlates MERDITH2021 全球板块重建数据…"),
+          el("p", { class: "card-sub" }, "首次打开本模块按需解压古海岸线、古洋中脊/俯冲带边界与 20 处蛇纹石化/蛇绿岩/太古宙绿岩带轨迹，载入后将写入本地缓存。")
+        )
+      );
+      try {
+        await DataLoader.loadDataset("paleo_plates");
+      } catch (err) {
+        container.replaceChildren(el("div", { class: "card" }, el("p", { style: "color:var(--cat-warn)" }, `板块重建数据载入失败：${err.message}`)));
+        return;
+      }
+    }
+
+    const db = state.db.paleo_plates;
+    if (!db || !db.epochs || !db.epochs.length) return;
+
+    const catSel = el("select", {
+      class: "ctrl-select",
+      onChange: e => { this.catFilter = e.target.value; this.draw(); this.renderSidePanel(); },
+    },
+      el("option", { value: "" }, "载体类型：全部 20 处"),
+      el("option", { value: "现代洋脊蛇纹石化", selected: this.catFilter === "现代洋脊蛇纹石化" }, "现代洋脊蛇纹石化热液区 (7)"),
+      el("option", { value: "显生宙蛇绿岩遗址", selected: this.catFilter === "显生宙蛇绿岩遗址" }, "显生宙陆上蛇绿岩与被动陆缘 (7)"),
+      el("option", { value: "太古宙早期生命参照", selected: this.catFilter === "太古宙早期生命参照" }, "太古宙—元古宙超基性绿岩带 (6)")
+    );
+
+    const bndChk = el("label", { class: "chk" },
+      el("input", { type: "checkbox", checked: this.showBoundaries, onChange: e => { this.showBoundaries = e.target.checked; this.draw(); } }),
+      "古洋中脊与俯冲带"
+    );
+    const trkChk = el("label", { class: "chk" },
+      el("input", { type: "checkbox", checked: this.showTrack, onChange: e => { this.showTrack = e.target.checked; this.draw(); } }),
+      "选中点位迁移轨迹"
+    );
+    const lblChk = el("label", { class: "chk" },
+      el("input", { type: "checkbox", checked: this.showLabels, onChange: e => { this.showLabels = e.target.checked; this.draw(); } }),
+      "点位名称"
+    );
+
+    const toolbar = el("div", { class: "toolbar" },
+      catSel, bndChk, trkChk, lblChk,
+      el("button", { class: "ctrl-btn", onClick: () => this.fitWorld() }, "全幅视图"),
+      el("span", { style: "margin-left:auto;font-size:.8rem;color:var(--text-muted)" }, "模型：Merdith et al. (2021) ESR · 0–1000 Ma")
+    );
+
+    this.canvas = el("canvas", { id: "paleo-canvas", tabindex: "0", "aria-label": "0至1000 Ma 全球板块重建与蛇纹石化载体演化图" });
+    this.tooltip = el("div", { class: "float-tooltip", id: "paleo-tooltip" });
+
+    const floatCtrls = el("div", { class: "map-float-controls" },
+      el("button", { class: "map-icon-btn", title: "放大", onClick: () => this.zoomBy(1.5) }, "＋"),
+      el("button", { class: "map-icon-btn", title: "缩小", onClick: () => this.zoomBy(1 / 1.5) }, "－"),
+      el("button", { class: "map-icon-btn", title: "复位", onClick: () => this.fitWorld() }, "全球")
+    );
+
+    const stage = el("div", { class: "canvas-stage", style: "border-radius:0;aspect-ratio:16/9" },
+      this.canvas, floatCtrls, this.tooltip,
+      el("div", { class: "map-hud-bottom" },
+        el("span", null, "实线青绿=古洋中脊 · 虚线浅紫=古俯冲带 · 点线琥珀=转换断层"),
+        el("span", { class: "map-coords-pill" }, "拖动平移 · 滚轮缩放 · 点击点位追踪亿年迁移路径")
+      )
+    );
+
+    // Time slider & geological playback controls
+    this.playBtn = el("button", {
+      class: "ctrl-btn",
+      onClick: () => this.togglePlay(),
+    }, this.playing ? "暂停演化" : "播放演化 (0 → 1000 Ma)");
+
+    this.sliderEl = el("input", {
+      type: "range",
+      class: "epoch-slider",
+      min: 0,
+      max: db.epochs.length - 1,
+      step: 1,
+      value: this.epochIdx,
+      onInput: e => {
+        this.epochIdx = Number(e.target.value);
+        this.updateEpochHeader();
+        this.draw();
+        this.renderSidePanel();
+      },
+    });
+    this.epochLabelEl = el("span", { style: "font-family:var(--font-mono);color:var(--accent-bright);font-weight:700;min-width:170px" });
+
+    const epochQuickBtns = el("div", { style: "display:flex;flex-wrap:wrap;gap:5px;width:100%" },
+      ...db.epochs.map((ep, idx) =>
+        el("button", {
+          class: `ctrl-btn${idx === this.epochIdx ? " active" : ""}`,
+          dataset: { epIdx: String(idx) },
+          style: "padding:3px 8px;font-size:.78rem",
+          onClick: () => {
+            this.epochIdx = idx;
+            this.sliderEl.value = idx;
+            this.updateEpochHeader();
+            this.draw();
+            this.renderSidePanel();
+          },
+        }, `${ep.ma} Ma`)
+      )
+    );
+
+    const sliderBar = el("div", { class: "epoch-slider-wrap" },
+      this.playBtn,
+      this.epochLabelEl,
+      this.sliderEl,
+      epochQuickBtns
+    );
+
+    const leftCol = el("div", { style: "min-width:0" }, toolbar, stage, sliderBar);
+    this.sideEl = el("aside", { class: "module-side-panel" });
+
+    const split = el("div", { class: "module-split" }, leftCol, this.sideEl);
+    container.replaceChildren(split);
+
+    this.ctx = this.canvas.getContext("2d");
+    this.bindEvents();
+    this.updateEpochHeader();
+    this.resize();
+    this.renderSidePanel();
+  },
+
+  updateEpochHeader() {
+    const db = state.db.paleo_plates;
+    if (!db) return;
+    const ep = db.epochs[this.epochIdx];
+    if (this.epochLabelEl) this.epochLabelEl.textContent = `${ep.ma} Ma · ${ep.name}`;
+    document.querySelectorAll(".epoch-slider-wrap [data-ep-idx]").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.epIdx) === this.epochIdx);
+    });
+  },
+
+  togglePlay() {
+    if (this.playing) {
+      this.playing = false;
+      if (this.playTimer) clearInterval(this.playTimer);
+      this.playTimer = null;
+      if (this.playBtn) this.playBtn.textContent = "播放演化 (0 → 1000 Ma)";
+      return;
+    }
+    this.playing = true;
+    if (this.playBtn) this.playBtn.textContent = "暂停演化";
+    this.playTimer = setInterval(() => {
+      if (state.tab !== "paleo") { this.togglePlay(); return; }
+      const db = state.db.paleo_plates;
+      if (!db) return;
+      this.epochIdx = (this.epochIdx + 1) % db.epochs.length;
+      if (this.sliderEl) this.sliderEl.value = this.epochIdx;
+      this.updateEpochHeader();
+      this.draw();
+      this.renderSidePanel();
+    }, 1150);
+  },
+
+  resize() {
+    if (!this.canvas) return;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.w = rect.width;
+    this.h = rect.height;
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
+    if (!this.view.zoom) this.fitWorld();
+    else this.draw();
+  },
+
+  fitWorld() {
+    this.view = { lon: 10, lat: 6, zoom: Math.min(this.w / 365, this.h / 182) };
+    this.draw();
+  },
+
+  zoomBy(factor, cx = this.w / 2, cy = this.h / 2) {
+    const lonB = this.view.lon + (cx - this.w / 2) / this.view.zoom;
+    const latB = this.view.lat - (cy - this.h / 2) / this.view.zoom;
+    const minZ = Math.min(this.w / 365, this.h / 182) * 0.95;
+    this.view.zoom = Math.max(minZ, Math.min(18, this.view.zoom * factor));
+    const lonA = this.view.lon + (cx - this.w / 2) / this.view.zoom;
+    const latA = this.view.lat - (cy - this.h / 2) / this.view.zoom;
+    this.view.lon = ((((this.view.lon + lonB - lonA + 180) % 360) + 360) % 360) - 180;
+    this.view.lat = Math.max(-75, Math.min(75, this.view.lat + latB - latA));
+    this.draw();
+  },
+
+  proj(lon, lat, shift = 0) {
+    return [
+      (lon + shift - this.view.lon) * this.view.zoom + this.w / 2,
+      (this.view.lat - lat) * this.view.zoom + this.h / 2,
+    ];
+  },
+
+  projWrap(lon, lat) {
+    const period = 360 * this.view.zoom;
+    let x = (lon - this.view.lon) * this.view.zoom + this.w / 2;
+    while (x < -period / 2) x += period;
+    while (x > this.w + period / 2) x -= period;
+    const cands = [x - period, x, x + period];
+    let bestX = x, bestD = Infinity;
+    for (const cx of cands) { const d = Math.abs(cx - this.w / 2); if (d < bestD) { bestD = d; bestX = cx; } }
+    return [bestX, (this.view.lat - lat) * this.view.zoom + this.h / 2];
+  },
+
+  draw() {
+    if (!this.ctx || !state.db.paleo_plates) return;
+    const db = state.db.paleo_plates;
+    const ep = db.epochs[this.epochIdx];
+    const ctx = this.ctx;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    // Deep paleo-ocean gradient
+    const g = ctx.createLinearGradient(0, 0, 0, this.h);
+    g.addColorStop(0, "#071022");
+    g.addColorStop(0.5, "#0a162d");
+    g.addColorStop(1, "#060d1c");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, this.w, this.h);
+
+    // Graticule
+    ctx.save();
+    ctx.strokeStyle = "rgba(130,165,210,0.11)";
+    ctx.lineWidth = 0.8;
+    for (const shift of [-360, 0, 360]) {
+      for (let lon = -180; lon < 180; lon += 30) {
+        const [x, yt] = this.proj(lon, 85, shift);
+        if (x < -10 || x > this.w + 10) continue;
+        const [, yb] = this.proj(lon, -85, shift);
+        ctx.beginPath(); ctx.moveTo(x, yt); ctx.lineTo(x, yb); ctx.stroke();
+      }
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const [, y] = this.proj(0, lat, 0);
+      if (y < 0 || y > this.h) continue;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.w, y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 1. Reconstructed paleo-coastlines
+    ctx.save();
+    ctx.fillStyle = "#182742";
+    ctx.strokeStyle = "rgba(135, 185, 241, 0.36)";
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    for (const shift of [-360, 0, 360]) {
+      const [mn] = this.proj(-180, 0, shift), [mx] = this.proj(180, 0, shift);
+      if (mx < -20 || mn > this.w + 20) continue;
+      for (const ring of ep.coast_rings || []) {
+        if (ring.length < 3) continue;
+        const [x0, y0] = this.proj(ring[0][0], ring[0][1], shift);
+        ctx.moveTo(x0, y0);
+        for (let i = 1; i < ring.length; i++) {
+          const [xi, yi] = this.proj(ring[i][0], ring[i][1], shift);
+          ctx.lineTo(xi, yi);
+        }
+        ctx.closePath();
+      }
+    }
+    ctx.fill("evenodd");
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Reconstructed paleo-plate boundaries (ridges, trenches, transforms)
+    if (this.showBoundaries && ep.boundaries) {
+      const stMap = {
+        ridge: { col: "rgba(114, 199, 200, 0.65)", w: 1.5, dash: [] },
+        trench: { col: "rgba(197, 163, 242, 0.6)", w: 1.35, dash: [5, 4] },
+        transform: { col: "rgba(255, 194, 122, 0.36)", w: 1.0, dash: [2, 3] },
+      };
+      for (const grp of ["transform", "trench", "ridge"]) {
+        const st = stMap[grp];
+        ctx.save();
+        ctx.strokeStyle = st.col;
+        ctx.lineWidth = st.w;
+        ctx.setLineDash(st.dash);
+        ctx.beginPath();
+        for (const shift of [-360, 0, 360]) {
+          for (const line of ep.boundaries) {
+            if (line.g !== grp || line.pts.length < 2) continue;
+            const [x0, y0] = this.proj(line.pts[0][0], line.pts[0][1], shift);
+            ctx.moveTo(x0, y0);
+            for (let i = 1; i < line.pts.length; i++) {
+              const [xi, yi] = this.proj(line.pts[i][0], line.pts[i][1], shift);
+              ctx.lineTo(xi, yi);
+            }
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 3. Migration track for selected site across all valid epochs
+    const selSite = db.sites.find(s => s.id === this.selectedSiteId);
+    if (this.showTrack && selSite) {
+      const trackPts = [];
+      for (const e of db.epochs) {
+        const c = selSite.track[String(e.ma)];
+        if (c) trackPts.push({ ma: e.ma, lon: c[0], lat: c[1] });
+      }
+      if (trackPts.length >= 2) {
+        const col = PALEO_CAT_COLORS[selSite.category] || "#6af1c8";
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 4]);
+        for (let i = 1; i < trackPts.length; i++) {
+          if (Math.abs(trackPts[i].lon - trackPts[i - 1].lon) > 150) continue;
+          const [x1, y1] = this.projWrap(trackPts[i - 1].lon, trackPts[i - 1].lat);
+          const [x2, y2] = this.projWrap(trackPts[i].lon, trackPts[i].lat);
+          if (Math.abs(x2 - x1) > this.w * 0.6) continue;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.font = '10px Consolas, monospace';
+        for (const tp of trackPts) {
+          const [tx, ty] = this.projWrap(tp.lon, tp.lat);
+          ctx.fillStyle = tp.ma === ep.ma ? "#ffffff" : col;
+          ctx.beginPath(); ctx.arc(tx, ty, tp.ma === ep.ma ? 4.2 : 2.3, 0, Math.PI * 2); ctx.fill();
+          if (tp.ma === 0 || tp.ma === 200 || tp.ma === 450 || tp.ma === 800 || tp.ma === 1000 || tp.ma === ep.ma) {
+            ctx.fillStyle = "rgba(231, 237, 245, 0.85)";
+            ctx.fillText(`${tp.ma}Ma`, tx + 5, ty - 4);
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    // 4. Sites at current epoch (selected on top + label collision avoidance)
+    this.screenSites = [];
+    const maKey = String(ep.ma);
+    const visSites = db.sites
+      .filter(s => (!this.catFilter || s.category === this.catFilter) && s.track[maKey])
+      .sort((a, b) => (a.id === this.selectedSiteId ? 1 : 0) - (b.id === this.selectedSiteId ? 1 : 0));
+
+    const labelQueue = [];
+    for (const s of visSites) {
+      const coord = s.track[maKey];
+      const [x, y] = this.projWrap(coord[0], coord[1]);
+      if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue;
+      const col = PALEO_CAT_COLORS[s.category] || "#6af1c8";
+      const isSel = s.id === this.selectedSiteId;
+      const isHov = s.id === this.hoverSiteId;
+      const r = isSel ? 5.6 : (isHov ? 5.0 : 3.7);
+      this.screenSites.push({ s, x, y, r, coord });
+
+      ctx.save();
+      ctx.globalAlpha = isSel || isHov ? 0.96 : 0.78;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = isSel ? "#ffffff" : "#080f20";
+      ctx.lineWidth = isSel ? 1.8 : 0.8;
+      ctx.stroke();
+      ctx.restore();
+
+      if (this.showLabels || isSel || isHov) {
+        labelQueue.push({ text: s.name.split(" (")[0], x: x + r + 5, y: y + 3, isSel, isHov, prio: isSel ? 3 : (isHov ? 2 : 1) });
+      }
+    }
+
+    // Draw labels highest priority first with bounding-box anti-overlap
+    labelQueue.sort((a, b) => b.prio - a.prio);
+    const placedBoxes = [];
+    for (const lb of labelQueue) {
+      ctx.save();
+      ctx.font = `${lb.isSel ? "600 " : ""}10.5px "Microsoft Yahei", sans-serif`;
+      const tw = ctx.measureText(lb.text).width;
+      const box = { x1: lb.x - 3, y1: lb.y - 11, x2: lb.x + tw + 4, y2: lb.y + 4 };
+      const collides = !lb.isSel && !lb.isHov && placedBoxes.some(b => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2));
+      if (!collides) {
+        placedBoxes.push(box);
+        if (lb.isSel || lb.isHov) {
+          ctx.fillStyle = "rgba(8, 15, 32, 0.86)";
+          ctx.fillRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
+        }
+        ctx.fillStyle = lb.isSel ? "#6af1c8" : "#d5e0ee";
+        ctx.fillText(lb.text, lb.x, lb.y);
+      }
+      ctx.restore();
+    }
+
+    // Epoch watermark top-left
+    ctx.save();
+    ctx.font = '700 18px Georgia, "Microsoft Yahei", serif';
+    ctx.fillStyle = "rgba(106, 241, 200, 0.9)";
+    ctx.fillText(`${ep.ma} Ma · ${ep.name}`, 14, 28);
+    ctx.font = '11.5px "Microsoft Yahei", sans-serif';
+    ctx.fillStyle = "rgba(187, 201, 220, 0.82)";
+    ctx.fillText(`${ep.era} · 当前时期存在实证板块坐标的载体：${this.screenSites.length} / ${db.sites.length}`, 14, 46);
+    ctx.restore();
+  },
+
+  renderSidePanel() {
+    if (!this.sideEl || !state.db.paleo_plates) return;
+    const db = state.db.paleo_plates;
+    const ep = db.epochs[this.epochIdx];
+    const sel = db.sites.find(s => s.id === this.selectedSiteId) || db.sites[0];
+    const curCoord = sel ? sel.track[String(ep.ma)] : null;
+
+    const siteBtns = el("div", { style: "display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 12px" },
+      ...db.sites.filter(s => !this.catFilter || s.category === this.catFilter).map(s => {
+        const col = PALEO_CAT_COLORS[s.category] || "#6af1c8";
+        return el("button", {
+          class: `ctrl-btn${s.id === this.selectedSiteId ? " active" : ""}`,
+          style: "padding:3px 7px;font-size:.78rem;display:inline-flex;align-items:center;gap:5px",
+          onClick: () => { this.selectedSiteId = s.id; this.draw(); this.renderSidePanel(); },
+        }, el("span", { style: `width:6px;height:6px;border-radius:50%;background:${col}` }), s.name.split(" (")[0]);
+      })
+    );
+
+    const trackRows = sel ? db.epochs.map(e => {
+      const c = sel.track[String(e.ma)];
+      const active = e.ma === ep.ma;
+      const status = !c
+        ? (e.ma > sel.ocean_open_ma ? "所在洋盆尚未开启" : "超出该洋壳年龄")
+        : (e.ma > sel.age_ma && sel.category === "现代洋脊蛇纹石化" ? "参考板块位置（早于喷口形成）" : "古地理重建坐标");
+      return el("tr", { style: active ? "background:rgba(106,241,200,0.12)" : "" },
+        el("td", { style: "font-family:var(--font-mono)" }, `${e.ma} Ma`),
+        el("td", null, c ? fmtLatLon(c[1], c[0]) : "—"),
+        el("td", { style: "font-size:.78rem;color:var(--text-muted);text-align:left" }, status)
+      );
+    }) : [];
+
+    this.sideEl.replaceChildren(
+      el("h2", { class: "dossier-title" }, `${ep.ma} Ma · ${ep.name}`),
+      el("div", { class: "dossier-subtitle" }, `${ep.era} · GPlates ${db.model}`),
+      el("p", { style: "font-size:.86rem;color:var(--text-secondary);margin:0 0 10px" }, ep.note),
+      el("div", { class: "notice-box", style: "font-size:.8rem;margin:0 0 12px" },
+        el("strong", null, "大洋岩石圈年龄约束："), db.scientific_caveat
+      ),
+      el("div", { class: "dossier-section-title" }, "选择追踪载体（含现代洋脊、蛇绿岩与太古宙绿岩带）"),
+      siteBtns,
+      sel ? el("div", null,
+        el("h3", { style: "font-size:.98rem;color:var(--accent-bright);margin-bottom:4px" }, sel.name),
+        el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px" },
+          el("span", { class: "badge badge-teal" }, sel.category),
+          el("span", { class: "badge" }, `典型年龄 ~${sel.age_ma} Ma`),
+          el("span", { class: "badge" }, curCoord ? `当前时期：${fmtLatLon(curCoord[1], curCoord[0])}` : `${ep.ma} Ma 无此洋壳`)
+        ),
+        el("p", { style: "font-size:.85rem;color:var(--text-secondary);margin:0 0 8px" }, sel.note),
+        sel.vent_id ? el("button", {
+          class: "action-btn", style: "width:100%;margin-bottom:10px",
+          onClick: () => { state.tab = "map"; Router.syncToURL(); App.renderActiveTab(); App.selectVent(sel.vent_id, true); },
+        }, el("span", null, "在现代分布图中定位并查看流体数据"), el("span", null, "→")) : null,
+        el("div", { class: "data-table-wrap", style: "max-height:240px" },
+          el("table", { class: "dark-table", style: "font-size:.8rem" },
+            el("thead", null, el("tr", null, el("th", null, "时代"), el("th", null, "古经纬度"), el("th", null, "构造状态"))),
+            el("tbody", null, ...trackRows)
+          )
+        )
+      ) : null
+    );
+  },
+
+  bindEvents() {
+    const c = this.canvas;
+    const pos = ev => { const r = c.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    c.addEventListener("wheel", ev => {
+      ev.preventDefault();
+      const [mx, my] = pos(ev);
+      this.zoomBy(ev.deltaY < 0 ? 1.28 : 1 / 1.28, mx, my);
+    }, { passive: false });
+
+    c.addEventListener("pointerdown", ev => {
+      c.setPointerCapture(ev.pointerId);
+      const [mx, my] = pos(ev);
+      this.drag = { x0: mx, y0: my, lon0: this.view.lon, lat0: this.view.lat, moved: false };
+      c.classList.add("dragging");
+    });
+
+    c.addEventListener("pointermove", ev => {
+      const [mx, my] = pos(ev);
+      if (this.drag) {
+        const dx = mx - this.drag.x0, dy = my - this.drag.y0;
+        if (Math.hypot(dx, dy) > 4) this.drag.moved = true;
+        this.view.lon = ((((this.drag.lon0 - dx / this.view.zoom + 180) % 360) + 360) % 360) - 180;
+        this.view.lat = Math.max(-75, Math.min(75, this.drag.lat0 + dy / this.view.zoom));
+        this.draw();
+        return;
+      }
+      let hit = null, bestD = 14;
+      for (const nd of this.screenSites) {
+        const d = Math.hypot(mx - nd.x, my - nd.y);
+        if (d <= Math.max(nd.r + 5, 10) && d < bestD) { bestD = d; hit = nd; }
+      }
+      const nh = hit ? hit.s.id : null;
+      if (nh !== this.hoverSiteId) { this.hoverSiteId = nh; this.draw(); }
+      if (hit) {
+        this.tooltip.replaceChildren(
+          el("div", { class: "tt-title" }, hit.s.name),
+          el("div", { class: "tt-line" }, `${hit.s.category} · 形成/特征年龄 ~${hit.s.age_ma} Ma`),
+          el("div", { class: "tt-line" }, `古地理坐标：${fmtLatLon(hit.coord[1], hit.coord[0])}`),
+          el("div", { class: "tt-line", style: "color:var(--accent-bright)" }, "点击固定查看完整 0–1000 Ma 迁移轨迹")
+        );
+        this.tooltip.style.display = "block";
+        this.tooltip.style.left = `${Math.min(this.w - 280, Math.max(10, mx + 12))}px`;
+        this.tooltip.style.top = `${Math.min(this.h - 105, Math.max(10, my - 10))}px`;
+      } else {
+        this.tooltip.style.display = "none";
+      }
+    });
+
+    c.addEventListener("pointerup", ev => {
+      const [mx, my] = pos(ev);
+      const moved = this.drag && this.drag.moved;
+      this.drag = null;
+      c.classList.remove("dragging");
+      if (!moved) {
+        let hit = null, bestD = 14;
+        for (const nd of this.screenSites) {
+          const d = Math.hypot(mx - nd.x, my - nd.y);
+          if (d <= Math.max(nd.r + 5, 10) && d < bestD) { bestD = d; hit = nd; }
+        }
+        if (hit) {
+          this.selectedSiteId = hit.s.id;
+          this.draw();
+          this.renderSidePanel();
+        }
       }
     });
   },
@@ -3228,12 +3942,12 @@ const StarView = {
           `radar_${selV ? selV.id : "compare"}`
         ),
         el("div", { class: "card" },
-          el("h3", { style: "margin-bottom:8px" }, "标杆热液区多维对照表（像不像蛇纹石化一眼即明）"),
+          el("h3", { style: "margin-bottom:8px" }, "标杆热液区端元参数对照表"),
           chkRow,
           el("div", { class: "data-table-wrap" }, diagTable),
           el("div", { class: "notice-box info", style: "margin-top:10px;font-size:.84rem" },
-            el("strong", null, "读图要点："),
-            "点击上方星图中的任意圆点，雷达图与本表会立即刷新。若一个热液区同时表现出「高 H₂ + 高 CH₄ + 低 Si」，往往是强蛇纹石化信号；再看 T 与 pH 即可判断偏向 Lost City（低温强碱）还是 Rainbow（高温强酸）。"
+            el("strong", null, "判别要点："),
+            "点击上方星图任意节点可即时刷新雷达图与本表。高 H₂、高 CH₄ 伴低 Si 指示显著超基性岩水岩作用；结合温度与 pH 可进一步区分 Lost City 型（低温强碱）与 Rainbow 型（高温强酸）。"
           )
         )
       )
@@ -3323,6 +4037,73 @@ const StarView = {
    ============================================================================ */
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+const COMPARE_PALETTE = ["#6af1c8", "#f3aa6d", "#c5a3f2", "#87b9f1", "#f28394", "#e6cd66", "#b5d78e", "#56cfe1"];
+
+/* 通用多热液区对比选择栏（用于流体化学、蛇纹石化、硫化物矿床多区同图对比） */
+function buildVentCompareBar({ label = "多热液区对比组：", selectedIds, ventPool, presets = [], onChange }) {
+  const chips = selectedIds.map((vid, idx) => {
+    const v = state.indexes.ventsById.get(vid);
+    const col = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+    return el("span", { class: "compare-chip", style: `border-color:${col}55` },
+      el("span", { class: "compare-chip-dot", style: `background:${col}` }),
+      v ? v.name : vid,
+      el("button", {
+        type: "button", title: "移出对比",
+        onClick: () => {
+          const pos = selectedIds.indexOf(vid);
+          if (pos >= 0) selectedIds.splice(pos, 1);
+          onChange();
+        },
+      }, "×")
+    );
+  });
+
+  const addSel = el("select", {
+    class: "ctrl-select",
+    style: "font-size:.82rem;padding:3px 7px;max-width:210px",
+    onChange: e => {
+      const vid = e.target.value;
+      if (vid && !selectedIds.includes(vid)) {
+        if (selectedIds.length >= 8) selectedIds.shift();
+        selectedIds.push(vid);
+        onChange();
+      }
+      e.target.value = "";
+    },
+  },
+    el("option", { value: "" }, "+ 添加对比热液区…"),
+    ...ventPool.filter(v => !selectedIds.includes(v.id)).map(v =>
+      el("option", { value: v.id }, `${v.name} (${v.host_rock_zh})`)
+    )
+  );
+
+  const presetBtns = presets.map(pr =>
+    el("button", {
+      type: "button", class: "ctrl-btn", style: "padding:3px 8px;font-size:.78rem",
+      onClick: () => {
+        selectedIds.length = 0;
+        for (const nm of pr.names) {
+          const hit = (state.db.vents || []).find(v => v.name === nm);
+          if (hit) selectedIds.push(hit.id);
+        }
+        onChange();
+      },
+    }, pr.label)
+  );
+
+  const clearBtn = selectedIds.length ? el("button", {
+    type: "button", class: "ctrl-btn", style: "padding:3px 8px;font-size:.78rem;color:var(--text-muted)",
+    onClick: () => { selectedIds.length = 0; onChange(); },
+  }, "清空对比") : null;
+
+  return el("div", { class: "compare-bar" },
+    el("span", { style: "color:var(--text-secondary);font-weight:600" }, label),
+    ...chips,
+    addSel,
+    ...presetBtns,
+    clearBtn
+  );
+}
 
 function svgEl(tag, attrs, ...children) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -3467,9 +4248,9 @@ function wrapChartCard(title, subtitle, svgNode, csvHeaders, csvRows, filePrefix
   );
 }
 
-/* ============================== 1. 流体可切换坐标散点图（小巧清晰点位 + 可无级放大） ============================== */
-function buildScatterSVG({ samples, xVar, yVar, logX, logY, highlightVentId = null, width = 680, height = 400 }) {
-  const pad = { l: 64, r: 24, t: 28, b: 50 };
+/* ============================== 1. 流体可切换坐标散点图（支持多热液区同图高亮对比 + 无级放大） ============================== */
+function buildScatterSVG({ samples, xVar, yVar, logX, logY, highlightVentId = null, compareVentIds = [], width = 680, height = 400 }) {
+  const pad = { l: 64, r: 24, t: 30, b: 50 };
   const pw = width - pad.l - pad.r;
   const ph = height - pad.t - pad.b;
 
@@ -3525,68 +4306,112 @@ function buildScatterSVG({ samples, xVar, yVar, logX, logY, highlightVentId = nu
   svg.append(svgEl("text", { x: pad.l + pw / 2, y: height - 14, fill: "#d5e0ee", "font-size": 12, "text-anchor": "middle" }, `${paramTitle(xVar)}${logX ? "（对数轴）" : ""}`));
   svg.append(svgEl("text", { x: 16, y: pad.t + ph / 2, fill: "#d5e0ee", "font-size": 12, "text-anchor": "middle", transform: `rotate(-90 16 ${pad.t + ph / 2})` }, `${paramTitle(yVar)}${logY ? "（对数轴）" : ""}`));
 
-  const ordered = [...pts].sort((a, b) => (a.s.vent_id === highlightVentId ? 1 : 0) - (b.s.vent_id === highlightVentId ? 1 : 0));
+  const cmpMap = new Map();
+  (compareVentIds || []).forEach((vid, i) => cmpMap.set(vid, COMPARE_PALETTE[i % COMPARE_PALETTE.length]));
+  const hasCmp = cmpMap.size > 0;
+
+  const ordered = [...pts].sort((a, b) => {
+    const pa = cmpMap.has(a.s.vent_id) ? 2 : (a.s.vent_id === highlightVentId ? 1 : 0);
+    const pb = cmpMap.has(b.s.vent_id) ? 2 : (b.s.vent_id === highlightVentId ? 1 : 0);
+    return pa - pb;
+  });
+
   for (const p of ordered) {
     const cx = tx(p.xv), cy = ty(p.yv);
-    const col = COLORS.hostRock[p.s.rock_cat] || COLORS.hostRock.unknown;
-    const isHi = highlightVentId && p.s.vent_id === highlightVentId;
-    const r = isHi ? 4.2 : (p.s.rock_cat === "ultramafic" ? 2.8 : 2.1);
+    const cmpCol = cmpMap.get(p.s.vent_id);
+    const isHi = Boolean(cmpCol) || (highlightVentId && p.s.vent_id === highlightVentId);
+    const col = cmpCol || (COLORS.hostRock[p.s.rock_cat] || COLORS.hostRock.unknown);
+    const r = cmpCol ? 3.4 : (isHi ? 3.8 : (p.s.rock_cat === "ultramafic" ? 2.5 : 1.9));
+    const fillOp = cmpCol ? 0.92 : (hasCmp ? 0.24 : (isHi ? 0.95 : 0.65));
     const titleStr = `${p.s.vent_name || p.s.area} · ${p.s.sample_id} (${p.s.stype_zh})\n宿主岩：${p.s.rock_cat_zh}（${p.s.rock_p_zh}）\n${xVar}=${fmtNum(p.xv)} · ${yVar}=${fmtNum(p.yv)}\n点击查看全部204列原值与文献出处`;
 
     let shape;
     if (p.s.stype === "EM") {
       shape = svgEl("circle", {
-        cx, cy, r, fill: col, "fill-opacity": isHi ? 0.96 : 0.78,
-        stroke: isHi ? "#6af1c8" : "#080f20", "stroke-width": isHi ? 1.5 : 0.45, style: "cursor:pointer",
+        cx, cy, r, fill: col, "fill-opacity": fillOp,
+        stroke: cmpCol ? "#ffffff" : (isHi ? "#6af1c8" : "#080f20"), "stroke-width": cmpCol ? 0.75 : (isHi ? 1.3 : 0.4), style: "cursor:pointer",
         onClick: () => Dialogs.openSampleDetail(p.s.i),
       }, svgEl("title", null, titleStr));
     } else if (p.s.stype === "HF") {
       const d = r * 1.15;
       shape = svgEl("polygon", {
         points: `${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`,
-        fill: col, "fill-opacity": isHi ? 0.92 : 0.58,
-        stroke: isHi ? "#6af1c8" : "#080f20", "stroke-width": isHi ? 1.4 : 0.4, style: "cursor:pointer",
+        fill: col, "fill-opacity": fillOp * 0.9,
+        stroke: cmpCol ? "#ffffff" : (isHi ? "#6af1c8" : "#080f20"), "stroke-width": cmpCol ? 0.7 : 0.35, style: "cursor:pointer",
         onClick: () => Dialogs.openSampleDetail(p.s.i),
       }, svgEl("title", null, titleStr));
     } else {
       const d = r * 1.1;
       shape = svgEl("polygon", {
         points: `${cx},${cy - d} ${cx + d},${cy + d} ${cx - d},${cy + d}`,
-        fill: col, "fill-opacity": 0.5, stroke: "#080f20", "stroke-width": 0.4, style: "cursor:pointer",
+        fill: col, "fill-opacity": fillOp * 0.75, stroke: "#080f20", "stroke-width": 0.35, style: "cursor:pointer",
         onClick: () => Dialogs.openSampleDetail(p.s.i),
       }, svgEl("title", null, titleStr));
     }
     svg.append(shape);
   }
 
-  svg.append(svgEl("text", { x: pad.l + 4, y: pad.t - 9, fill: "#9db0ca", "font-size": 10.5 }, `● 端元(EM)  ◆ 原位(HF)  ▲ 海水(SW) · 共 ${pts.length} 点`));
+  svg.append(svgEl("text", { x: pad.l + 4, y: pad.t - 10, fill: "#9db0ca", "font-size": 10.2 }, `● 端元(EM)  ◆ 原位(HF)  ▲ 海水(SW) · 共 ${pts.length} 点${hasCmp ? "（彩色高亮为自选对比热液区）" : ""}`));
   return { svg, pts };
 }
 
-/* ============================== 2. 按宿主岩分组箱线图 ============================== */
-function buildBoxplotSVG({ samples, variable, logScale = true, width = 680, height = 360 }) {
-  const pad = { l: 64, r: 22, t: 24, b: 56 };
+/* ============================== 2. 分组箱线图（支持按宿主岩 / 构造背景 / 自选多热液区对比） ============================== */
+function buildBoxplotSVG({ samples, variable, logScale = true, groupBy = "hostRock", compareVentIds = [], width = 680, height = 360 }) {
+  const pad = { l: 64, r: 22, t: 24, b: 60 };
   const pw = width - pad.l - pad.r;
   const ph = height - pad.t - pad.b;
 
   const groups = [];
-  for (const [cat, label] of HOST_ROCK_ORDER) {
-    const vals = samples
-      .filter(s => s.rock_cat === cat)
-      .map(s => ({ s, v: getSampleVal(s, variable) }))
-      .filter(o => o.v !== null && (!logScale || o.v > 0))
-      .sort((a, b) => a.v - b.v);
-    if (vals.length >= 2) {
-      const arr = vals.map(o => o.v);
-      const q = p => arr[Math.min(arr.length - 1, Math.floor(p * (arr.length - 1)))];
-      groups.push({ cat, label, vals, min: arr[0], q1: q(0.25), med: q(0.5), q3: q(0.75), max: arr[arr.length - 1] });
+  if (groupBy === "vents" && compareVentIds && compareVentIds.length) {
+    compareVentIds.forEach((vid, i) => {
+      const v = state.indexes.ventsById.get(vid);
+      const vals = samples
+        .filter(s => s.vent_id === vid)
+        .map(s => ({ s, v: getSampleVal(s, variable) }))
+        .filter(o => o.v !== null && (!logScale || o.v > 0))
+        .sort((a, b) => a.v - b.v);
+      if (vals.length >= 1) {
+        const arr = vals.map(o => o.v);
+        const q = p => arr[Math.min(arr.length - 1, Math.floor(p * (arr.length - 1)))];
+        groups.push({ cat: vid, label: v ? v.name : vid, col: COMPARE_PALETTE[i % COMPARE_PALETTE.length], vals, min: arr[0], q1: q(0.25), med: q(0.5), q3: q(0.75), max: arr[arr.length - 1] });
+      }
+    });
+  } else if (groupBy === "tectonic") {
+    const tects = Object.keys(COLORS.tectonic);
+    for (const tc of tects) {
+      const vals = samples
+        .filter(s => {
+          const v = state.indexes.ventsById.get(s.vent_id);
+          return v && v.tectonic_zh === tc;
+        })
+        .map(s => ({ s, v: getSampleVal(s, variable) }))
+        .filter(o => o.v !== null && (!logScale || o.v > 0))
+        .sort((a, b) => a.v - b.v);
+      if (vals.length >= 2) {
+        const arr = vals.map(o => o.v);
+        const q = p => arr[Math.min(arr.length - 1, Math.floor(p * (arr.length - 1)))];
+        groups.push({ cat: tc, label: tc, col: COLORS.tectonic[tc] || "#7a8799", vals, min: arr[0], q1: q(0.25), med: q(0.5), q3: q(0.75), max: arr[arr.length - 1] });
+      }
+    }
+  } else {
+    for (const [cat, label] of HOST_ROCK_ORDER) {
+      const vals = samples
+        .filter(s => s.rock_cat === cat)
+        .map(s => ({ s, v: getSampleVal(s, variable) }))
+        .filter(o => o.v !== null && (!logScale || o.v > 0))
+        .sort((a, b) => a.v - b.v);
+      if (vals.length >= 2) {
+        const arr = vals.map(o => o.v);
+        const q = p => arr[Math.min(arr.length - 1, Math.floor(p * (arr.length - 1)))];
+        groups.push({ cat, label, col: COLORS.hostRock[cat] || "#7a8799", vals, min: arr[0], q1: q(0.25), med: q(0.5), q3: q(0.75), max: arr[arr.length - 1] });
+      }
     }
   }
 
   const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
   svg.append(svgEl("rect", { x: 0, y: 0, width, height, fill: "#080f20" }));
   if (!groups.length) {
-    svg.append(svgEl("text", { x: width / 2, y: height / 2, fill: "#93a7c2", "text-anchor": "middle", "font-size": 14 }, "当前指标样本量不足，无法绘制分组箱线图"));
+    svg.append(svgEl("text", { x: width / 2, y: height / 2, fill: "#93a7c2", "text-anchor": "middle", "font-size": 14 }, "当前分组或自选对比热液区缺少该指标有效测定值"));
     return { svg, groups };
   }
 
@@ -3612,7 +4437,7 @@ function buildBoxplotSVG({ samples, variable, logScale = true, width = 680, heig
   groups.forEach((g, idx) => {
     const cx = pad.l + colW * (idx + 0.5);
     const boxW = Math.min(42, colW * 0.46);
-    const col = COLORS.hostRock[g.cat] || "#7a8799";
+    const col = g.col || COLORS.hostRock[g.cat] || "#7a8799";
 
     svg.append(svgEl("line", { x1: cx, y1: ty(g.min), x2: cx, y2: ty(g.max), stroke: col, "stroke-width": 1.3, "stroke-dasharray": "3,2" }));
     svg.append(svgEl("line", { x1: cx - boxW * 0.32, y1: ty(g.min), x2: cx + boxW * 0.32, y2: ty(g.min), stroke: col, "stroke-width": 1.3 }));
@@ -3635,22 +4460,25 @@ function buildBoxplotSVG({ samples, variable, logScale = true, width = 680, heig
       }, svgEl("title", null, `${o.s.vent_name || o.s.area} · ${o.s.sample_id}\n${variable}=${fmtNum(o.v)}（点击查看原值与出处）`)));
     }
 
-    svg.append(svgEl("text", { x: cx, y: pad.t + ph + 17, fill: "#e7edf5", "font-size": 11.5, "text-anchor": "middle" }, g.label));
-    svg.append(svgEl("text", { x: cx, y: pad.t + ph + 32, fill: "#8aa0bd", "font-size": 10, "text-anchor": "middle", "font-family": "Consolas,monospace" }, `n=${g.vals.length} · 中位 ${fmtNum(g.med)}`));
+    const shortLbl = g.label.length > 11 ? g.label.slice(0, 10) + "…" : g.label;
+    svg.append(svgEl("text", { x: cx, y: pad.t + ph + 17, fill: "#e7edf5", "font-size": 11, "text-anchor": "middle" }, shortLbl));
+    svg.append(svgEl("text", { x: cx, y: pad.t + ph + 32, fill: "#8aa0bd", "font-size": 9.8, "text-anchor": "middle", "font-family": "Consolas,monospace" }, `n=${g.vals.length} · 中位 ${fmtNum(g.med)}`));
   });
   return { svg, groups };
 }
 
-/* ============================== 3. 流体三元相图（精致小点位 + 滚轮无级放大） ============================== */
-function buildTernarySVG({ samples, mode = "NaKMg", highlightVentId = null, width = 560, height = 430 }) {
+/* ============================== 3. 流体三元相图（3 套体系 + 多热液区高亮对比 + 无级放大） ============================== */
+function buildTernarySVG({ samples, mode = "NaKMg", highlightVentId = null, compareVentIds = [], width = 580, height = 430 }) {
   const specs = mode === "ClSO4Alk"
     ? { a: "Cl", b: "∑SO4", c: "Alkalinity", la: "Cl (mmol/kg)", lb: "ΣSO₄ (mmol/kg)", lc: "总碱度 (mmol/kg)" }
-    : { a: "Na", b: "K", c: "Mg", la: "Na (mmol/kg)", lb: "K×10 (mmol/kg)", lc: "Mg (mmol/kg)", scaleB: 10 };
+    : mode === "CaMgSi"
+      ? { a: "Ca", b: "Mg", c: "Si", la: "Ca (mmol/kg)", lb: "Mg (mmol/kg)", lc: "Si (mmol/kg)" }
+      : { a: "Na", b: "K", c: "Mg", la: "Na (mmol/kg)", lb: "K×10 (mmol/kg)", lc: "Mg (mmol/kg)", scaleB: 10 };
 
   const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
   svg.append(svgEl("rect", { x: 0, y: 0, width, height, fill: "#080f20" }));
 
-  const side = 320;
+  const side = 315;
   const hTri = (side * Math.sqrt(3)) / 2;
   const ax = width / 2, ay = 46;
   const bx = width / 2 - side / 2, by = ay + hTri;
@@ -3668,6 +4496,10 @@ function buildTernarySVG({ samples, mode = "NaKMg", highlightVentId = null, widt
   svg.append(svgEl("text", { x: bx - 8, y: by + 20, fill: "#c5a3f2", "font-size": 12, "text-anchor": "middle" }, specs.lb));
   svg.append(svgEl("text", { x: cx + 8, y: by + 20, fill: "#ffc27a", "font-size": 12, "text-anchor": "middle" }, specs.lc));
 
+  const cmpMap = new Map();
+  (compareVentIds || []).forEach((vid, i) => cmpMap.set(vid, COMPARE_PALETTE[i % COMPARE_PALETTE.length]));
+  const hasCmp = cmpMap.size > 0;
+
   const pts = [];
   for (const s of samples) {
     const va = getSampleVal(s, specs.a), vb = getSampleVal(s, specs.b), vc = getSampleVal(s, specs.c);
@@ -3678,26 +4510,42 @@ function buildTernarySVG({ samples, mode = "NaKMg", highlightVentId = null, widt
     pts.push({ s, px: (va / sum) * ax + (sb / sum) * bx + (vc / sum) * cx, py: (va / sum) * ay + (sb / sum) * by + (vc / sum) * cy, va, vb, vc });
   }
 
-  for (const p of pts) {
-    const isHi = highlightVentId && p.s.vent_id === highlightVentId;
-    const col = COLORS.hostRock[p.s.rock_cat] || COLORS.hostRock.unknown;
+  const ordered = [...pts].sort((a, b) => (cmpMap.has(a.s.vent_id) ? 1 : 0) - (cmpMap.has(b.s.vent_id) ? 1 : 0));
+  for (const p of ordered) {
+    const cmpCol = cmpMap.get(p.s.vent_id);
+    const isHi = Boolean(cmpCol) || (highlightVentId && p.s.vent_id === highlightVentId);
+    const col = cmpCol || (COLORS.hostRock[p.s.rock_cat] || COLORS.hostRock.unknown);
     svg.append(svgEl("circle", {
-      cx: p.px, cy: p.py, r: isHi ? 3.8 : 2.0, fill: col, "fill-opacity": isHi ? 0.96 : 0.72,
-      stroke: isHi ? "#6af1c8" : "#080f20", "stroke-width": isHi ? 1.4 : 0.35, style: "cursor:pointer",
+      cx: p.px, cy: p.py, r: cmpCol ? 3.3 : (isHi ? 3.6 : 1.9),
+      fill: col, "fill-opacity": cmpCol ? 0.92 : (hasCmp ? 0.22 : (isHi ? 0.95 : 0.65)),
+      stroke: cmpCol ? "#ffffff" : (isHi ? "#6af1c8" : "#080f20"), "stroke-width": cmpCol ? 0.75 : 0.35, style: "cursor:pointer",
       onClick: () => Dialogs.openSampleDetail(p.s.i),
     }, svgEl("title", null, `${p.s.vent_name || p.s.area} · ${p.s.sample_id} (${p.s.stype_zh})\n${specs.a}=${fmtNum(p.va)}, ${specs.b}=${fmtNum(p.vb)}, ${specs.c}=${fmtNum(p.vc)}\n点击查看完整记录`)));
   }
 
-  svg.append(svgEl("text", { x: width / 2, y: height - 22, fill: "#8aa0bd", "font-size": 10.5, "text-anchor": "middle" }, `共绘制 ${pts.length} 条三组分完整样品 · 支持滚轮无级放大至 12×`));
+  // Render compact comparison legend on upper-left corner when comparing specific vents
+  if (hasCmp) {
+    let idx = 0;
+    for (const [vid, col] of cmpMap.entries()) {
+      const v = state.indexes.ventsById.get(vid);
+      const cnt = pts.filter(p => p.s.vent_id === vid).length;
+      const ly = 24 + idx * 16;
+      svg.append(svgEl("circle", { cx: 18, cy: ly, r: 3.3, fill: col }));
+      svg.append(svgEl("text", { x: 26, y: ly + 3.5, fill: "#d5e0ee", "font-size": 10 }, `${v ? v.name : vid} (${cnt})`));
+      idx++;
+    }
+  }
+
+  svg.append(svgEl("text", { x: width / 2, y: height - 20, fill: "#8aa0bd", "font-size": 10.3, "text-anchor": "middle" }, `共 ${pts.length} 条三组分完整样品${hasCmp ? " · 彩色点为自选对比热液区" : " · 按宿主岩着色"}`));
   return { svg, pts };
 }
 
 /* ============================== 4. 多热液区 Mg 混合线叠加图 ============================== */
 function buildMixingOverlaySVG({ ventIds, yVar = "H2", width = 680, height = 360 }) {
-  const pad = { l: 64, r: 148, t: 26, b: 52 };
+  const pad = { l: 64, r: 152, t: 26, b: 52 };
   const pw = width - pad.l - pad.r;
   const ph = height - pad.t - pad.b;
-  const palette = ["#6af1c8", "#c5a3f2", "#ffc27a", "#87b9f1", "#f28394", "#b5d78e"];
+  const palette = COMPARE_PALETTE;
 
   const series = [];
   ventIds.forEach((vid, idx) => {
@@ -3771,11 +4619,11 @@ function buildMixingOverlaySVG({ ventIds, yVar = "H2", width = 680, height = 360
   return { svg, series };
 }
 
-/* ============================== 5. 矿床 Cu-Fe-Zn 硫化物三元相图（USGS SMS） ============================== */
-function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, width = 560, height = 430 }) {
+/* ============================== 5. 矿床 Cu-Fe-Zn 硫化物三元相图（支持多热液区对比） ============================== */
+function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, compareVentIds = [], width = 580, height = 430 }) {
   const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
   svg.append(svgEl("rect", { x: 0, y: 0, width, height, fill: "#080f20" }));
-  const side = 320, hTri = (side * Math.sqrt(3)) / 2;
+  const side = 315, hTri = (side * Math.sqrt(3)) / 2;
   const ax = width / 2, ay = 46;
   const bx = width / 2 - side / 2, by = ay + hTri;
   const cx = width / 2 + side / 2, cy = ay + hTri;
@@ -3792,6 +4640,10 @@ function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, width = 560
   svg.append(svgEl("text", { x: bx - 4, y: by + 20, fill: "#6af1c8", "font-size": 12, "text-anchor": "middle" }, "铜 Cu (wt% · 高温黄铜矿端)"));
   svg.append(svgEl("text", { x: cx + 4, y: by + 20, fill: "#c5a3f2", "font-size": 12, "text-anchor": "middle" }, "锌 Zn (wt% · 中低温闪锌矿端)"));
 
+  const cmpMap = new Map();
+  (compareVentIds || []).forEach((vid, i) => cmpMap.set(vid, COMPARE_PALETTE[i % COMPARE_PALETTE.length]));
+  const hasCmp = cmpMap.size > 0;
+
   const pts = [];
   for (const r of sulfides) {
     const fe = r.metals.Fe, cu = r.metals.Cu, zn = r.metals.Zn;
@@ -3803,21 +4655,36 @@ function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, width = 560
     pts.push({ r, px, py, fe, cu, zn });
   }
 
-  for (const p of pts) {
-    const col = COLORS.hostRock[p.r.host_rock_cat] || COLORS.hostRock.unknown;
-    const isHi = highlightVentId && p.r.vent_id === highlightVentId;
+  const ordered = [...pts].sort((a, b) => (cmpMap.has(a.r.vent_id) ? 1 : 0) - (cmpMap.has(b.r.vent_id) ? 1 : 0));
+  for (const p of ordered) {
+    const cmpCol = cmpMap.get(p.r.vent_id);
+    const col = cmpCol || (COLORS.hostRock[p.r.host_rock_cat] || COLORS.hostRock.unknown);
+    const isHi = Boolean(cmpCol) || (highlightVentId && p.r.vent_id === highlightVentId);
     svg.append(svgEl("circle", {
-      cx: p.px, cy: p.py, r: isHi ? 3.8 : (p.r.host_rock_cat === "ultramafic" ? 2.6 : 1.9),
-      fill: col, "fill-opacity": isHi ? 0.96 : 0.72, stroke: isHi ? "#6af1c8" : "#080f20", "stroke-width": isHi ? 1.4 : 0.35,
+      cx: p.px, cy: p.py, r: cmpCol ? 3.2 : (isHi ? 3.5 : (p.r.host_rock_cat === "ultramafic" ? 2.4 : 1.8)),
+      fill: col, "fill-opacity": cmpCol ? 0.92 : (hasCmp ? 0.22 : (isHi ? 0.94 : 0.65)),
+      stroke: cmpCol ? "#ffffff" : (isHi ? "#6af1c8" : "#080f20"), "stroke-width": cmpCol ? 0.7 : 0.35,
     }, svgEl("title", null, `${p.r.vent_name || p.r.vf_raw} · ${p.r.sample_id}\n宿主岩(USGS)：${p.r.host_rock_zh} · 形态：${p.r.sample_type_zh}\nFe=${fmtNum(p.fe)}% · Cu=${fmtNum(p.cu)}% · Zn=${fmtNum(p.zn)}%\n文献：${p.r.reference}`)));
   }
 
-  svg.append(svgEl("text", { x: width / 2, y: height - 22, fill: "#8aa0bd", "font-size": 10.5, "text-anchor": "middle" }, `共 ${pts.length} 条 USGS 实测矿床样品 · 青绿点为超基性岩矿床（偏富铜-铁）`));
+  if (hasCmp) {
+    let idx = 0;
+    for (const [vid, col] of cmpMap.entries()) {
+      const v = state.indexes.ventsById.get(vid);
+      const cnt = pts.filter(p => p.r.vent_id === vid).length;
+      const ly = 24 + idx * 16;
+      svg.append(svgEl("circle", { cx: 18, cy: ly, r: 3.3, fill: col }));
+      svg.append(svgEl("text", { x: 26, y: ly + 3.5, fill: "#d5e0ee", "font-size": 10 }, `${v ? v.name : vid} (${cnt})`));
+      idx++;
+    }
+  }
+
+  svg.append(svgEl("text", { x: width / 2, y: height - 20, fill: "#8aa0bd", "font-size": 10.3, "text-anchor": "middle" }, `共 ${pts.length} 条 USGS 实测矿床样品${hasCmp ? " · 彩色点为自选对比热液区" : " · 青绿点为超基性岩矿床"}`));
   return { svg, pts };
 }
 
-/* ============================== 6. 矿床 Co vs Ni 超基性岩富集对数图 ============================== */
-function buildSulfidesCoNiSVG({ sulfides, highlightVentId = null, width = 620, height = 400 }) {
+/* ============================== 6. 矿床 Co vs Ni 超基性岩富集对数图（支持多热液区对比） ============================== */
+function buildSulfidesCoNiSVG({ sulfides, highlightVentId = null, compareVentIds = [], width = 620, height = 400 }) {
   const pad = { l: 62, r: 24, t: 28, b: 50 };
   const pw = width - pad.l - pad.r, ph = height - pad.t - pad.b;
   const pts = [];
@@ -3846,18 +4713,25 @@ function buildSulfidesCoNiSVG({ sulfides, highlightVentId = null, width = 620, h
     svg.append(svgEl("text", { x: pad.l - 8, y: y + 4, fill: "#9db0ca", "font-size": 10.5, "text-anchor": "end", "font-family": "Consolas,monospace" }, fmtNum(tk, 1)));
   }
   svg.append(svgEl("rect", { x: pad.l, y: pad.t, width: pw, height: ph, fill: "none", stroke: "#344052" }));
-  svg.append(svgEl("text", { x: pad.l + pw / 2, y: height - 15, fill: "#d5e0ee", "font-size": 12, "text-anchor": "middle" }, "钴 Co (ppm，对数轴) · 超基性岩矿床显著富钴"));
+  svg.append(svgEl("text", { x: pad.l + pw / 2, y: height - 15, fill: "#d5e0ee", "font-size": 12, "text-anchor": "middle" }, "钴 Co (ppm，对数轴)"));
   svg.append(svgEl("text", { x: 16, y: pad.t + ph / 2, fill: "#d5e0ee", "font-size": 12, "text-anchor": "middle", transform: `rotate(-90 16 ${pad.t + ph / 2})` }, "镍 Ni (ppm，对数轴)"));
 
-  for (const p of pts) {
-    const col = COLORS.hostRock[p.r.host_rock_cat] || COLORS.hostRock.unknown;
-    const isHi = highlightVentId && p.r.vent_id === highlightVentId;
+  const cmpMap = new Map();
+  (compareVentIds || []).forEach((vid, i) => cmpMap.set(vid, COMPARE_PALETTE[i % COMPARE_PALETTE.length]));
+  const hasCmp = cmpMap.size > 0;
+  const ordered = [...pts].sort((a, b) => (cmpMap.has(a.r.vent_id) ? 1 : 0) - (cmpMap.has(b.r.vent_id) ? 1 : 0));
+
+  for (const p of ordered) {
+    const cmpCol = cmpMap.get(p.r.vent_id);
+    const col = cmpCol || (COLORS.hostRock[p.r.host_rock_cat] || COLORS.hostRock.unknown);
+    const isHi = Boolean(cmpCol) || (highlightVentId && p.r.vent_id === highlightVentId);
     svg.append(svgEl("circle", {
-      cx: tx(p.co), cy: ty(p.ni), r: isHi ? 4.0 : (p.r.host_rock_cat === "ultramafic" ? 2.8 : 2.0),
-      fill: col, "fill-opacity": 0.78, stroke: "#080f20", "stroke-width": 0.4,
+      cx: tx(p.co), cy: ty(p.ni), r: cmpCol ? 3.2 : (isHi ? 3.6 : (p.r.host_rock_cat === "ultramafic" ? 2.5 : 1.8)),
+      fill: col, "fill-opacity": cmpCol ? 0.92 : (hasCmp ? 0.22 : 0.72),
+      stroke: cmpCol ? "#ffffff" : "#080f20", "stroke-width": cmpCol ? 0.7 : 0.35,
     }, svgEl("title", null, `${p.r.vent_name || p.r.vf_raw} · ${p.r.sample_id}\n宿主岩：${p.r.host_rock_zh}\nCo=${fmtNum(p.co)} ppm · Ni=${fmtNum(p.ni)} ppm\n文献：${p.r.reference}`)));
   }
-  svg.append(svgEl("text", { x: pad.l + 4, y: pad.t - 9, fill: "#9db0ca", "font-size": 10.5 }, `共 ${pts.length} 条同时测定 Co 与 Ni 的硫化物样品（青绿=超基性岩）`));
+  svg.append(svgEl("text", { x: pad.l + 4, y: pad.t - 9, fill: "#9db0ca", "font-size": 10.2 }, `共 ${pts.length} 条同时测定 Co 与 Ni 的硫化物样品${hasCmp ? "（彩色高亮为自选对比热液区）" : "（青绿=超基性岩）"}`));
   return { svg, pts };
 }
 
@@ -4352,49 +5226,47 @@ const Dialogs = {
 
 // ===== MODULE: minerals_bio.js =====
 /* ============================================================================
-   minerals_bio.js — 两大全新强相关科学专题页：
-   1. DepositsView（矿床与矿物）：USGS 1,968 条硫化物可缩放相图 + 宿主岩金属对照 + 热液/蛇纹石化矿物化学式图鉴
-   2. BiologyView（热液微生物）：InterRidge 328 区热液生态统计 + 4 大化能自养化学反应 + IODP 357 蛇纹岩微生物
+   minerals_bio.js — 矿床与矿物产物专题 & 热液微生物与代谢作用专题
    ============================================================================ */
 
 const TYPICAL_MINERALS = [
-  { name: "黄铜矿", formula: "CuFeS₂", env: "高温酸性黑烟囱内壁（300–400 °C）", rock: "超基性岩 / 基性岩", note: "高温流体通道内壁最典型矿物，Rainbow、Logatchev 等超基性高温矿床显著富铜。" },
-  { name: "黄铁矿 / 白铁矿", formula: "FeS₂", env: "中高温至低温硫化物丘主体（150–350 °C）", rock: "全构造带普遍发育", note: "海底块状硫化物矿床最常见铁硫化物；表面可催化前生命还原反应（铁硫世界假说）。" },
-  { name: "磁黄铁矿", formula: "Fe₁₋ₓS", env: "强还原、低氧逸度高温热液（300–380 °C）", rock: "超基性岩 / 沉积物覆盖", note: "缺硫或强还原环境（如 Rainbow、Guaymas）的标志性铁硫矿物。" },
-  { name: "闪锌矿", formula: "ZnS", env: "中低温烟囱外壁或白烟囱（150–280 °C）", rock: "弧后盆地 / 长英质富集", note: "随流体冷却优先沉淀，岛弧与弧后长英质热液矿床中 Zn 含量显著偏高。" },
-  { name: "硬石膏与重晶石", formula: "CaSO₄ / BaSO₄", env: "高温热液与冷海水混合界面", rock: "黑/白烟囱初期骨架", note: "海水中的 SO₄²⁻ 在 >130 °C 发生逆向溶解沉淀形成硬石膏烟囱初始外壁，冷却后易再溶解。" },
-  { name: "文石与方解石", formula: "CaCO₃", env: "低温强碱蛇纹石化喷口（40–116 °C，pH 9–12）", rock: "Lost City 型超基性岩", note: "碱性富 Ca²⁺ 热液与海水 HCO₃⁻ 混合沉淀出高达数十米的白色碳酸盐烟囱，几乎不含金属硫化物。" },
-  { name: "水镁石", formula: "Mg(OH)₂", env: "低温碱性蛇纹石化产物与烟囱内壁", rock: "超基性橄榄岩蚀变", note: "橄榄石水化早期特征矿物，在 Lost City 烟囱中与文石共生，缓冲流体高 pH。" },
-  { name: "利蛇纹石 / 纤蛇纹石", formula: "Mg₃Si₂O₅(OH)₄", env: "地幔橄榄岩水化主产物（<350 °C）", rock: "超基性岩基底（IODP 357）", note: "蛇纹石化的主体层状硅酸盐矿物，全岩烧失量（LOI 10–14%）直接反映水化程度。" },
-  { name: "磁铁矿", formula: "Fe₃O₄", env: "橄榄石 Fe²⁺ 氧化放氢伴生产物", rock: "超基性蛇纹岩", note: "水还原产 H₂ 的直接电子受体产物（3Fe²⁺ + 4H₂O → Fe₃O₄ + H₂ + 6H⁺），也是潜在费托合成催化剂。" },
-  { name: "铁镍合金（Awaruite）", formula: "Ni₃Fe", env: "极强还原、高 H₂ 活度蛇纹岩", rock: "超基性橄榄岩", note: "蛇纹石化过程中橄榄石释放的 Ni 与 Fe 在强还原条件下还原为天然零价金属合金，被证明可高效催化 CO₂ 还原为甲酸、乙酸与甲烷！" },
-  { name: "马基诺矿 / 胶黄铁矿", formula: "FeS / Fe₃S₄", env: "低温还原微环境与前生命膜壁", rock: "碱性-酸性混合界面", note: "结构与现代生物铁硫簇（Fe-S cluster）高度相似，是 LUCA 生命起源催化研究的核心矿相。" },
+  { name: "黄铜矿", formula: "CuFeS₂", env: "高温酸性黑烟囱内壁（300–400 °C）", rock: "超基性岩 / 基性岩", note: "高温热液通道内壁主要富铜硫化物，Rainbow、Logatchev 等超基性高温系统矿体 Cu 品位突出。参考：Hannington et al. (2005)。" },
+  { name: "黄铁矿 / 白铁矿", formula: "FeS₂", env: "中高温至低温硫化物丘主体（150–350 °C）", rock: "各构造带普遍发育", note: "海底块状硫化物堆积丘主体骨架矿相；铁硫矿物表面氧化还原电位参与前生命碳固定催化研究。参考：Wächtershäuser (1990)；USGS SMS。" },
+  { name: "磁黄铁矿", formula: "Fe₁₋ₓS", env: "强还原、低氧逸度高温热液（300–380 °C）", rock: "超基性岩 / 沉积物覆盖", note: "低 fO₂、低 fS₂ 强还原热液系统（如 Rainbow、Guaymas Basin）的典型铁硫矿物。参考：曾志刚 (2011) 第 5 章。" },
+  { name: "闪锌矿", formula: "ZnS", env: "中低温烟囱外壁或白烟囱（150–280 °C）", rock: "弧后盆地 / 长英质富集", note: "流体冷却混合阶段优先沉淀，弧后盆地长英质热液矿床（如冲绳海槽、马努斯盆地）常富集 Zn–Pb–Ag。参考：Hannington et al. (2011)。" },
+  { name: "硬石膏与重晶石", formula: "CaSO₄ / BaSO₄", env: "热液—冷海水混合初始界面", rock: "烟囱初期外壁结构", note: "海水 SO₄²⁻ 在 >130 °C 发生逆向溶解沉淀形成硬石膏烟囱初始壳层；低温及弧后系统多发育重晶石。参考：German & Von Damm (2014)。" },
+  { name: "文石与方解石", formula: "CaCO₃", env: "低温强碱蛇纹石化喷口（40–116 °C，pH 9–12）", rock: "Lost City 型超基性岩", note: "碱性富 Ca²⁺ 流体与海水 HCO₃⁻ 混合沉淀为大型碳酸盐烟囱，几乎不含金属硫化物。参考：Kelley et al. (2001, 2005)。" },
+  { name: "水镁石", formula: "Mg(OH)₂", env: "低温碱性蛇纹石化与烟囱内壁", rock: "超基性橄榄岩蚀变", note: "橄榄石水化早期特征矿物，在 Lost City 活动烟囱内壁与文石共生并缓冲流体高 pH。参考：Bach et al. (2006)；Schrenk et al. (2013)。" },
+  { name: "利蛇纹石 / 纤蛇纹石", formula: "Mg₃Si₂O₅(OH)₄", env: "地幔橄榄岩水化主矿相（<350 °C）", rock: "超基性岩基底（IODP 357）", note: "蛇纹石化主体层状硅酸盐，全岩烧失量（LOI 10–14%）直接指示岩石水化程度。参考：IODP Expedition 357；Evans et al. (2013)。" },
+  { name: "磁铁矿", formula: "Fe₃O₄", env: "橄榄石 Fe²⁺ 氧化产氢伴生矿相", rock: "超基性蛇纹岩", note: "水还原产 H₂ 的典型氧化产物（3Fe²⁺ + 4H₂O → Fe₃O₄ + H₂ + 6H⁺），亦是费托型非生物合成反应的潜在催化表面。参考：Klein et al. (2013)。" },
+  { name: "铁镍合金（Awaruite）", formula: "Ni₃Fe", env: "强还原、高 H₂ 活度蛇纹岩微环境", rock: "超基性橄榄岩", note: "极低氧逸度下由橄榄石释放的 Ni、Fe 还原形成零价天然合金，实验证实可在温和热液条件下催化 H₂ + CO₂ 生成甲酸、乙酸与甲烷。参考：Preiner et al. (2020)。" },
+  { name: "马基诺矿 / 胶黄铁矿", formula: "FeS / Fe₃S₄", env: "低温还原混合界面", rock: "碱性–酸性流体接触带", note: "晶体结构与现代金属酶铁硫簇活性中心高度类比，是热液无机催化与 LUCA 早期代谢演化的核心参照矿相。参考：Russell & Martin (2004)。" },
 ];
 
 const METABOLIC_PATHWAYS = [
   {
-    name: "氢营养型产甲烷作用（Methanogenesis）",
+    name: "氢营养型产甲烷作用（Hydrogenotrophic Methanogenesis）",
     eq: "CO₂ + 4 H₂ → CH₄ + 2 H₂O   (ΔG°' ≈ −131 kJ/mol)",
-    microbe: "产甲烷古菌（如 Lost City 优势种 Methanosarcinales / Methanococcales）",
-    desc: "蛇纹石化释放的丰富 H₂ 是最优质的电子供体；古菌直接利用 H₂ 还原 CO₂ 或甲酸合成甲烷并获得能量，无需阳光。",
+    microbe: "产甲烷古菌（Lost City 碳酸盐烟囱优势类群 Methanosarcinales / Methanococcales）",
+    desc: "利用蛇纹石化持续供给的溶解 H₂ 还原 CO₂ 或甲酸合成甲烷并偶联能量守恒。参考：Schrenk et al. (2004)；Brazelton et al. (2006)。",
   },
   {
-    name: "乙酰辅酶 A 固碳途径（Wood–Ljungdahl / LUCA 核心）",
+    name: "乙酰辅酶 A 固碳途径（Wood–Ljungdahl / 还原性乙酰辅酶 A 途径）",
     eq: "2 CO₂ + 4 H₂ → CH₃COOH + 2 H₂O   (ΔG°' ≈ −95 kJ/mol)",
-    microbe: "产乙酸菌与古老古菌（被广泛推断为 LUCA 的原始代谢主干）",
-    desc: "已知唯一既固定无机碳又同步释放能量的线性途径；依赖铁硫蛋白与 Ni–Fe 酶活性中心，与蛇纹石化矿物铁镍合金催化高度呼应。",
+    microbe: "产乙酸菌与古老古菌（系统发育重建指向 LUCA 核心碳固定代谢）",
+    desc: "已知唯一兼具 CO₂ 固定与产能的线性途径，依赖 Fe–S 簇与 Ni–Fe 金属酶催化中心，与蛇纹石化矿物铁镍合金催化过程形成对应。参考：Martin et al. (2008)；Weiss et al. (2016)。",
   },
   {
     name: "硫化氢氧化化能自养（Sulfide Oxidation）",
     eq: "H₂S + 2 O₂ → SO₄²⁻ + 2 H⁺   (ΔG°' ≈ −798 kJ/mol)",
-    microbe: "ε-/γ-变形菌（管虫、深海贻贝、热液盲虾的共生菌及 Beggiatoa 细菌席）",
-    desc: "黑烟囱周边大型热液生态系统的第一生产力引擎——共生细菌氧化 H₂S 固定 CO₂ 制造有机物，养活整个深海热液动物群。",
+    microbe: "ε-/γ-变形菌（管虫、深海贻贝、热液盲虾共生菌及 Beggiatoa 微生物席）",
+    desc: "高温黑烟囱周边化能合成生态系统的主要初级生产力路径，氧化 H₂S 驱动卡尔文循环或还原性三羧酸循环固碳。参考：Sievert & Vetriani (2012)。",
   },
   {
-    name: "硫酸盐还原作用（Sulfate Reduction）",
+    name: "异化硫酸盐还原作用（Dissimilatory Sulfate Reduction）",
     eq: "SO₄²⁻ + 4 H₂ + H⁺ → HS⁻ + 4 H₂O   (ΔG°' ≈ −152 kJ/mol)",
-    microbe: "硫酸盐还原菌（SRB，如 Desulfurobacterium / Archaeoglobus）",
-    desc: "利用背景海水丰富的硫酸根与热液 H₂/有机酸反应，产生 H₂S 并在烟囱壁与亚表层蛇纹岩裂隙中驱动硫循环。",
+    microbe: "硫酸盐还原菌与古菌（Desulfurobacterium / Archaeoglobus）",
+    desc: "利用背景海水硫酸根与热液 H₂/短链有机酸反应生成 H₂S，在高温烟囱壁与亚表层蛇纹岩裂隙中驱动硫循环。参考：Früh-Green et al. (2018)。",
   },
 ];
 
@@ -4409,10 +5281,23 @@ const DepositsView = {
 
     const filteredSms = this.rockFilter ? smsAll.filter(r => r.host_rock_zh === this.rockFilter) : smsAll;
     const rocks = [...new Set(smsAll.map(r => r.host_rock_zh))].sort();
+    const smsVentPool = (state.db.vents || []).filter(v => v.sms_count > 0).sort((a, b) => b.sms_count - a.sms_count);
+
+    const compareBar = buildVentCompareBar({
+      label: "矿床多热液区高亮对比：",
+      selectedIds: state.depCompareVents,
+      ventPool: smsVentPool,
+      presets: [
+        { label: "超基性 vs 玄武岩", names: ["Rainbow", "Logatchev-1", "TAG", "Lucky Strike"] },
+        { label: "超基性全对比", names: ["Rainbow", "Logatchev-1", "Ashadze-1", "Kairei Field", "Semenov-2"] },
+        { label: "洋脊 vs 弧后长英质", names: ["Rainbow", "TAG", "PACMANUS", "Brothers"] },
+      ],
+      onChange: () => this.render(container),
+    });
 
     const headerCard = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, "海底热液矿床与典型矿物专题（USGS 1,968 条实测样品）"),
+        el("h3", null, "海底热液块状硫化物矿床与矿物专题（USGS SMS-MetalML v1.1 · 1,968 条实测样品）"),
         el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
           el("select", {
             class: "ctrl-select",
@@ -4432,34 +5317,34 @@ const DepositsView = {
         )
       ),
       el("div", { class: "human-summary" },
-        el("strong", null, "一句话读懂海底热液矿床规律："),
-        "高温酸性喷口流体把深部岩石淋滤出的金属带到海底，遇冷海水迅速沉淀为块状硫化物烟囱与堆积丘。其中，",
-        el("strong", { style: "color:var(--accent-bright)" }, "超基性岩宿主矿床（如 Rainbow、Logatchev）显著富集 Cu、Co、Ni 和 Au"),
-        "；而弧后/岛弧长英质矿床显著富集 Zn、Pb 和 Ag；低温碱性的 Lost City 则几乎不沉淀硫化物，转而堆积白色碳酸钙与水镁石烟囱。"
+        el("strong", null, "矿床地球化学分异特征："),
+        "高温酸性热液淋滤围岩金属并在海底快速沉淀形成块状硫化物矿体。统计表明：",
+        el("strong", { style: "color:var(--accent-bright)" }, "超基性岩宿主矿床（Rainbow、Logatchev 等）显著富集 Cu、Co、Ni 与 Au"),
+        "；弧后盆地及岛弧长英质矿床相对富集 Zn、Pb、Ag；低温碱性 Lost City 系统贫金属硫化物，以文石/方解石与水镁石碳酸盐烟囱为主。"
       ),
       el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(160px,1fr))" },
         el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "实测硫化物样品"), el("span", { class: "kpi-mini-val" }, `${dep.total_sms.toLocaleString("zh-CN")} 条`)),
         el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "覆盖全球热液区"), el("span", { class: "kpi-mini-val" }, `${dep.distinct_vents} 个`)),
         el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "超基性岩宿主矿床"), el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `${dep.ultramafic_sms} 条`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "典型矿物图鉴"), el("span", { class: "kpi-mini-val" }, `${TYPICAL_MINERALS.length} 类核心矿相`))
-      )
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "核心矿物相参考"), el("span", { class: "kpi-mini-val" }, `${TYPICAL_MINERALS.length} 类矿相`))
+      ),
+      compareBar
     );
 
-    // Interactive zoomable charts: Cu-Fe-Zn ternary + Co-Ni log scatter
-    const tern = buildSulfidesTernarySVG({ sulfides: filteredSms, highlightVentId: state.selectedVentId });
-    const coni = buildSulfidesCoNiSVG({ sulfides: filteredSms, highlightVentId: state.selectedVentId });
+    const tern = buildSulfidesTernarySVG({ sulfides: filteredSms, highlightVentId: state.selectedVentId, compareVentIds: state.depCompareVents });
+    const coni = buildSulfidesCoNiSVG({ sulfides: filteredSms, highlightVentId: state.selectedVentId, compareVentIds: state.depCompareVents });
     const charts = el("div", { class: "chart-grid-two" },
       wrapChartCard(
-        "硫化物矿床 Cu – Fe – Zn 三元相图（可滚轮无级放大）",
-        "左侧靠近 Cu 端反映高温黄铜矿主导（常见于超基性/洋脊黑烟囱），右侧靠近 Zn 端反映中低温闪锌矿主导（常见于弧后/长英质）",
+        "硫化物矿床 Cu – Fe – Zn 三元相图（支持多区对比与无级缩放）",
+        "Cu 端指示高温黄铜矿主导（洋脊/超基性黑烟囱），Zn 端指示中低温闪锌矿主导（弧后/长英质系统）",
         tern.svg,
         ["样品ID", "热液区", "宿主岩", "Fe(wt%)", "Cu(wt%)", "Zn(wt%)", "文献"],
         tern.pts.map(p => [p.r.sample_id, p.r.vent_name || p.r.vf_raw, p.r.host_rock_zh, p.fe, p.cu, p.zn, p.r.reference]),
         "sulfides_Cu_Fe_Zn_ternary"
       ),
       wrapChartCard(
-        "矿床 Co – Ni 超基性岩富集指纹图（对数轴 · 可放大）",
-        "地幔橄榄岩本身富含钴（Co）和镍（Ni），因此超基性岩矿床（青绿点）常整体偏向右上方高 Co–Ni 区域",
+        "矿床 Co – Ni 超基性岩富集指纹图（对数轴 · 支持多区对比）",
+        "地幔橄榄岩高 Co–Ni 本底导致超基性岩宿主硫化物整体偏向右上方高 Co–Ni 区间",
         coni.svg,
         ["样品ID", "热液区", "宿主岩", "Co(ppm)", "Ni(ppm)", "文献"],
         coni.pts.map(p => [p.r.sample_id, p.r.vent_name || p.r.vf_raw, p.r.host_rock_zh, p.co, p.ni, p.r.reference]),
@@ -4467,33 +5352,51 @@ const DepositsView = {
       )
     );
 
-    // Host rock metal median comparison table
+    // Selected-vent metal median comparison rows
+    const med = arr => {
+      const a = arr.filter(x => x !== undefined && x !== null && !Number.isNaN(x)).sort((x, y) => x - y);
+      return a.length ? a[Math.floor(a.length / 2)] : null;
+    };
+    const cmpRows = state.depCompareVents.map((vid, idx) => {
+      const v = state.indexes.ventsById.get(vid);
+      const sub = smsAll.filter(r => r.vent_id === vid);
+      if (!sub.length) return null;
+      const col = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+      return el("tr", null,
+        el("td", null, el("span", { class: "compare-chip-dot", style: `display:inline-block;background:${col};margin-right:6px` }), el("strong", null, v ? v.name : vid), el("span", { style: "color:var(--text-muted);font-size:.8rem" }, ` (${v ? v.host_rock_zh : ""})`)),
+        el("td", null, sub.length),
+        ...["Cu", "Fe", "Zn", "S", "Au", "Ag", "Co", "Ni"].map(m => el("td", null, fmtNum(med(sub.map(r => r.metals[m])), m === "Au" || m === "Co" || m === "Ni" ? 0 : 2)))
+      );
+    }).filter(Boolean);
+
     const metalTbl = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:8px" }, "不同宿主岩海底块状硫化物金属丰度中位数对照（USGS 实测）"),
+      el("h3", { style: "margin-bottom:8px" }, "宿主岩类别与自选热液区硫化物金属丰度中位数对照（USGS 实测）"),
       el("div", { class: "data-table-wrap" },
         el("table", { class: "dark-table" },
-          el("thead", null, el("tr", null, ...["宿主岩类别", "样品数", "Cu (wt%)", "Fe (wt%)", "Zn (wt%)", "S (wt%)", "Au (ppb)", "Ag (ppm)", "Co (ppm)", "Ni (ppm)"].map(h => el("th", null, h)))),
-          el("tbody", null, ...dep.rock_metal_stats.map(r =>
-            el("tr", null,
-              el("td", null, el("strong", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright)" : "" }, r.host_rock_zh)),
-              el("td", null, r.n),
-              el("td", null, fmtNum(r.Cu, 2)),
-              el("td", null, fmtNum(r.Fe, 2)),
-              el("td", null, fmtNum(r.Zn, 2)),
-              el("td", null, fmtNum(r.S, 2)),
-              el("td", null, fmtNum(r.Au, 0)),
-              el("td", null, fmtNum(r.Ag, 1)),
-              el("td", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright);font-weight:600" : "" }, fmtNum(r.Co, 0)),
-              el("td", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright);font-weight:600" : "" }, fmtNum(r.Ni, 0))
+          el("thead", null, el("tr", null, ...["分组 / 对比热液区", "样品数", "Cu (wt%)", "Fe (wt%)", "Zn (wt%)", "S (wt%)", "Au (ppb)", "Ag (ppm)", "Co (ppm)", "Ni (ppm)"].map(h => el("th", null, h)))),
+          el("tbody", null,
+            ...cmpRows,
+            ...dep.rock_metal_stats.map(r =>
+              el("tr", null,
+                el("td", null, el("strong", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright)" : "" }, `[类别] ${r.host_rock_zh}`)),
+                el("td", null, r.n),
+                el("td", null, fmtNum(r.Cu, 2)),
+                el("td", null, fmtNum(r.Fe, 2)),
+                el("td", null, fmtNum(r.Zn, 2)),
+                el("td", null, fmtNum(r.S, 2)),
+                el("td", null, fmtNum(r.Au, 0)),
+                el("td", null, fmtNum(r.Ag, 1)),
+                el("td", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright);font-weight:600" : "" }, fmtNum(r.Co, 0)),
+                el("td", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright);font-weight:600" : "" }, fmtNum(r.Ni, 0))
+              )
             )
-          ))
+          )
         )
       )
     );
 
-    // Mineralogy chemistry reference cards
     const minCards = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:10px" }, "海底热液与蛇纹石化核心矿物化学式图鉴（面向化学专业速查）"),
+      el("h3", { style: "margin-bottom:10px" }, "海底热液与蛇纹石化核心矿物相及化学式参考"),
       el("div", { class: "glossary-grid" }, ...TYPICAL_MINERALS.map(m =>
         el("article", { class: "term-card" },
           el("h4", null, m.name, " ", el("code", { style: "color:var(--cat-warn);font-size:.86rem" }, m.formula)),
@@ -4510,6 +5413,7 @@ const DepositsView = {
 /* ============================== 标签页 · 热液微生物与生物作用 ============================== */
 const BiologyView = {
   q: "",
+  rockFilter: "",
   onlySerp: false,
 
   render(container) {
@@ -4517,9 +5421,11 @@ const BiologyView = {
     const iodp = state.db.iodp_serpentinite || {};
     if (!bio) return;
 
+    const rocks = [...new Set((bio.vent_records || []).map(r => r.host_rock_zh))].sort();
+
     const headCard = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, "海底热液微生物、化能自养代谢与生态作用专题"),
+        el("h3", null, "海底热液微生物、化能自养代谢与群落分布专题"),
         el("button", {
           class: "ctrl-btn",
           onClick: () => exportCSV("hydrothermal_biology_records.csv",
@@ -4529,87 +5435,91 @@ const BiologyView = {
         }, "导出 328 区生物记录 CSV")
       ),
       el("div", { class: "human-summary" },
-        el("strong", null, "一句话读懂深海热液生物作用："),
-        "阳光无法到达数千米深的洋底，热液生态完全由",
-        el("strong", { style: "color:var(--accent-bright)" }, "「化能自养微生物」"),
-        "驱动——它们氧化热液喷出的 H₂、H₂S、CH₄ 与 Fe²⁺ 获取化学能并固定 CO₂。高温酸性黑烟囱周边繁盛着依赖硫氧化共生菌的大型管虫、盲虾和贻贝；而碱性低温的 Lost City 蛇纹石化烟囱则以单一优势的",
-        el("strong", null, "产甲烷古菌生物膜（Methanosarcinales）"),
-        "为主，是研究早期生命（LUCA）代谢的天然窗口。"
+        el("strong", null, "化能自养生态与蛇纹石化耦合："),
+        "深海热液生态系统由",
+        el("strong", { style: "color:var(--accent-bright)" }, "化能无机自养微生物"),
+        "驱动，氧化热液流体中的 H₂、H₂S、CH₄ 与 Fe²⁺ 以固定无机碳。高温酸性黑烟囱周边以依赖硫氧化共生菌的大型管虫、盲虾与深海贻贝为主；低温强碱 Lost City 蛇纹石化烟囱则以单一优势产甲烷古菌生物膜（Methanosarcinales）为主导，并与地下蛇纹岩裂隙深部生物圈相连。"
       ),
-      el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(170px,1fr))" },
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "有官方生物记录热液区"), el("span", { class: "kpi-mini-val" }, `${bio.total_vents_with_bio_notes} 个（InterRidge v3.4）`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "蛇纹石化/超基性生物记录"), el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `${bio.ultramafic_bio_vents} 个热液区`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "IODP 357 岩石内微生物"), el("span", { class: "kpi-mini-val" }, `${(iodp.microbiology || []).length} 条钻芯细胞丰度`)),
+      el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(165px,1fr))" },
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "官方生物记录热液区"), el("span", { class: "kpi-mini-val" }, `${bio.total_vents_with_bio_notes} 个 (InterRidge v3.4)`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "超基性岩/蛇纹石化区"), el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `${bio.ultramafic_vents_with_bio} 个热液区`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "IODP 357 蛇纹岩内微生物"), el("span", { class: "kpi-mini-val" }, `${(iodp.microbiology || []).length} 条钻芯细胞丰度`)),
         el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "强相关微生物/LUCA 文献"), el("span", { class: "kpi-mini-val" }, `${(state.db.literature_screened || []).filter(x => x.pillar === "微生物与生命起源作用").length} 篇已审论文`))
       )
     );
 
     const barSvg = buildBioTaxaBarSVG(bio.taxa_stats);
-    const barCard = wrapChartCard(
-      "全球海底热液区主要生物类群分布统计（可滚轮放大）",
-      "数据直接解析自 InterRidge v3.4 官方生物注记字段（Notes.Relevant.to.Biology），零编造；青绿条高亮超基性岩热液区占比",
+    const taxaCard = wrapChartCard(
+      "全球海底热液区主要生物类群分布统计（可滚轮缩放）",
+      "直接解析自 InterRidge v3.4 官方生物注记字段（Notes.Relevant.to.Biology）；青绿段表示超基性岩热液区占比",
       barSvg,
-      ["生物类群", "全部热液区记录数", "超基性岩区数", "基性岩区数"],
+      ["生物类群", "全球热液区提及数", "超基性岩热液区数", "基性岩热液区数"],
       bio.taxa_stats.map(t => [t.taxon, t.vent_count, t.ultramafic_count, t.mafic_count]),
       "hydrothermal_bio_taxa"
     );
 
-    // 4 metabolic pathways with real chemical equations
-    const metabCard = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:10px" }, "海底热液与蛇纹石化四大核心微生物代谢反应（化学视角）"),
-      el("div", { class: "glossary-grid" }, ...METABOLIC_PATHWAYS.map(mp =>
+    const metaCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:10px" }, "热液与蛇纹石化核心化能自养代谢途径（化学反应与自由能）"),
+      el("div", { class: "glossary-grid" }, ...METABOLIC_PATHWAYS.map(p =>
         el("article", { class: "term-card" },
-          el("h4", null, mp.name),
-          el("span", { class: "term-en", style: "color:var(--cat-warn);font-size:.82rem" }, mp.eq),
-          el("p", { style: "margin-bottom:5px" }, mp.desc),
-          el("div", { class: "term-src" }, "代表类群：", mp.microbe)
+          el("h4", null, p.name),
+          el("div", { style: "font-family:var(--font-mono);font-size:.82rem;color:var(--accent-bright);background:rgba(10,18,36,.8);padding:5px 8px;border-radius:5px;margin:6px 0;border:1px solid var(--border-subtle)" }, p.eq),
+          el("span", { class: "term-en" }, p.microbe),
+          el("p", null, p.desc)
         )
       ))
     );
 
-    // Searchable InterRidge biology notes table
     const qIn = el("input", {
-      class: "ctrl-input", style: "flex:1;min-width:180px", type: "search",
-      placeholder: "检索热液区名、生物类群（如 盲虾 / 贻贝 / 管虫 / 古菌 / Lost City）…", value: this.q,
+      class: "ctrl-input", style: "flex:1;min-width:200px", type: "search",
+      placeholder: "检索热液区名称、生物类群或原始生物注记（如 Rimicaris / Lost City / methanogen）…",
+      value: this.q,
       onInput: e => { this.q = e.target.value.trim(); drawBioTable(); },
     });
+    const rkSel = el("select", {
+      class: "ctrl-select",
+      onChange: e => { this.rockFilter = e.target.value; drawBioTable(); },
+    }, el("option", { value: "" }, "宿主岩对照：全部"), ...rocks.map(rk => el("option", { value: rk, selected: this.rockFilter === rk }, rk)));
+
     const serpChk = el("label", { class: "chk" },
       el("input", { type: "checkbox", checked: this.onlySerp, onChange: e => { this.onlySerp = e.target.checked; drawBioTable(); } }),
       "仅看蛇纹石化/超基性岩热液区"
     );
-    const cntEl = el("span", { style: "font-size:.86rem;color:var(--text-secondary)" });
-    const tblWrap = el("div", { class: "data-table-wrap", style: "max-height:420px" });
+    const tblWrap = el("div", { class: "data-table-wrap", style: "max-height:480px" });
+    const statEl = el("span", { style: "font-size:.86rem;color:var(--text-secondary)" });
 
     const drawBioTable = () => {
       const ql = this.q.toLowerCase();
-      const rows = bio.vent_records.filter(r => {
-        if (this.onlySerp && !r.serp_tier && r.host_rock_cat !== "ultramafic") return false;
+      const rows = (bio.vent_records || []).filter(r => {
+        if (this.onlySerp && !r.is_serp) return false;
+        if (this.rockFilter && r.host_rock_zh !== this.rockFilter) return false;
         if (ql && !`${r.vent_name} ${r.ocean_zh} ${r.taxa_zh.join(" ")} ${r.raw_note}`.toLowerCase().includes(ql)) return false;
         return true;
       });
-      cntEl.textContent = `匹配 ${rows.length} 个热液区`;
+      statEl.textContent = `匹配 ${rows.length} 个热液区`;
       tblWrap.replaceChildren(el("table", { class: "dark-table" },
-        el("thead", null, el("tr", null, ...["热液区（点击看档案）", "大洋", "宿主岩", "识别生物类群（中文归类）", "InterRidge 官方生物注记原文"].map(h => el("th", null, h)))),
-        el("tbody", null, ...rows.slice(0, 80).map(r =>
-          el("tr", { class: "clickable", onClick: () => App.selectVent(r.vent_id, false) },
+        el("thead", null, el("tr", null, ...["热液区", "大洋 / 宿主岩", "识别生物类群", "InterRidge 官方生物注记原文"].map(h => el("th", null, h)))),
+        el("tbody", null, ...rows.slice(0, 120).map(r =>
+          el("tr", { class: "clickable", onClick: () => { state.tab = "map"; Router.syncToURL(); App.renderActiveTab(); App.selectVent(r.vent_id, true); } },
             el("td", null, el("strong", { style: "color:var(--accent-bright)" }, r.vent_name)),
-            el("td", null, r.ocean_zh),
-            el("td", null, r.host_rock_zh),
-            el("td", { style: "white-space:normal;max-width:240px;text-align:left" }, ...r.taxa_zh.map(t => el("span", { class: "badge badge-teal", style: "margin:0 4px 3px 0" }, t))),
-            el("td", { style: "white-space:normal;min-width:260px;max-width:420px;text-align:left;font-size:.81rem;color:var(--text-secondary)" }, r.raw_note)
+            el("td", null, `${r.ocean_zh} · ${r.host_rock_zh}`),
+            el("td", { style: "white-space:normal;max-width:260px;text-align:left" },
+              ...(r.taxa_zh.length ? r.taxa_zh.map(tx => el("span", { class: "badge badge-teal", style: "margin:1px 3px 1px 0" }, tx)) : [el("span", { style: "color:var(--text-muted)" }, "见右侧原文")])
+            ),
+            el("td", { style: "white-space:normal;min-width:280px;max-width:480px;text-align:left;font-size:.82rem;color:var(--text-secondary)" }, r.raw_note)
           )
         ))
       ));
     };
 
-    const bioListCard = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:8px" }, "全球热液区生物群落记录检索表（InterRidge v3.4）"),
-      el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px" }, qIn, serpChk, cntEl),
+    const bioTableCard = el("div", { class: "card" },
+      el("div", { class: "card-head" }, el("h3", null, "全球 328 个热液区官方生物群落记录表（点击可跳转地图定位）"), statEl),
+      el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px" }, qIn, rkSel, serpChk),
       tblWrap
     );
     drawBioTable();
 
-    container.replaceChildren(headCard, barCard, metabCard, bioListCard);
+    container.replaceChildren(headCard, taxaCard, metaCard, bioTableCard);
   },
 };
 
@@ -4734,7 +5644,8 @@ const RelationsPanel = {
     if (!band || !segList || !chemList) return;
 
     const v = state.selectedVentId ? state.indexes.ventsById.get(state.selectedVentId) : null;
-    if (!v) { band.hidden = true; return; }
+    const showChrome = state.tab === "map" || state.tab === "star";
+    if (!v || !showChrome) { band.hidden = true; return; }
     band.hidden = false;
 
     // 1. Same tectonic segment / region
@@ -5073,16 +5984,29 @@ const ChemistryView = {
       el("option", { value: "ALL", selected: cs.sampleTypes === "ALL" }, "样品类型：全部（含背景海水）")
     );
 
+    const fluidVents = (state.db.vents || []).filter(v => v.sample_counts && v.sample_counts.total > 0).sort((a, b) => b.sample_counts.total - a.sample_counts.total);
+    const compareBar = buildVentCompareBar({
+      label: "多热液区叠加对比：",
+      selectedIds: cs.compareVents,
+      ventPool: fluidVents,
+      presets: [
+        { label: "超基性经典组合", names: ["Lost City", "Rainbow", "Logatchev-1", "Von Damm", "Ashadze-1"] },
+        { label: "超基性 vs 玄武岩", names: ["Lost City", "Rainbow", "TAG", "Lucky Strike", "EPR, 9 50'N"] },
+        { label: "洋脊 vs 弧后/沉积", names: ["Rainbow", "TAG", "Brothers", "Guaymas Basin, Southern Trough", "Loki's Castle"] },
+      ],
+      onChange: () => this.render(container),
+    });
+
     const controls = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, "流体化学交互分析台（MARHYS 4.0）"),
+        el("h3", null, "流体化学交互分析台（MARHYS 4.0 · 多热液区同图对比）"),
         el("div", { class: "chart-actions" },
           el("button", { onClick: () => Dialogs.openUnmergedDialog(cs.scope === "selected" ? state.selectedVentId : null) }, `未合并层 (${(state.db.unmerged_summary && state.db.unmerged_summary.total) || 8618} 条)`),
           el("button", { onClick: () => Dialogs.openRawBDLDialog(cs.scope === "selected" ? state.selectedVentId : null) }, `原始值与检出限 BDL (${(state.db.raw_summary && state.db.raw_summary.total_records) || 8580} 条)`),
           el("button", { onClick: () => Dialogs.openMergeHistoryDialog() }, "合并历史日志")
         )
       ),
-      el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px" },
+      el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px" },
         scopeSel, typeSel,
         el("span", { style: "color:var(--text-muted);font-size:.86rem" }, "X 轴："),
         mkVarSel(cs.xVar, v => { cs.xVar = v; }),
@@ -5091,51 +6015,61 @@ const ChemistryView = {
         mkVarSel(cs.yVar, v => { cs.yVar = v; }),
         el("label", { class: "chk" }, el("input", { type: "checkbox", checked: cs.logY, onChange: e => { cs.logY = e.target.checked; Router.syncToURL(true); this.render(container); } }), "Y 对数")
       ),
-      el("div", { class: "notice-box", style: "margin:0" },
-        el("strong", null, "方法学与缺失说明："),
-        "端元（EM，圆形）通常按 Mg=0 外推，不同文献外推假设存在差异，与原位流体（HF，菱形）混用会产生系统偏差；H₂ 与 CH₄ 属于非随机缺失（仅气体采样航次测定）。点击任一数据点可直达全 204 列原始记录与 DOI 出处。"
+      compareBar,
+      el("div", { class: "notice-box", style: "margin:8px 0 0" },
+        el("strong", null, "方法学与数据缺失注记："),
+        "端元（EM，圆形）基于 Mg=0 外推，不同文献外推模型存在差异，与原位流体（HF，菱形）混用将引入系统偏差；H₂ 与 CH₄ 属非随机缺失（仅气密采样航次测定）。点击任一数据点可直达全 204 列原始记录与 DOI 出处。"
       )
     );
 
-    // Chart 1: Scatter plot
+    // Chart 1: Scatter plot with multi-vent comparison
     const sc = buildScatterSVG({
       samples: filtered, xVar: cs.xVar, yVar: cs.yVar, logX: cs.logX, logY: cs.logY,
-      highlightVentId: state.selectedVentId,
+      highlightVentId: state.selectedVentId, compareVentIds: cs.compareVents,
     });
     const scHeaders = ["样品编号", "热液区", "样品类型", "宿主岩", paramTitle(cs.xVar), paramTitle(cs.yVar), "文献出处"];
     const scRows = sc.pts.map(p => [p.s.sample_id, p.s.vent_name || p.s.area, p.s.stype_full_zh, p.s.rock_cat_zh, p.xv, p.yv, `${p.s.author} (${p.s.year || ""}) ${p.s.source_p}`]);
     const scatterCard = wrapChartCard(
       `${paramTitle(cs.xVar)} vs ${paramTitle(cs.yVar)}`,
-      `当前筛选共 ${sc.pts.length} 条有效双变量样品 · 颜色=宿主岩 · 形状=样品性质`,
+      `有效双变量样品 ${sc.pts.length} 条 · 支持多区彩色高亮对比与滚轮无级缩放`,
       sc.svg, scHeaders, scRows, `scatter_${cs.xVar}_${cs.yVar}`
     );
 
-    // Chart 2: Boxplot by host rock
+    // Chart 2: Boxplot by host rock / tectonic / selected multi-vents
     const bpSamples = allSamples.filter(s => cs.sampleTypes === "EM" ? s.stype === "EM" : (s.stype === "EM" || s.stype === "HF"));
     const boxLog = !["pH", "T", "Eh", "δ13C CH4", "δD CH4", "δD H2"].includes(cs.boxVar);
-    const bp = buildBoxplotSVG({ samples: bpSamples, variable: cs.boxVar, logScale: boxLog });
+    const bp = buildBoxplotSVG({ samples: bpSamples, variable: cs.boxVar, logScale: boxLog, groupBy: cs.boxGroupBy || "hostRock", compareVentIds: cs.compareVents });
     const bpCard = wrapChartCard(
-      `按宿主岩分组箱线图 · ${paramTitle(cs.boxVar)}`,
-      "箱体为 Q25–Q75 四分位距，白线为中位数；叠加散点支持点击溯源",
+      `分组箱线图 · ${paramTitle(cs.boxVar)}`,
+      "箱体表示 Q25–Q75 四分位距，白线为中位数；叠加散点支持点击溯源",
       bp.svg,
-      ["宿主岩类别", "样本量n", "最小值", "Q25", "中位数", "Q75", "最大值"],
+      ["分组", "样本量n", "最小值", "Q25", "中位数", "Q75", "最大值"],
       bp.groups.map(g => [g.label, g.vals.length, g.min, g.q1, g.med, g.q3, g.max]),
       `boxplot_${cs.boxVar}`
     );
     bpCard.querySelector(".card-head").append(
       el("select", {
         class: "ctrl-select",
+        onChange: e => { cs.boxGroupBy = e.target.value; this.render(container); },
+      },
+        el("option", { value: "hostRock", selected: cs.boxGroupBy === "hostRock" }, "分组：按宿主岩"),
+        el("option", { value: "tectonic", selected: cs.boxGroupBy === "tectonic" }, "分组：按构造背景"),
+        el("option", { value: "vents", selected: cs.boxGroupBy === "vents" }, "分组：自选多热液区对比")
+      ),
+      el("select", {
+        class: "ctrl-select",
         onChange: e => { cs.boxVar = e.target.value; this.render(container); },
       }, ...["H2", "CH4", "pH", "T", "Si", "Fe", "Mn", "Cl", "∑H2S", "∑CO2", "Alkalinity"].map(k =>
-        el("option", { value: k, selected: cs.boxVar === k }, `箱线图指标：${paramTitle(k)}`)
+        el("option", { value: k, selected: cs.boxVar === k }, `指标：${paramTitle(k)}`)
       ))
     );
 
-    // Chart 3: Ternary diagram
-    const tern = buildTernarySVG({ samples: filtered, mode: cs.ternaryMode, highlightVentId: state.selectedVentId });
+    // Chart 3: Ternary diagram (3 systems + multi-vent contrast)
+    const ternLabels = { NaKMg: "Na – K×10 – Mg", ClSO4Alk: "Cl – ΣSO₄ – 总碱度", CaMgSi: "Ca – Mg – Si" };
+    const tern = buildTernarySVG({ samples: filtered, mode: cs.ternaryMode, highlightVentId: state.selectedVentId, compareVentIds: cs.compareVents });
     const ternCard = wrapChartCard(
-      `流体三元图（${cs.ternaryMode === "NaKMg" ? "Na – K×10 – Mg" : "Cl – ΣSO₄ – 总碱度"}）`,
-      "Na-K-Mg 反映高温热液与背景海水（高 Mg 端）混合；Cl-ΣSO₄-碱度反映盐度、硫酸盐还原与碱性特征",
+      `流体三元相图（${ternLabels[cs.ternaryMode] || "Na – K×10 – Mg"}）`,
+      "支持切换 3 套三元体系并与上方自选多热液区联动高亮对比",
       tern.svg,
       ["样品编号", "热液区", "类型", "宿主岩", "组分A", "组分B", "组分C"],
       tern.pts.map(p => [p.s.sample_id, p.s.vent_name || p.s.area, p.s.stype_zh, p.s.rock_cat_zh, p.va, p.vb, p.vc]),
@@ -5146,24 +6080,33 @@ const ChemistryView = {
         class: "ctrl-select",
         onChange: e => { cs.ternaryMode = e.target.value; this.render(container); },
       },
-        el("option", { value: "NaKMg", selected: cs.ternaryMode === "NaKMg" }, "Na – K – Mg 三元图"),
-        el("option", { value: "ClSO4Alk", selected: cs.ternaryMode === "ClSO4Alk" }, "Cl – ΣSO₄ – 碱度 三元图")
+        el("option", { value: "NaKMg", selected: cs.ternaryMode === "NaKMg" }, "Na – K×10 – Mg"),
+        el("option", { value: "ClSO4Alk", selected: cs.ternaryMode === "ClSO4Alk" }, "Cl – ΣSO₄ – 总碱度"),
+        el("option", { value: "CaMgSi", selected: cs.ternaryMode === "CaMgSi" }, "Ca – Mg – Si")
       )
     );
 
-    // Chart 4: Multi-field Mg Mixing Overlay (classic ultramafic + selected vent)
-    const classicIds = ["Rainbow", "Lost City", "Logatchev-1", "Von Damm"]
-      .map(nm => (state.db.vents || []).find(v => v.name === nm))
-      .filter(Boolean).map(v => v.id);
-    if (state.selectedVentId && !classicIds.includes(state.selectedVentId)) classicIds.unshift(state.selectedVentId);
-    const mix = buildMixingOverlaySVG({ ventIds: classicIds.slice(0, 5), yVar: cs.yVar === "Mg" ? "H2" : cs.yVar });
+    // Chart 4: Multi-field Mg Mixing Overlay driven by compareVents + independent Y-axis selector
+    const mixIds = cs.compareVents.length
+      ? cs.compareVents
+      : ["Rainbow", "Lost City", "Logatchev-1", "Von Damm"].map(nm => (state.db.vents || []).find(v => v.name === nm)).filter(Boolean).map(v => v.id);
+    const mixVar = cs.mixYVar || (cs.yVar === "Mg" ? "H2" : cs.yVar);
+    const mix = buildMixingOverlaySVG({ ventIds: mixIds, yVar: mixVar });
     const mixCard = wrapChartCard(
-      `多热液区 Mg 混合线叠加（${paramTitle(cs.yVar === "Mg" ? "H2" : cs.yVar)} 随 Mg 变化）`,
-      "背景海水 Mg ≈ 53 mmol/kg，高温纯端元 Mg → 0；对比多条混合线可直观理解不同热液区的端元外推截距差异",
+      `多热液区 Mg 混合相叠加（${paramTitle(mixVar)} 随 Mg 变化）`,
+      "由上方「多热液区叠加对比」动态驱动；海水 Mg ≈ 53 mmol/kg，Mg → 0 截距反映各区端元组成差异",
       mix.svg,
-      ["热液区", "样品编号", "类型", "Mg(mmol/kg)", paramTitle(cs.yVar === "Mg" ? "H2" : cs.yVar)],
+      ["热液区", "样品编号", "类型", "Mg(mmol/kg)", paramTitle(mixVar)],
       mix.series.flatMap(se => se.pts.map(p => [se.name, p.s.sample_id, p.s.stype_zh, p.mg, p.yv])),
-      `mixing_Mg_${cs.yVar}`
+      `mixing_Mg_${mixVar}`
+    );
+    mixCard.querySelector(".card-head").append(
+      el("select", {
+        class: "ctrl-select",
+        onChange: e => { cs.mixYVar = e.target.value; this.render(container); },
+      }, ...["H2", "CH4", "T", "pH", "Si", "Fe", "Ca", "Cl", "∑H2S", "∑CO2", "K", "Na"].map(k =>
+        el("option", { value: k, selected: mixVar === k }, `Y 轴：${paramTitle(k)}`)
+      ))
     );
 
     const grid = el("div", { class: "chart-grid-two" }, scatterCard, bpCard, ternCard, mixCard);
@@ -5174,57 +6117,84 @@ const ChemistryView = {
 /* ============================== 标签页 5 · 蛇纹石化专题 ============================== */
 const SerpView = {
   tierFilter: "",
+  boxMode: "vents",
 
   render(container) {
     const census = state.db.census || [];
     const em = (state.db.samples_core || []).filter(s => s.stype === "EM" || s.stype === "HF");
     const umAndMafic = em.filter(s => s.rock_cat === "ultramafic" || s.rock_cat === "mafic");
+    const fluidVents = (state.db.vents || []).filter(v => v.sample_counts && v.sample_counts.total > 0).sort((a, b) => b.sample_counts.total - a.sample_counts.total);
 
     // 1. Archetype comparison cards: Lost City vs Rainbow
     const duo = el("div", { class: "compare-duo" },
       el("div", { class: "archetype-card lostcity" },
         el("h3", { style: "color:var(--accent-bright);margin-bottom:6px" }, "Lost City 型 · 碱性低温蛇纹石化（离轴型）"),
         el("p", { style: "font-size:.88rem;color:var(--text-secondary);margin:0 0 8px" },
-          "典型代表：北大西洋 30°N 亚特兰蒂斯地块 Lost City（距洋脊轴约 15 km，大洋核杂岩上出露地幔橄榄岩）。"
+          "代表系统：北大西洋 30°N 亚特兰蒂斯地块 Lost City（距洋脊轴约 15 km，大洋核杂岩出露地幔橄榄岩）。"
         ),
         el("dl", { class: "kv-grid" },
-          el("dt", null, "温度范围"), el("dd", null, "约 40 – 116 °C（低温，无直接岩浆热源）"),
-          el("dt", null, "酸碱度 pH"), el("dd", null, "9.0 – 12.1（强碱性，富含 OH⁻ 与 Ca²⁺）"),
+          el("dt", null, "温度范围"), el("dd", null, "40 – 116 °C（无直接岩浆房热源）"),
+          el("dt", null, "酸碱度 pH"), el("dd", null, "9.0 – 12.1（强碱性，富 OH⁻ 与 Ca²⁺）"),
           el("dt", null, "特征气体"), el("dd", null, "高 H₂（可达 ~14 mmol/kg）、高 CH₄（~1–2 mmol/kg）、极低 CO₂"),
-          el("dt", null, "热液产物"), el("dd", null, "高大白色碳酸钙/水镁石烟囱（贫铁锰硫化物）"),
-          el("dt", null, "LUCA 意义"), el("dd", null, "与偏酸性原始海水之间形成天然质子梯度（ΔpH）与还原势，是碱性热液生命起源假说的核心地质参照")
+          el("dt", null, "热液产物"), el("dd", null, "白色文石/方解石–水镁石烟囱（贫金属硫化物）"),
+          el("dt", null, "LUCA 参照"), el("dd", null, "与早期偏酸性海洋形成跨界质子梯度（ΔpH）与持续还原势")
         )
       ),
       el("div", { class: "archetype-card rainbow" },
         el("h3", { style: "color:var(--cat-orange);margin-bottom:6px" }, "Rainbow 型 · 酸性高温超基性热液（岩浆驱动型）"),
         el("p", { style: "font-size:.88rem;color:var(--text-secondary);margin:0 0 8px" },
-          "典型代表：北大西洋 Rainbow、Logatchev-1、Ashadze-1（超基性橄榄岩宿主 + 深部岩浆房或高温热源叠加）。"
+          "代表系统：北大西洋 Rainbow、Logatchev-1、Ashadze-1（超基性橄榄岩围岩叠加深部岩浆热源）。"
         ),
         el("dl", { class: "kv-grid" },
-          el("dt", null, "温度范围"), el("dd", null, "约 350 – 382 °C（高温黑烟囱）"),
-          el("dt", null, "酸碱度 pH"), el("dd", null, "2.4 – 3.5（强酸性，受金属络合与高温水岩反应控制）"),
-          el("dt", null, "特征气体"), el("dd", null, "极高 H₂（可达 16–25 mmol/kg）、高 CH₄、高 CO₂"),
-          el("dt", null, "热液产物"), el("dd", null, "富 Cu–Fe–Co–Ni–Au 海底块状硫化物烟囱（USGS SMS 矿床库有详实记录）"),
-          el("dt", null, "对比价值"), el("dd", null, "与玄武岩基性黑烟囱（低 H₂）对照，可分离「温度/岩浆」与「超基性宿主岩」对 H₂/CH₄ 的独立贡献")
+          el("dt", null, "温度范围"), el("dd", null, "350 – 382 °C（高温黑烟囱）"),
+          el("dt", null, "酸碱度 pH"), el("dd", null, "2.4 – 3.5（强酸性，受金属络合与高温水岩平衡控制）"),
+          el("dt", null, "特征气体"), el("dd", null, "极高 H₂（16–25 mmol/kg）、高 CH₄、高 CO₂"),
+          el("dt", null, "热液产物"), el("dd", null, "富 Cu–Fe–Co–Ni–Au 海底块状硫化物烟囱"),
+          el("dt", null, "对照价值"), el("dd", null, "与玄武岩黑烟囱对照，可解耦「温度/岩浆」与「超基性围岩」对 H₂/CH₄ 的贡献")
         )
       )
     );
 
-    // 2. Four-factor comparison charts (T vs pH & H2 vs CH4, ultramafic vs mafic contrast)
-    const tpChart = buildScatterSVG({ samples: umAndMafic, xVar: "T", yVar: "pH", logX: false, logY: false, highlightVentId: state.selectedVentId });
-    const gasChart = buildScatterSVG({ samples: umAndMafic, xVar: "H2", yVar: "CH4", logX: true, logY: true, highlightVentId: state.selectedVentId });
-    const h2Box = buildBoxplotSVG({ samples: umAndMafic.filter(s => s.stype === "EM"), variable: "H2", logScale: true });
-    const ch4Box = buildBoxplotSVG({ samples: umAndMafic.filter(s => s.stype === "EM"), variable: "CH4", logScale: true });
+    const cmpBarCard = el("div", { class: "card", style: "padding:12px 16px" },
+      el("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px" },
+        el("strong", { style: "font-size:.94rem" }, "蛇纹石化四要素多区自由对比控制台"),
+        el("select", {
+          class: "ctrl-select",
+          onChange: e => { this.boxMode = e.target.value; this.render(container); },
+        },
+          el("option", { value: "vents", selected: this.boxMode === "vents" }, "下方箱线图：按自选多热液区对比"),
+          el("option", { value: "hostRock", selected: this.boxMode === "hostRock" }, "下方箱线图：超基性岩 vs 基性岩总体对照")
+        )
+      ),
+      buildVentCompareBar({
+        label: "当前对比热液区：",
+        selectedIds: state.serpCompareVents,
+        ventPool: fluidVents,
+        presets: [
+          { label: "Lost City vs Rainbow vs TAG", names: ["Lost City", "Rainbow", "Logatchev-1", "Von Damm", "TAG"] },
+          { label: "仅超基性全对比", names: ["Lost City", "Rainbow", "Logatchev-1", "Von Damm", "Ashadze-1", "Kairei Field"] },
+          { label: "大西洋超基性 vs 玄武岩", names: ["Rainbow", "Logatchev-1", "TAG", "Lucky Strike", "Snake Pit"] },
+        ],
+        onChange: () => this.render(container),
+      })
+    );
+
+    // 2. Four-factor comparison charts (with interactive multi-vent highlighting)
+    const tpChart = buildScatterSVG({ samples: umAndMafic, xVar: "T", yVar: "pH", logX: false, logY: false, highlightVentId: state.selectedVentId, compareVentIds: state.serpCompareVents });
+    const gasChart = buildScatterSVG({ samples: umAndMafic, xVar: "H2", yVar: "CH4", logX: true, logY: true, highlightVentId: state.selectedVentId, compareVentIds: state.serpCompareVents });
+    const boxGroup = this.boxMode === "vents" && state.serpCompareVents.length ? "vents" : "hostRock";
+    const h2Box = buildBoxplotSVG({ samples: umAndMafic.filter(s => s.stype === "EM"), variable: "H2", logScale: true, groupBy: boxGroup, compareVentIds: state.serpCompareVents });
+    const ch4Box = buildBoxplotSVG({ samples: umAndMafic.filter(s => s.stype === "EM"), variable: "CH4", logScale: true, groupBy: boxGroup, compareVentIds: state.serpCompareVents });
 
     const chartsGrid = el("div", { class: "chart-grid-two" },
-      wrapChartCard("T – pH 空间对照（超基性岩 vs 基性岩）", "清晰分离左上角 Lost City 低温碱性区与右下角 Rainbow 高温酸性区（青绿=超基性岩，浅蓝=基性岩对照）",
+      wrapChartCard("T – pH 空间对照（支持自选多区高亮）", "区分低温碱性 Lost City 区间与高温酸性 Rainbow 区间，彩色高亮为上方自选对比组",
         tpChart.svg, ["样品", "热液区", "宿主岩", "T(°C)", "pH"], tpChart.pts.map(p => [p.s.sample_id, p.s.vent_name || p.s.area, p.s.rock_cat_zh, p.xv, p.yv]), "serp_T_pH"),
-      wrapChartCard("H₂ – CH₄ 对数空间对照（超基性岩 vs 基性岩）", "超基性岩热液流体的 H₂ 往往比玄武岩热液高出 1–2 个数量级（注：仅含测气航次）",
+      wrapChartCard("H₂ – CH₄ 对数空间对照（支持自选多区高亮）", "超基性岩热液流体 H₂ 较玄武岩系统普遍高 1–2 个数量级（仅含测气航次）",
         gasChart.svg, ["样品", "热液区", "宿主岩", "H2(µmol/kg)", "CH4(µmol/kg)"], gasChart.pts.map(p => [p.s.sample_id, p.s.vent_name || p.s.area, p.s.rock_cat_zh, p.xv, p.yv]), "serp_H2_CH4"),
-      wrapChartCard("端元 H₂ 浓度对比（超基性岩 vs 基性岩）", "仅统计 MARHYS 端元（EM）记录，避免海水稀释干扰",
-        h2Box.svg, ["宿主岩", "n", "min", "Q25", "median", "Q75", "max"], h2Box.groups.map(g => [g.label, g.vals.length, g.min, g.q1, g.med, g.q3, g.max]), "serp_box_H2"),
-      wrapChartCard("端元 CH₄ 浓度对比（超基性岩 vs 基性岩）", "仅统计 MARHYS 端元（EM）记录",
-        ch4Box.svg, ["宿主岩", "n", "min", "Q25", "median", "Q75", "max"], ch4Box.groups.map(g => [g.label, g.vals.length, g.min, g.q1, g.med, g.q3, g.max]), "serp_box_CH4")
+      wrapChartCard(`端元 H₂ 浓度分布（${boxGroup === "vents" ? "自选多热液区对比" : "超基性岩 vs 基性岩"}）`, "仅统计 MARHYS 端元（EM）记录，排除海水稀释影响",
+        h2Box.svg, ["分组", "n", "min", "Q25", "median", "Q75", "max"], h2Box.groups.map(g => [g.label, g.vals.length, g.min, g.q1, g.med, g.q3, g.max]), "serp_box_H2"),
+      wrapChartCard(`端元 CH₄ 浓度分布（${boxGroup === "vents" ? "自选多热液区对比" : "超基性岩 vs 基性岩"}）`, "仅统计 MARHYS 端元（EM）记录",
+        ch4Box.svg, ["分组", "n", "min", "Q25", "median", "Q75", "max"], ch4Box.groups.map(g => [g.label, g.vals.length, g.min, g.q1, g.med, g.q3, g.max]), "serp_box_CH4")
     );
 
     // 3. Global Serpentinization Census Table (37 fields, 3 evidence tiers)
@@ -5258,12 +6228,12 @@ const SerpView = {
           el("button", { class: "ctrl-btn", onClick: exportCensus }, "导出普查表 CSV（Excel不乱码）")
         )
       ),
-      el("p", { class: "card-sub" }, "点击任意行即可联动右侧档案栏；三级「笔记候选」与跨库岩性有差异的条目（如 Snake Pit、Beebe）建议前往「宿主岩核查」逐条复核。"),
+      el("p", { class: "card-sub" }, "点击任意行可跳转至全球分布图定位；三级「笔记候选」与跨库岩性差异条目（如 Snake Pit、Beebe）可在索引页「宿主岩核查」中复核。"),
       el("div", { class: "data-table-wrap", style: "max-height:460px" },
         el("table", { class: "dark-table" },
           el("thead", null, el("tr", null, ...censusHeaders.map(h => el("th", null, h)))),
           el("tbody", null, ...filteredCensus.map(c =>
-            el("tr", { class: "clickable", onClick: () => App.selectVent(c.id, false) },
+            el("tr", { class: "clickable", onClick: () => { state.tab = "map"; Router.syncToURL(); App.renderActiveTab(); App.selectVent(c.id, true); } },
               el("td", null, el("strong", { style: "color:var(--accent-bright)" }, c.name)),
               el("td", null, el("span", { class: `badge ${c.evidence_rank === 1 ? "badge-accent" : c.evidence_rank === 2 ? "badge-purple" : "badge-warn"}` }, c.evidence_tier.split("·")[0])),
               el("td", null, c.serp_type_hint),
@@ -5351,7 +6321,7 @@ const SerpView = {
       );
     }
 
-    container.replaceChildren(duo, chartsGrid, censusCard, iodpCard);
+    container.replaceChildren(duo, cmpBarCard, chartsGrid, censusCard, iodpCard);
   },
 };
 
@@ -5758,63 +6728,273 @@ const LibraryView = {
   },
 };
 
-/* ============================== 标签页 9 · 名词百科与读图指南（24 条 · 按四大支柱分组） ============================== */
+/* ============================== 标签页 10 · 名词百科与专属右侧交互详情（26 条 · 中英文权威专著引证） ============================== */
 const GlossaryView = {
   catFilter: "",
   q: "",
+  selectedZh: "蛇纹石化",
   terms: [
     // 1. 海底热液分布与构造
-    { cat: "海底热液分布与构造", zh: "构造背景", en: "Tectonic Setting", text: "结论：热液区所处的大地构造位置，决定了热源性质、岩石组成与水深。主要分三大带：① 洋中脊（板块拉裂，以玄武岩和慢速脊超基性岩为主）；② 弧后扩张中心（俯冲带后方的拉张盆地，岩石偏中酸性）；③ 岛弧火山（俯冲板片脱水熔融形成，岩浆脱气强烈）。", src: "参考：InterRidge v3.4 分类标准；PB2002 板块边界模型" },
-    { cat: "海底热液分布与构造", zh: "扩张速率", en: "Full Spreading Rate (cm/yr)", text: "结论：洋中脊两侧板块每年相互拉开的速率，决定深部橄榄岩能否出露海底发生蛇纹石化。快速脊（>8 cm/yr，如东太平洋海隆）岩浆充足、几乎全为玄武岩；慢速/超慢速脊（<4 cm/yr，如中大西洋脊、西南印度洋脊）岩浆贫乏，断层会把地幔橄榄岩拖出海底，是蛇纹石化最集中的地带。", src: "参考：InterRidge v3.4；曾志刚《海底热液地质学》第 2 章" },
-    { cat: "海底热液分布与构造", zh: "弧后盆地", en: "Back-arc Basin", text: "结论：位于海沟—岛弧俯冲体系后方的海底扩张盆地（如西太平洋冲绳海槽、劳盆地、马努斯盆地）。受俯冲板片挥发分影响，这里的岩石偏中酸性（安山岩、英安岩、流纹岩），热液流体与矿床常显著富集 K、Ba、Pb、Zn、Au 及岩浆 CO₂。", src: "参考：曾志刚《海底热液地质学》第 2 章；MARHYS 4.0" },
-    { cat: "海底热液分布与构造", zh: "大洋核杂岩与拆离断层", en: "Oceanic Core Complex (OCC)", text: "结论：慢速/超慢速洋中脊上长期活动的低角度大型正断层（拆离断层），像传送带一样把深部辉长岩和地幔橄榄岩剥露到海底形成穹窿状高地（例如 Lost City 所在的亚特兰蒂斯地块），是海底蛇纹石化最重要的构造载体。", src: "参考：Blackman et al. (2002)；Escartín et al. (2008) Nature" },
-    { cat: "海底热液分布与构造", zh: "海底热液分布层级体系", en: "Spatial Hierarchy", text: "结论：本库采用「大洋 → 洋脊/岛弧构造带 → 洋脊段/区域 → 热液区 → 喷口/烟囱」多级空间索引组织 721 个热液区。关于曾志刚《海底热液地质学》（2011）中「域–带–亚带–区–点」五级体系的原文界定，因未直接读取原书全文，标注为「待与原著第 2 章核对」。", src: "参考：曾志刚（2011，五级原文待核）；InterRidge v3.4" },
+    {
+      cat: "海底热液分布与构造", zh: "构造背景", en: "Tectonic Setting",
+      text: "热液区所处的大地构造环境直接控制热源机制、围岩组成、流体挥发分来源与水深。主要分为洋中脊扩张中心（MOR，拉张环境、玄武岩与慢速脊超基性岩为主）、弧后扩张中心（BAB，俯冲带后缘拉张盆地，岩石偏中酸性）、岛弧火山（Arc，俯冲板片脱水熔融、岩浆脱气显著）及板内热点火山。",
+      detail: "根据 InterRidge v3.4 全球统计，洋中脊与弧后扩张中心占已知活动热液区的绝大部分；不同构造背景对应截然不同的扩张速率与岩浆补给比（M-factor），从而决定地幔橄榄岩能否通过拆离断层出露海底。",
+      eq: null,
+      related: ["扩张速率", "大洋核杂岩与拆离断层", "弧后盆地", "宿主岩类型"],
+      vents: ["Lost City", "TAG", "Brothers", "EPR, 9 50'N"],
+      src: "German & Von Damm (2014) Treatise on Geochemistry, Ch. 7.7; Hannington et al. (2005) Economic Geology 100th Anniv.; InterRidge v3.4; 曾志刚 (2011)《海底热液地质学》第 2 章",
+    },
+    {
+      cat: "海底热液分布与构造", zh: "扩张速率", en: "Full Spreading Rate (cm/yr)",
+      text: "洋中脊两侧板块每年分离的总速率，控制地壳岩浆供给强度与断层活动性。快速脊（>8 cm/yr，如东太平洋海隆）岩浆充足、以玄武岩为主；慢速（2–5 cm/yr，如中大西洋脊）及超慢速脊（<2 cm/yr，如西南印度洋脊、加克尔脊）岩浆贫乏，构造拉张将深部橄榄岩剥露至海底，构成蛇纹石化集中分布带。",
+      detail: "在超慢速洋脊（如 SWIR、Gakkel Ridge、Mid-Cayman Rise），无岩浆洋脊段（amagmatic segments）直接由拆离断层将地幔橄榄岩拖出海底，热液循环深度可达数公里。",
+      eq: "超慢速 < 2 cm/yr · 慢速 2–5 cm/yr · 中速 5–8 cm/yr · 快速 > 8 cm/yr",
+      related: ["大洋核杂岩与拆离断层", "构造背景", "蛇纹石化"],
+      vents: ["Aurora", "Von Damm", "Old City", "Longqi", "EPR, 9 50'N"],
+      src: "Dick et al. (2003) Nature; Baker & German (2004) AGU Monograph 148; 陶春辉等 (2014) 超慢速洋中脊热液研究; 曾志刚 (2011) 第 2 章",
+    },
+    {
+      cat: "海底热液分布与构造", zh: "弧后盆地", en: "Back-arc Basin",
+      text: "位于海沟—岛弧俯冲体系后方的次级海底扩张盆地（如冲绳海槽、劳盆地、马努斯盆地、马里亚纳海槽）。受俯冲板片脱水流体及陆壳/岛弧基底混染影响，围岩常向安山岩、英安岩及流纹岩演化，流体与矿床显著富集 K、Ba、Pb、Zn、Au 及岩浆成因 CO₂/SO₂。",
+      detail: "弧后长英质热液系统常产生富闪锌矿（ZnS）、方铅矿（PbS）和重晶石（BaSO₄）的块状硫化物矿床，与洋中脊玄武岩/超基性系统在金属元素配比（Cu–Fe–Zn）上呈现清晰分异。",
+      eq: null,
+      related: ["构造背景", "闪锌矿与硬石膏 / 重晶石", "海底块状硫化物（SMS）"],
+      vents: ["Brothers", "PACMANUS", "Iheya North", "Jade"],
+      src: "Martinez & Taylor (2003) AGU Monograph 166; Fouquet et al. (1993) Economic Geology; 翟世奎等《海底热液活动及其成矿作用》",
+    },
+    {
+      cat: "海底热液分布与构造", zh: "大洋核杂岩与拆离断层", en: "Oceanic Core Complex (OCC) & Detachment Fault",
+      text: "慢速至超慢速洋中脊上长期活动的低角度大型正断层（拆离断层），可将下洋壳辉长岩与上地幔橄榄岩剥露至海底形成穹窿状构造高地（如亚特兰蒂斯地块、凯恩地块），为大规模海底蛇纹石化提供直接的岩石暴露与流体通道。",
+      detail: "亚特兰蒂斯地块（Atlantis Massif，30°N MAR）即是典型大洋核杂岩，其南壁出露高度蛇纹石化的方辉橄榄岩与纯橄岩，孕育了 Lost City 碱性热液场，并经 IODP 357 航次钻探验证。",
+      eq: null,
+      related: ["扩张速率", "Lost City 型热液系统", "深部岩石生物圈（IODP 357）"],
+      vents: ["Lost City", "Von Damm", "Rainbow", "Logatchev-1"],
+      src: "Blackman et al. (2002) Marine Geophysical Researches; Escartín et al. (2008) Nature; IODP Expedition 357 Proceedings (2017)",
+    },
+    {
+      cat: "海底热液分布与构造", zh: "海底热液分布层级体系", en: "Spatial Hierarchy",
+      text: "本库采用「大洋 → 洋脊/岛弧构造带 → 洋脊段/区域 → 热液区 → 喷口/烟囱」多级空间索引组织 721 个热液区，并与全球板块边界（PB2002）及 GPlates 0–1000 Ma 板块重建模型空间挂接。",
+      detail: "国内专著曾志刚《海底热液地质学》（2011）提出「域–带–亚带–区–点」五级划分思路；国际通用数据库 InterRidge 则以大洋盆地、构造单元与洋脊段三级元数据组织，本库保持与 InterRidge 原始字段的逐条溯源映射。",
+      eq: null,
+      related: ["构造背景", "扩张速率"],
+      vents: ["Lost City", "TAG", "Rainbow"],
+      src: "Beaulieu & Szafrański (2020) InterRidge v3.4; Bird (2003) PB2002; Merdith et al. (2021) Earth-Science Reviews; 曾志刚 (2011)",
+    },
     // 2. 热液环境与流体化学
-    { cat: "热液环境与流体化学", zh: "蛇纹石化", en: "Serpentinization", text: "结论：海水渗入超基性岩（地幔橄榄岩）发生水化氧化反应，生成蛇纹石、水镁石、磁铁矿并释放大量 H₂ 的过程。从化学本质看，是橄榄石里的 Fe²⁺ 将 H₂O 还原为 H₂，自身氧化为 Fe³⁺ 进入磁铁矿，同时消耗 H⁺ 使流体趋向强碱性；释放的 H₂ 可进一步催化还原 CO₂ 生成甲酸与甲烷。", src: "参考：曾志刚第 8 章；Schrenk et al. (2013)" },
-    { cat: "热液环境与流体化学", zh: "Lost City 型热液系统", en: "Lost City-type (Alkaline, Low-T)", text: "结论：离轴低温碱性蛇纹石化热液系统的标杆（40–116 °C、pH 9–12、高 H₂ 与 CH₄、贫金属、形成白色碳酸盐-水镁石烟囱）。热源来自地幔冷却与蛇纹石化放热而非岩浆房，被视为地球早期碱性热液生命起源（LUCA）假说最贴近的天然类比。", src: "参考：Kelley et al. (2001, 2005)；Martin et al. (2008)" },
-    { cat: "热液环境与流体化学", zh: "Rainbow 型热液系统", en: "Rainbow-type (Acidic, High-T)", text: "结论：受岩浆热源驱动的高温酸性超基性热液系统（~350–380 °C、pH ~2.8、极高 H₂ 与 CH₄，同时极富 Fe、Cu、Co、Ni 并形成黑烟囱硫化物矿床）。与 Lost City 型对比，可将「超基性围岩」与「高温岩浆热源」对气体和金属的贡献拆分开来。", src: "参考：Charlou et al. (2002)；MARHYS 4.0" },
-    { cat: "热液环境与流体化学", zh: "端元流体与 Mg=0 外推", en: "End-member Fluid (EM)", text: "结论：未混入背景海水的「理论纯热液流体」组成。高温纯热液在反应区几乎消耗掉全部 Mg（Mg ≈ 0），而冷海水 Mg ≈ 53 mmol/kg，因此常把多瓶样品对 Mg 作线性回归外推至 Mg=0 得到端元值。注意：不同文献外推假设存在差异，与原位实测流体（HF）混用有系统偏差。", src: "参考：Von Damm et al. (1985)；Diehl & Bach (2020)" },
-    { cat: "热液环境与流体化学", zh: "相分离（沸腾与超临界分相）", en: "Phase Separation", text: "结论：高温高压下热液越过海水两相边界，分裂为低盐度「气相（富挥发分气体）」和高盐度「卤水相（富 Cl⁻ 与金属）」的物理过程。这是喷口流体 Cl 浓度大幅偏离海水（540 mmol/kg）的首要原因。", src: "参考：Bischoff & Rosenbauer (1988)；曾志刚第 4 章" },
-    { cat: "热液环境与流体化学", zh: "宿主岩类型", en: "Host Rock Type", text: "结论：热液流体循环反应的围岩类型，决定流体化学指纹。本库归一化为：超基性岩（橄榄岩/蛇纹岩，低 Si、强产 H₂）、基性岩（玄武岩/辉长岩，洋壳主体）、中性岩（安山岩）、长英质（英安岩/流纹岩，富 Si 富碱）、沉积物覆盖（富 NH₃ 与热解 CH₄）及复合/未知。", src: "参考：MARHYS 4.0 岩性字典；本库归一化规则" },
-    { cat: "热液环境与流体化学", zh: "检出限标记（BDL）", en: "Below Detection Limit", text: "结论：分析仪器可可靠检出的最低浓度下限。低于检出限时论文记为 `<0.5`、`bdl` 或 `n.d.`，绝不能当 `0` 处理。本库完整保留 MARHYS 原始记录中 2,252 处检出限标记，并单列 USGS 表中疑似 `0.000001` 替代值。", src: "参考：MARHYS 4.0 Rawdata 规范" },
-    // 3. 矿床与矿物产物（全面新增！）
-    { cat: "矿床与矿物产物", zh: "海底块状硫化物（SMS）", en: "Seafloor Massive Sulfides", text: "结论：高温酸性热液喷出海底遇冷海水骤冷混合，溶解的 Fe、Cu、Zn、Co、Ni、Au、Ag 与 H₂S 迅速沉淀堆积而成的固体金属矿床（黑烟囱与堆积丘）。超基性岩宿主矿床往往显著富集 Cu、Co、Ni 与 Au。", src: "参考：USGS SMS-MetalML v1.1 (DOI:10.5066/P13PYBJL)；曾志刚第 5 章" },
-    { cat: "矿床与矿物产物", zh: "黑烟囱与白烟囱", en: "Black Smoker vs White Smoker", text: "结论：黑烟囱是高温（300–400 °C）强酸性喷口，富含硫化物微粒（磁黄铁矿、黄铁矿、黄铜矿）故喷出浓黑羽状流；白烟囱温度较低（100–300 °C），富含无定形硅、重晶石（BaSO₄）、硬石膏（CaSO₄）或闪锌矿（ZnS），流体呈乳白色。Lost City 则是更低温的白色碳酸盐烟囱。", src: "参考：曾志刚《海底热液地质学》第 5 章；Hannington et al. (2005)" },
-    { cat: "矿床与矿物产物", zh: "黄铜矿与黄铁矿", en: "Chalcopyrite (CuFeS₂) & Pyrite (FeS₂)", text: "结论：海底硫化物矿床最核心的两种金属矿物。黄铜矿多沿 300–380 °C 高温烟囱内壁结晶，是指示高温中心通道的标尺；黄铁矿和白铁矿构成矿体与堆积丘的主要骨架，其铁硫表面在生命起源化学中亦具催化还原潜力。", src: "参考：USGS SMS 矿物学记录；曾志刚第 5 章" },
-    { cat: "矿床与矿物产物", zh: "闪锌矿与硬石膏 / 重晶石", en: "Sphalerite (ZnS) & Anhydrite / Barite", text: "结论：硬石膏（CaSO₄）因具有「温度越高溶解度越低」的逆向溶解特性，在高温热液接触海水瞬间率先沉淀搭出烟囱初始外壳；随后中低温区域沉淀闪锌矿（ZnS）和重晶石（BaSO₄）。弧后盆地长英质热液矿床常极富闪锌矿。", src: "参考：曾志刚《海底热液地质学》第 5 章" },
-    { cat: "矿床与矿物产物", zh: "磁铁矿与水镁石", en: "Magnetite (Fe₃O₄) & Brucite (Mg(OH)₂)", text: "结论：蛇纹石化过程最关键的两种伴生矿物。橄榄石中 Fe²⁺ 被水氧化形成磁铁矿（Fe₃O₄）并释放出 H₂ 气体；同时析出的水镁石（Mg(OH)₂）将溶液 pH 缓冲在强碱性区间（Lost City 烟囱内壁大量发育水镁石与文石 CaCO₃）。", src: "参考：IODP Expedition 357 报告；Klein et al. (2013)" },
-    { cat: "矿床与矿物产物", zh: "铁镍合金（Awaruite）", en: "Awaruite (Ni₃Fe)", text: "结论：在极强还原、极高 H₂ 活度的蛇纹石化岩石微环境中，橄榄石释放的铁和镍离子直接被还原成天然零价金属合金（Ni₃Fe）。近年实验证实，天然铁镍合金可在温和热液条件下高效催化 H₂ + CO₂ 合成甲酸、乙酸和甲烷，是连接无机矿物与前生命代谢的明星催化剂！", src: "参考：Preiner et al. (2020) Nature Ecology & Evolution" },
-    { cat: "矿床与矿物产物", zh: "硫化物堆积丘与氧化帽", en: "Sulfide Mound & Gossan", text: "结论：单个黑烟囱倒塌、胶结、再经后期热液自下而上重结晶（区带精炼，Zone Refining）后，会形成直径上百米、重达数百万吨的硫化物堆积丘（如 TAG 矿丘）。停止活动后表层硫化物被富氧海水氧化成铁锰氧化物外壳（氧化帽）。", src: "参考：Hannington et al. (2011)；曾志刚第 5 章" },
-    // 4. 微生物与生命起源作用（全面新增！）
-    { cat: "微生物与生命起源作用", zh: "化能自养微生物", en: "Chemolithoautotrophs", text: "结论：完全不依赖阳光和光合作用，而是通过氧化热液喷出的还原性无机物（H₂、H₂S、CH₄、Fe²⁺）获取能量、把无机 CO₂ 转化为有机生物质的原核微生物。它们是整个深海热液生态系统的初级生产者。", src: "参考：曾志刚《海底热液地质学》第 6 章；InterRidge 生态综述" },
-    { cat: "微生物与生命起源作用", zh: "产甲烷古菌与乙酰辅酶 A 途径", en: "Methanogens & Wood–Ljungdahl Pathway", text: "结论：产甲烷古菌和产乙酸菌利用 H₂ 还原 CO₂ 合成甲烷或乙酸（乙酰辅酶 A / Wood–Ljungdahl 途径），这是地球上已知最古老、能耗最低且唯一同步固碳产能的生物化学路径，被普遍认为是最后共同祖先（LUCA）的核心代谢。", src: "参考：Weiss et al. (2016) Nature Microbiology；Moody et al. (2024)" },
-    { cat: "微生物与生命起源作用", zh: "热液大生物共生体系", en: "Vent Megafauna Symbiosis", text: "结论：黑烟囱周围看似荒凉的深海却密布巨型管虫（Riftia）、热液盲虾（Rimicaris）和深海贻贝（Bathymodiolus）。它们大多退化了消化道，靠体内或鳃部寄生的硫氧化/甲烷氧化共生细菌提供全部营养（本库已从 InterRidge 收录 328 个热液区生物记录）。", src: "参考：InterRidge v3.4 Notes.Relevant.to.Biology；曾志刚第 6 章" },
-    { cat: "微生物与生命起源作用", zh: "深部岩石生物圈（IODP 357）", en: "Deep Subsurface Serpentinite Biosphere", text: "结论：生命不只存在于喷口表面，还潜伏在海底以下的蛇纹岩裂隙中。IODP 357 航次直接钻探 Lost City 下方亚特兰蒂斯地块橄榄岩，在岩石内部测得 10¹–10⁴ cells/cm³ 的微生物细胞丰度，证明蛇纹石化岩石内部本身即可支持缓慢代谢的深部生物圈。", src: "参考：Früh-Green et al. (2018) Nature Communications；PANGAEA IODP 357" },
-    { cat: "微生物与生命起源作用", zh: "LUCA 与碱性热液起源假说", en: "LUCA & Alkaline Hydrothermal Origin", text: "结论：LUCA（最后共同祖先）基因组重建提示早期生命依赖 H₂/CO₂ 反应、铁硫簇催化和天然跨膜质子梯度。Lost City 型碱性蛇纹石化喷口天然具备持续 H₂ 供给、与原始偏酸性海洋间的 ΔpH 质子梯度及微孔矿物壁，是目前最受关注的生命起源地质环境模型之一。", src: "参考：Martin et al. (2008)；Sojo et al. (2016)；Moody et al. (2024)" },
+    {
+      cat: "热液环境与流体化学", zh: "蛇纹石化", en: "Serpentinization",
+      text: "海水渗入超基性岩（地幔橄榄岩：橄榄石与斜方辉石）发生水化氧化反应，生成蛇纹石、水镁石、磁铁矿并释放大量溶解 H₂ 的水岩相互作用。本质上是橄榄石晶格中的 Fe²⁺ 还原 H₂O 生成 H₂，自身氧化为 Fe³⁺ 进入磁铁矿或富铁蛇纹石，同时产生高碱度与强还原环境。",
+      detail: "蛇纹石化本身为放热反应（约 250–300 J/g），在无岩浆热源条件下亦可维持中低温流体对流；释放的高活度 H₂ 在铁镍合金或磁铁矿表面可驱动非生物费托型反应（FTT）还原 CO₂ 生成甲酸、乙酸与甲烷。",
+      eq: "6 (Mg₁.₅Fe₀.₅)SiO₄ + 7 H₂O → 3 Mg₃Si₂O₅(OH)₄ + Fe₃O₄ + H₂",
+      related: ["Lost City 型热液系统", "Rainbow 型热液系统", "磁铁矿与水镁石", "铁镍合金（Awaruite）", "非生物有机合成（FTT）"],
+      vents: ["Lost City", "Rainbow", "Logatchev-1", "Von Damm", "Old City"],
+      src: "Schrenk et al. (2013) Reviews in Mineralogy & Geochemistry 75; Bach & Früh-Green (2010) Elements; Sleep et al. (2004) PNAS; 曾志刚 (2011) 第 8 章",
+    },
+    {
+      cat: "热液环境与流体化学", zh: "Lost City 型热液系统", en: "Lost City-type (Alkaline, Low-T)",
+      text: "离轴低温强碱性蛇纹石化热液系统的典型端元（40–116 °C、pH 9.0–12.1、高 H₂ 与 CH₄、极低溶解金属与 CO₂，形成高达 60 m 的文石/方解石–水镁石碳酸盐烟囱）。由岩石圈冷却与蛇纹石化放热驱动，活动寿期可达 3–10 万年以上。",
+      detail: "与偏酸性早期海洋形成的天然跨界质子梯度（ΔpH ≈ 3–5）及持续非生物 H₂/甲酸供给，使 Lost City 成为碱性热液生命起源（LUCA）假说最重要的现生自然参照系统。",
+      eq: "T: 40–116 °C · pH(25°C): 9–12 · H₂: 1–14 mmol/kg · CH₄: 1–2 mmol/kg",
+      related: ["蛇纹石化", "Rainbow 型热液系统", "LUCA 与碱性热液起源假说", "文石与碳酸盐烟囱"],
+      vents: ["Lost City", "Old City", "Prony Bay"],
+      src: "Kelley et al. (2001, 2005) Science; Früh-Green et al. (2003) Science; Martin et al. (2008) Nat. Rev. Microbiol.",
+    },
+    {
+      cat: "热液环境与流体化学", zh: "Rainbow 型热液系统", en: "Rainbow-type (Acidic, High-T)",
+      text: "超基性橄榄岩围岩叠加深部岩浆热源驱动的高温强酸性热液系统（350–382 °C、pH 2.4–3.5、极高 H₂ 达 16–25 mmol/kg、高 CH₄ 与 CO₂，同时富集 Fe、Cu、Co、Ni、REE 并堆积块状硫化物黑烟囱）。",
+      detail: "将 Rainbow/Logatchev 与玄武岩宿主高温黑烟囱（如 TAG、EPR 9°50'N，低 H₂）对比，可在同等高温条件下直接分离超基性围岩蛇纹石化对溶解气体与金属矿化的独立控制效应。",
+      eq: "T: 350–382 °C · pH(25°C): 2.4–3.5 · H₂: 12–25 mmol/kg · Cl: 高盐卤水相",
+      related: ["蛇纹石化", "Lost City 型热液系统", "海底块状硫化物（SMS）", "相分离（沸腾与超临界分相）"],
+      vents: ["Rainbow", "Logatchev-1", "Ashadze-1", "Kairei Field"],
+      src: "Charlou et al. (2002) Chemical Geology; Douville et al. (2002) Chemical Geology; Seyfried et al. (2011) GCA; MARHYS 4.0",
+    },
+    {
+      cat: "热液环境与流体化学", zh: "端元流体与 Mg=0 外推", en: "End-member Fluid (EM) & Mg=0 Extrapolation",
+      text: "扣除采样过程中混入的冷背景海水后推算出的纯热液流体组成。由于高温水岩反应几乎完全消耗海水中的 Mg²⁺（纯端元 Mg ≈ 0），而背景海水 Mg ≈ 53 mmol/kg，常规做法是对同一喷口多瓶样品作组分–Mg 线性回归并外推至 Mg=0。",
+      detail: "需注意：低温强碱系统（如 Lost City）或次表层发生 Mg 硅酸盐沉淀/溶解时，Mg=0 线性外推可能引入偏差；不同文献外推模型亦存在差异。本库在图表与数据表中均严格区分 EM（端元）与 HF（原位实测）。",
+      eq: "C_EM = (C_sample − f_sw · C_sw) / (1 − f_sw),  f_sw = Mg_sample / Mg_sw",
+      related: ["检出限标记（BDL）", "相分离（沸腾与超临界分相）", "宿主岩类型"],
+      vents: ["Lost City", "Rainbow", "TAG", "Lucky Strike"],
+      src: "Von Damm et al. (1985) GCA; German & Von Damm (2014) Treatise on Geochemistry; Diehl & Bach (2020) G-Cubed",
+    },
+    {
+      cat: "热液环境与流体化学", zh: "相分离（沸腾与超临界分相）", en: "Phase Separation (Subcritical Boiling & Supercritical Condensation)",
+      text: "高温高压下海底热液穿越海水盐度–温压两相边界，分离为低盐度低密度「气相（富挥发分 H₂、H₂S、CO₂）」与高盐度高密度「卤水相（富 Cl⁻ 与金属氯络合物）」的物理化学过程。",
+      detail: "相分离导致实测喷口流体 Cl 浓度可在 ~30 mmol/kg（气相主导）至 >1200 mmol/kg（卤水相主导，显著高于海水 540 mmol/kg）之间剧烈变化，是控制金属溶解度与气体配分的一级物理机制。",
+      eq: "海水临界点：T_c ≈ 407 °C, P_c ≈ 29.8 MPa（相当于约 3,000 m 水深）",
+      related: ["端元流体与 Mg=0 外推", "Rainbow 型热液系统"],
+      vents: ["Rainbow", "Beebe", "EPR, 9 50'N", "Endeavour Main Field"],
+      src: "Bischoff & Rosenbauer (1988) GCA; Foustoukos & Seyfried (2007) RiMG 65; Humphris et al. (1995) AGU Monograph 91; 曾志刚 (2011) 第 4 章",
+    },
+    {
+      cat: "热液环境与流体化学", zh: "非生物有机合成（FTT）", en: "Abiotic Organic Synthesis (Fischer–Tropsch-Type)",
+      text: "在无生物参与条件下，蛇纹石化产生的 H₂ 在磁铁矿、铬铁矿或铁镍合金（Ni₃Fe）等矿物催化表面将 CO₂/CO 还原为甲烷（CH₄）、C₂–C₅ 轻烃及甲酸、乙酸等小分子有机物的过程。",
+      detail: "天然热液流体中的非生物 CH₄ 常具有相对偏重的 δ¹³C-CH₄（约 −15‰ 至 −5‰ VPDB）以及 C₁/(C₂+C₃) 特征比值，并可借助团簇同位素（Δ¹³CH₃D）进一步判别平衡温度与成因来源。",
+      eq: "CO₂ + (2n + 1) H₂ → CₙH₂ₙ₊₂ + 2n H₂O（矿物催化费托型路径）",
+      related: ["蛇纹石化", "铁镍合金（Awaruite）", "磁铁矿与水镁石", "LUCA 与碱性热液起源假说"],
+      vents: ["Lost City", "Rainbow", "Von Damm", "Logatchev-1"],
+      src: "McCollom & Seewald (2007) Chemical Reviews; Proskurowski et al. (2008) Science; Reeves & Fiebig (2020) Elements",
+    },
+    {
+      cat: "热液环境与流体化学", zh: "宿主岩类型", en: "Host Rock Lithology",
+      text: "热液循环反应带所流经的围岩岩性组合，是一级控制流体酸碱度、硅含量、H₂/CH₄ 丰度及硫化物金属配比的关键变量。本库统一归并为：超基性岩、基性岩、中性岩、长英质、沉积物覆盖、复合及未知，同时完整保留上游原始岩性词条。",
+      detail: "超基性岩（橄榄岩/蛇纹岩）产出极高 H₂ 与低 Si；沉积物覆盖热液区（如 Guaymas Basin）因沉积有机质热解而显著富集 NH₃、CH₄ 与高碱度；长英质弧后系统则富集 Si、K、Zn 与 Pb。",
+      eq: null,
+      related: ["蛇纹石化", "构造背景", "海底块状硫化物（SMS）"],
+      vents: ["Lost City", "TAG", "Guaymas Basin, Southern Trough", "Brothers"],
+      src: "Diehl & Bach (2020) MARHYS 4.0; Alt (1995) AGU Monograph 91; German & Von Damm (2014)",
+    },
+    {
+      cat: "热液环境与流体化学", zh: "检出限标记（BDL）", en: "Below Detection Limit",
+      text: "分析方法能够可靠定量的最低浓度阈值。实测低于检出限时原始文献记为 `<0.5`、`bdl` 或 `n.d.`，在统计与机器学习中严禁直接替换为 `0`。本库完整保留 MARHYS 4.0 原始记录中 2,252 条检出限标记供溯源核查。",
+      detail: "在多元统计与回归分析中，处理左删失（left-censored）检出限数据需采用 Tobit 回归、乘积限估计或对数比率替换，而非简单置零。",
+      eq: null,
+      related: ["端元流体与 Mg=0 外推"],
+      vents: ["Lost City", "TAG", "Rainbow"],
+      src: "Diehl & Bach (2024) MARHYS 4.0 Rawdata Documentation; Helsel (2012) Statistics for Censored Environmental Data",
+    },
+    // 3. 矿床与矿物产物
+    {
+      cat: "矿床与矿物产物", zh: "海底块状硫化物（SMS）", en: "Seafloor Massive Sulfides",
+      text: "高温酸性热液流体喷出海底遇冷海水急剧混合冷却，溶解的 Fe、Cu、Zn、Co、Ni、Au、Ag 与 H₂S 快速过饱和沉淀形成的金属硫化物烟囱与矿丘集合体。USGS SMS-MetalML v1.1 收录全球 1,968 条实测样品。",
+      detail: "超基性岩宿主块状硫化物矿床（如 Rainbow、Logatchev、Ashadze）较玄武岩宿主矿床显著富集 Cu、Co、Ni 与 Au，具有鲜明的地幔围岩地球化学印记。",
+      eq: null,
+      related: ["黄铜矿与黄铁矿", "硫化物堆积丘与区带精炼", "Rainbow 型热液系统"],
+      vents: ["Rainbow", "Logatchev-1", "TAG", "Lucky Strike", "Ashadze-1"],
+      src: "Hannington et al. (2005, 2011) Economic Geology / Geology; USGS SMS-MetalML v1.1 (2026); 翟世奎等; 曾志刚 (2011) 第 5 章",
+    },
+    {
+      cat: "矿床与矿物产物", zh: "黑烟囱与白烟囱", en: "Black Smoker vs White Smoker",
+      text: "黑烟囱为高温（300–400 °C）强酸性喷口，因流体携带大量暗色铁铜硫化物微粒（磁黄铁矿、黄铁矿、黄铜矿）而呈浓黑羽状流；白烟囱温度偏低（100–300 °C），富含无定形硅、重晶石（BaSO₄）、硬石膏或闪锌矿，流体呈乳白色。",
+      detail: "相比之下，Lost City 型喷口属于更低温（40–116 °C）、强碱性的白色碳酸盐–水镁石烟囱，其沉淀机制为 Ca²⁺ + CO₃²⁻ → CaCO₃ 与 Mg²⁺ + 2OH⁻ → Mg(OH)₂，与金属硫化物黑/白烟囱完全不同。",
+      eq: null,
+      related: ["海底块状硫化物（SMS）", "闪锌矿与硬石膏 / 重晶石", "文石与碳酸盐烟囱"],
+      vents: ["TAG", "Rainbow", "Lost City", "EPR, 9 50'N"],
+      src: "Haymon (1983) Nature; Tivey (2007) Oceanography; Hannington et al. (2005); 曾志刚 (2011) 第 5 章",
+    },
+    {
+      cat: "矿床与矿物产物", zh: "黄铜矿与黄铁矿", en: "Chalcopyrite (CuFeS₂) & Pyrite (FeS₂)",
+      text: "海底块状硫化物矿体最核心的两种金属硫化物。黄铜矿主要在 300–380 °C 高温烟囱内壁定向结晶，指示高温中心流体通道；黄铁矿与白铁矿构成矿丘外围与主体骨架。",
+      detail: "在矿丘长期演化过程中，后期高温流体自下而上淋滤交代低温闪锌矿并重新沉淀高温黄铜矿，导致矿体内部呈现核部富铜、外部富锌的典型矿物分带。",
+      eq: "Cu⁺ + Fe²⁺ + 2 H₂S → CuFeS₂ + 3 H⁺ + e⁻",
+      related: ["海底块状硫化物（SMS）", "硫化物堆积丘与区带精炼", "闪锌矿与硬石膏 / 重晶石"],
+      vents: ["Rainbow", "Logatchev-1", "TAG", "Snake Pit"],
+      src: "Tivey (1995, 2007) AGU Monograph 91 / Oceanography; Hannington et al. (2005); USGS SMS-MetalML",
+    },
+    {
+      cat: "矿床与矿物产物", zh: "闪锌矿与硬石膏 / 重晶石", en: "Sphalerite (ZnS) & Anhydrite (CaSO₄) / Barite (BaSO₄)",
+      text: "硬石膏（CaSO₄）具逆向溶解特性（>130 °C 溶解度随升温骤降），在高温热液接触海水的最初阶段率先沉淀形成烟囱初始多孔外壁；中低温冷却阶段则沉淀闪锌矿（ZnS）与重晶石（BaSO₄）。",
+      detail: "当热液活动停止、烟囱冷却至 <130 °C 后，硬石膏重新溶于冷海水导致烟囱坍塌成角砾堆，进而堆积为大型硫化物矿丘。",
+      eq: "Ca²⁺ + SO₄²⁻ ⇌ CaSO₄↓ (T > 130 °C 逆向沉淀)",
+      related: ["黑烟囱与白烟囱", "弧后盆地", "硫化物堆积丘与区带精炼"],
+      vents: ["TAG", "Brothers", "PACMANUS", "Lucky Strike"],
+      src: "Haymon (1983) Nature; Tivey (2007) Oceanography; German & Von Damm (2014)",
+    },
+    {
+      cat: "矿床与矿物产物", zh: "文石与碳酸盐烟囱", en: "Aragonite / Calcite Carbonate Chimneys",
+      text: "低温强碱性蛇纹石化热液流体（高 Ca²⁺、高 OH⁻）与富含 HCO₃⁻ 的周围海水混合，迅速沉淀出多孔白色文石（CaCO₃）、方解石与水镁石（Mg(OH)₂）构成的巨型碳酸盐塔状烟囱。",
+      detail: "Lost City 的 Poseidon 烟囱高达 60 m；年轻活动烟囱以文石 + 水镁石为主，随着海水渗入老化，水镁石溶解且文石逐步转化为更稳定的方解石，记录流体–海水混合演化史。",
+      eq: "Ca²⁺ + HCO₃⁻ + OH⁻ → CaCO₃↓ + H₂O",
+      related: ["Lost City 型热液系统", "磁铁矿与水镁石", "LUCA 与碱性热液起源假说"],
+      vents: ["Lost City", "Old City", "Prony Bay"],
+      src: "Kelley et al. (2005) Science; Ludwig et al. (2006) GCA; Früh-Green et al. (2003) Science",
+    },
+    {
+      cat: "矿床与矿物产物", zh: "磁铁矿与水镁石", en: "Magnetite (Fe₃O₄) & Brucite (Mg(OH)₂)",
+      text: "橄榄岩蛇纹石化过程最核心的两种伴生矿物。橄榄石铁组分氧化形成磁铁矿（Fe₃O₄）并释放 H₂；镁组分水化生成水镁石（Mg(OH)₂），将流体 pH 强力缓冲于碱性区间。",
+      detail: "在 200–300 °C 温度窗口，磁铁矿形成速率与 H₂ 产率最高；<150 °C 时大量 Fe²⁺ 可直接进入富铁水镁石与蛇纹石晶格，从而调节不同温度下蛇纹石化的产氢效率。",
+      eq: "3 Fe(OH)₂ → Fe₃O₄ + H₂ + 2 H₂O（Schikorr 反应）",
+      related: ["蛇纹石化", "铁镍合金（Awaruite）", "非生物有机合成（FTT）"],
+      vents: ["Lost City", "Rainbow", "Logatchev-1"],
+      src: "Klein et al. (2013) Lithos; Bach et al. (2006) GRL; Evans et al. (2013) Elements; IODP Exp 357",
+    },
+    {
+      cat: "矿床与矿物产物", zh: "铁镍合金（Awaruite）", en: "Awaruite (Ni₃Fe)",
+      text: "在极低氧逸度、极高 H₂ 活度的蛇纹石化微环境中，橄榄石释放的 Ni 与 Fe 经强还原作用直接生成天然零价金属合金（Ni₃Fe）。",
+      detail: "热液模拟实验（Preiner et al., 2020）证实，天然铁镍合金与磁铁矿可在 100 °C 温和碱性热液条件下催化 H₂ + CO₂ 合成甲酸、乙酸、丙酮酸与甲烷，构成了无机矿物催化与乙酰辅酶 A 原始代谢通路之间的关键实验桥梁。",
+      eq: "CO₂ + H₂ —(Ni₃Fe / Fe₃O₄ 催化)→ HCOOH, CH₃COOH, CH₄",
+      related: ["蛇纹石化", "非生物有机合成（FTT）", "产甲烷古菌与乙酰辅酶 A 途径"],
+      vents: ["Lost City", "Rainbow", "Logatchev-1"],
+      src: "Klein & Bach (2009) Journal of Petrology; Preiner et al. (2020) Nature Ecology & Evolution; Sleep et al. (2004)",
+    },
+    {
+      cat: "矿床与矿物产物", zh: "硫化物堆积丘与区带精炼", en: "Sulfide Mound & Zone Refining",
+      text: "多期黑烟囱坍塌胶结并经后期上升高温流体反复交代重结晶（区带精炼，Zone Refining）形成的巨型矿体（直径可达百米级、资源量数百万吨，如 TAG 矿丘）。停止活动后表层硫化物氧化形成铁锰氧化物外壳（氧化帽 / Gossan）。",
+      detail: "区带精炼将早期沉淀的低温 Zn、Pb、Ag、Au 向上向外迁移富集，而在矿丘下部与核部留下高品位 Cu–Fe 硫化物带，这一模型同样适用于解释陆上古老火山成因块状硫化物（VMS）矿床。",
+      eq: null,
+      related: ["海底块状硫化物（SMS）", "黄铜矿与黄铁矿", "闪锌矿与硬石膏 / 重晶石"],
+      vents: ["TAG", "Rainbow", "Logatchev-1", "Snake Pit"],
+      src: "Hannington et al. (1995, 2011) AGU Monograph 91 / Geology; Humphris et al. (1995) Nature (ODP Leg 158)",
+    },
+    // 4. 微生物与生命起源作用
+    {
+      cat: "微生物与生命起源作用", zh: "化能自养微生物", en: "Chemolithoautotrophs",
+      text: "不依赖光能，通过氧化热液喷出的还原性无机电子供体（H₂、H₂S、CH₄、Fe²⁺、NH₄⁺）耦联 O₂、NO₃⁻、SO₄²⁻ 或 CO₂ 还原获取化学自由能并固定无机碳的原核微生物，构成深海热液生态系统的初级生产者。",
+      detail: "不同宿主岩热液流体提供的电子供体通量差异显著：超基性系统 H₂ 能量通量占主导（利于产甲烷与氢氧化微生物），而玄武岩系统 H₂S 能量通量占主导（利于硫氧化菌与大型共生动物群）。",
+      eq: null,
+      related: ["产甲烷古菌与乙酰辅酶 A 途径", "热液大生物共生体系", "深部岩石生物圈（IODP 357）"],
+      vents: ["Lost City", "Rainbow", "Kairei Field", "TAG"],
+      src: "McCollom & Shock (1997) GCA; Sievert & Vetriani (2012) Oceanography; 周怀阳等深海热液微生物研究; 曾志刚 (2011) 第 6 章",
+    },
+    {
+      cat: "微生物与生命起源作用", zh: "产甲烷古菌与乙酰辅酶 A 途径", en: "Methanogens & Wood–Ljungdahl Pathway",
+      text: "利用 H₂ 还原 CO₂ 生成 CH₄ 或乙酸（还原性乙酰辅酶 A / Wood–Ljungdahl 途径）的古老厌氧代谢体系。这是地球已知能耗最低、唯一兼具固碳与能量守恒的线性碳固定途径，系统发育基因组重建广泛指向 LUCA 的核心代谢特征。",
+      detail: "该途径的关键酶（一氧化碳脱氢酶/乙酰辅酶 A 合酶 CODH/ACS、氢化酶）活性中心富含 Fe–S 与 Ni–Fe 金属簇，在结构与反应机制上与热液铁硫矿物和铁镍合金（Awaruite）高度类比。",
+      eq: "CO₂ + 4 H₂ → CH₄ + 2 H₂O (ΔG°' ≈ −131 kJ/mol)",
+      related: ["LUCA 与碱性热液起源假说", "铁镍合金（Awaruite）", "化能自养微生物"],
+      vents: ["Lost City", "Kairei Field", "Von Damm"],
+      src: "Martin & Russell (2007) Phil. Trans. R. Soc. B; Weiss et al. (2016) Nature Microbiology; Moody et al. (2024) Nature Ecology & Evolution",
+    },
+    {
+      cat: "微生物与生命起源作用", zh: "热液大生物共生体系", en: "Vent Megafauna Symbiosis",
+      text: "海底热液喷口周边广泛分布的巨型管虫（Riftia/Vestimentifera）、热液盲虾（Rimicaris）、深海贻贝（Bathymodiolus）及鳞足螺等特有动物群，主要依靠体内特化营养体或鳃丝中的化能自养硫氧化/甲烷氧化共生细菌维生。",
+      detail: "本库直接解析了 InterRidge v3.4 官方生物注记字段，系统收录全球 328 个热液区（含 19 个超基性岩热液区）的大型与微生物群落记录，可与流体化学数据直接交叉对照。",
+      eq: null,
+      related: ["化能自养微生物", "黑烟囱与白烟囱"],
+      vents: ["Rainbow", "Logatchev-1", "TAG", "Lucky Strike", "EPR, 9 50'N"],
+      src: "Van Dover (2000) The Ecology of Deep-Sea Hydrothermal Vents (Princeton Univ. Press); InterRidge v3.4; 曾志刚 (2011) 第 6 章",
+    },
+    {
+      cat: "微生物与生命起源作用", zh: "深部岩石生物圈（IODP 357）", en: "Deep Subsurface Serpentinite Biosphere",
+      text: "分布于海底以下蛇纹岩与橄榄岩裂隙网络中的低能耗地下微生物生态系统。IODP 357 航次钻探 Lost City 下方亚特兰蒂斯地块（M0068–M0076 孔），在蛇纹岩芯内实测 10¹–10⁴ cells/cm³ 微生物细胞丰度。",
+      detail: "高碱性、低溶解无机碳（DIC）与受限孔隙空间构成极端选择压力，地下蛇纹岩微生物群落演化出利用甲酸、甲烷及氢气进行缓慢代谢的独特策略，亦为地外冰卫星（如土卫二 Enceladus）海洋底床生命评估提供参照。",
+      eq: null,
+      related: ["大洋核杂岩与拆离断层", "Lost City 型热液系统", "化能自养微生物"],
+      vents: ["Lost City"],
+      src: "Früh-Green et al. (2018) Nature Communications; Brazelton et al. (2022) PNAS; PANGAEA IODP Exp 357",
+    },
+    {
+      cat: "微生物与生命起源作用", zh: "LUCA 与碱性热液起源假说", en: "LUCA & Alkaline Hydrothermal Vent Origin",
+      text: "最后共同祖先（LUCA）的比较基因组学分析提示早期生命可能为嗜热/中温厌氧、依赖 H₂/CO₂ 反应、Fe–S 金属簇催化与跨膜质子梯度的化能自养生物。Lost City 型碱性蛇纹石化喷口天然提供持续 H₂ 源、与原始偏酸性海洋间的 ΔpH 梯度及无机微孔沉淀壁，是前生命化学与早期代谢演化的核心地质模型之一。",
+      detail: "需保持审慎的科学评估视角：碱性热液假说在碳固定与能量耦联方面优势突出，但针对原始脂质膜稳定性、高盐条件下核酸聚合浓缩等问题，仍需与浅海干湿循环及深部裂隙热泳浓缩模型综合检验。",
+      eq: "天然跨界质子势：ΔpH = pH_vent (9–11) − pH_ocean (5–6) ≈ 3–5",
+      related: ["Lost City 型热液系统", "产甲烷古菌与乙酰辅酶 A 途径", "铁镍合金（Awaruite）", "非生物有机合成（FTT）"],
+      vents: ["Lost City", "Old City", "Prony Bay"],
+      src: "Martin et al. (2008) Nature Reviews Microbiology; Russell et al. (2014) Astrobiology; Sojo et al. (2016) Astrobiology; Moody et al. (2024) Nat. Ecol. Evol.",
+    },
   ],
 
   render(container) {
     const pillars = ["海底热液分布与构造", "热液环境与流体化学", "矿床与矿物产物", "微生物与生命起源作用"];
     const tips = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, "化学专业读者 · 读图与数据分析 5 条核心避坑指南"),
+        el("h3", null, "数据解析与方法学要点"),
         el("div", { class: "chart-actions" },
-          el("button", { onClick: () => App.openFieldDictionaryDialog() }, "打开全库字段字典"),
-          el("button", { onClick: () => App.openSourcesDialog() }, "打开来源与许可证清单")
+          el("button", { onClick: () => App.openFieldDictionaryDialog() }, "全库字段字典"),
+          el("button", { onClick: () => App.openSourcesDialog() }, "数据源与许可证清单")
         )
       ),
-      el("ol", { style: "margin:0;padding-left:20px;color:var(--text-secondary);font-size:.91rem;line-height:1.75" },
-        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "先看 Mg 再看浓度："), "原位流体（HF）常混入大量海水，跨热液区对比优先选「纯端元流体（EM）」，但要留意不同文献 Mg=0 外推法差异。"),
-        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "区分常压 pH 与原位 pH："), "MARHYS 里的 pHmeas 多在 25 °C 常压测定，高温高压原位计算 pHcalc 常比实测高 1–2 个单位。"),
-        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "H₂/CH₄ 缺测不等于零："), "只有携带气密采样器的航次才会测出 H₂/CH₄，缺失属于非随机缺失（MNAR）。"),
-        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "所有相图都支持滚轮无级放大："), "觉得散点图或三元相图点密？直接滚动鼠标滚轮放大（最高 12×）并按住拖动平移，也可点「全屏放大」。"),
-        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "流体 + 矿床 + 微生物对照看："), "高温酸性超基性热液（Rainbow 型）富 H₂ 且产富 Cu-Co-Ni 硫化物矿床；低温碱性型（Lost City 型）富 H₂ 却产碳酸盐烟囱与古菌生物膜。")
+      el("ol", { style: "margin:0;padding-left:20px;color:var(--text-secondary);font-size:.89rem;line-height:1.7" },
+        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "端元（EM）与原位（HF）区分："), "原位流体含不同比例背景海水混染，跨热液区定量比较应优先使用 Mg=0 外推端元（EM），并注意不同文献外推模型差异。"),
+        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "常压测定 pH 与原位计算 pH："), "MARHYS 中 pHmeas 多在 25 °C 常压测得，高温高压原位计算值 pHcalc 通常高于实测值 1–2 单位。"),
+        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "溶解气体非随机缺失（MNAR）："), "H₂ 与 CH₄ 仅在配备气密采样器（IGT）的航次中测定，缺失值统一记为 null，不可置零。"),
+        el("li", null, el("strong", { style: "color:var(--text-primary)" }, "流体–矿床–微生物联合约束："), "Rainbow 型高温酸性超基性系统同时产出高 H₂ 流体与富 Cu–Co–Ni–Au 硫化物矿床；Lost City 型低温碱性系统则产出高 H₂ 流体、碳酸盐烟囱及单一优势产甲烷古菌生物膜。")
       )
     );
 
     const qIn = el("input", {
       class: "ctrl-input", style: "flex:1;min-width:180px", type: "search",
-      placeholder: "检索名词或化学式（如 磁铁矿 / 黄铜矿 / Awaruite / LUCA / 产甲烷）…", value: this.q,
+      placeholder: "检索词条、英文术语、化学式或文献作者（如 Awaruite / Hannington / Wood–Ljungdahl）…", value: this.q,
       onInput: e => { this.q = e.target.value.trim(); drawTerms(); },
     });
     const catBtns = [
@@ -5825,35 +7005,87 @@ const GlossaryView = {
       }, `${p} (${this.terms.filter(t => t.cat === p).length})`)),
     ];
     const gridHost = el("div", { class: "glossary-grid" });
+    const detailPanel = el("aside", { class: "module-side-panel" });
+
+    const renderTermDetail = () => {
+      const t = this.terms.find(x => x.zh === this.selectedZh) || this.terms[0];
+      if (!t) return;
+      const relatedBtns = (t.related || []).map(rzh => {
+        const hit = this.terms.find(x => x.zh === rzh);
+        if (!hit) return null;
+        return el("button", {
+          class: "ctrl-btn", style: "padding:3px 9px;font-size:.8rem",
+          onClick: () => { this.selectedZh = hit.zh; drawTerms(); renderTermDetail(); },
+        }, hit.zh);
+      }).filter(Boolean);
+
+      const ventBtns = (t.vents || []).map(vnm => {
+        const v = (state.db.vents || []).find(x => x.name === vnm);
+        if (!v) return null;
+        return el("button", {
+          class: "action-btn", style: "padding:6px 10px;font-size:.84rem",
+          onClick: () => { state.tab = "map"; Router.syncToURL(); App.renderActiveTab(); App.selectVent(v.id, true); },
+        },
+          el("span", null, el("strong", { style: "color:var(--accent-bright)" }, v.name), ` · ${v.ocean_zh} · ${v.host_rock_zh}`),
+          el("span", null, "定位 →")
+        );
+      }).filter(Boolean);
+
+      detailPanel.replaceChildren(
+        el("div", { style: "margin-bottom:6px" }, pillarBadge(t.cat)),
+        el("h2", { class: "dossier-title" }, t.zh),
+        el("div", { class: "dossier-subtitle" }, t.en),
+        el("p", { style: "font-size:.9rem;color:var(--text-primary);margin:0 0 10px;line-height:1.65" }, t.text),
+        t.eq ? el("div", { style: "font-family:var(--font-mono);font-size:.82rem;color:var(--accent-bright);background:rgba(8,15,32,.85);padding:7px 10px;border-radius:6px;border:1px solid var(--border-map);margin-bottom:10px" }, t.eq) : null,
+        t.detail ? el("div", { class: "human-summary", style: "font-size:.86rem" }, t.detail) : null,
+        el("div", { class: "dossier-section-title" }, "权威中英文专著与文献出处"),
+        el("p", { style: "font-size:.83rem;color:var(--text-secondary);margin:0 0 10px;line-height:1.55" }, t.src),
+        relatedBtns.length ? el("div", null,
+          el("div", { class: "dossier-section-title" }, "关联概念（点击切换解析）"),
+          el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px" }, ...relatedBtns)
+        ) : null,
+        ventBtns.length ? el("div", null,
+          el("div", { class: "dossier-section-title" }, "本库代表性热液区直达"),
+          el("div", { class: "dossier-actions", style: "margin-top:6px" }, ...ventBtns)
+        ) : null
+      );
+    };
 
     const drawTerms = () => {
       const ql = this.q.toLowerCase();
       const list = this.terms.filter(t => {
         if (this.catFilter && t.cat !== this.catFilter) return false;
-        if (ql && !`${t.zh} ${t.en} ${t.text} ${t.cat}`.toLowerCase().includes(ql)) return false;
+        if (ql && !`${t.zh} ${t.en} ${t.text} ${t.detail || ""} ${t.src} ${t.cat}`.toLowerCase().includes(ql)) return false;
         return true;
       });
       gridHost.replaceChildren(...list.map(t =>
-        el("article", { class: "term-card" },
+        el("article", {
+          class: `term-card clickable${t.zh === this.selectedZh ? " selected" : ""}`,
+          onClick: () => { this.selectedZh = t.zh; drawTerms(); renderTermDetail(); },
+        },
           el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px" },
             el("h4", { style: "margin:0" }, t.zh),
             pillarBadge(t.cat)
           ),
           el("span", { class: "term-en" }, t.en),
-          el("p", null, t.text),
-          el("div", { class: "term-src" }, t.src)
+          el("p", null, t.text.length > 96 ? t.text.slice(0, 96) + "…" : t.text),
+          el("div", { class: "term-src" }, t.src.split(";")[0])
         )
       ));
     };
 
-    const dictCard = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:10px" }, `海底热液、蛇纹石化、矿床矿物与微生物名词百科（共 ${this.terms.length} 条）`),
-      el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px" }, ...catBtns, qIn),
-      gridHost
+    const leftCol = el("div", { style: "min-width:0" },
+      tips,
+      el("div", { class: "card" },
+        el("h3", { style: "margin-bottom:10px" }, `海底热液、蛇纹石化、矿床与微生物术语库（共 ${this.terms.length} 条 · 点击词条查看右侧详析与关联热液区）`),
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px" }, ...catBtns, qIn),
+        gridHost
+      )
     );
     drawTerms();
+    renderTermDetail();
 
-    container.replaceChildren(tips, dictCard);
+    container.replaceChildren(el("div", { class: "module-split" }, leftCol, detailPanel));
   },
 };
 
@@ -6083,6 +7315,17 @@ const App = {
       const lostCity = (state.db.vents || []).find(v => v.name === "Lost City");
       if (lostCity) state.selectedVentId = lostCity.id;
     }
+    // Seed default multi-vent comparison lists once vents are loaded
+    const byName = nm => (state.db.vents || []).find(v => v.name === nm);
+    if (!state.chemState.compareVents.length) {
+      state.chemState.compareVents = ["Lost City", "Rainbow", "Logatchev-1", "Von Damm", "TAG"].map(byName).filter(Boolean).map(v => v.id);
+    }
+    if (!state.serpCompareVents.length) {
+      state.serpCompareVents = ["Lost City", "Rainbow", "Logatchev-1", "Von Damm", "TAG"].map(byName).filter(Boolean).map(v => v.id);
+    }
+    if (!state.depCompareVents.length) {
+      state.depCompareVents = ["Rainbow", "Logatchev-1", "TAG", "Lucky Strike"].map(byName).filter(Boolean).map(v => v.id);
+    }
     this.renderStatsStrip();
     LegendPanel.render();
     this.renderActiveTab();
@@ -6137,11 +7380,28 @@ const App = {
     const stage = document.getElementById("main-stage");
     if (!stage || !state.db.vents) return;
 
+    // Scope global right dossier, relations band, and map legend strictly to Map & Star tabs
+    const showVentChrome = state.tab === "map" || state.tab === "star";
+    const shell = document.getElementById("workspace-shell");
+    const dossier = document.getElementById("dossier-panel");
+    const relBand = document.getElementById("relations-band");
+    const legBand = document.getElementById("legend-band");
+    if (shell) shell.classList.toggle("full-width", !showVentChrome);
+    if (dossier) dossier.hidden = !showVentChrome;
+    if (relBand) relBand.hidden = !showVentChrome || !state.selectedVentId;
+    if (legBand) legBand.hidden = !showVentChrome;
+
     if (state.tab === "map") {
       MapView.render(stage);
       if (state.selectedVentId && !MapView.view.zoom) MapView.fitWorld();
+      DossierPanel.render();
+      RelationsPanel.render();
+    } else if (state.tab === "paleo") {
+      PaleoView.render(stage);
     } else if (state.tab === "star") {
       StarView.render(stage);
+      DossierPanel.render();
+      RelationsPanel.render();
     } else if (state.tab === "index") {
       IndexView.render(stage);
     } else if (state.tab === "chemistry") {
