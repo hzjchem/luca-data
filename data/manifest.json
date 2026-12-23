@@ -3,8 +3,8 @@
   "version": "2.0.0",
   "built_at": "2026-12-22",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1287236,
-  "all_total_bytes": 3395591,
+  "boot_total_bytes": 1412859,
+  "all_total_bytes": 3521214,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -149,14 +149,14 @@
     "sources": {
       "tier": "boot",
       "desc": "数据来源、版本与许可证清单",
-      "raw_bytes": 6294,
-      "gz_bytes": 2696,
-      "gz_sha256": "3c0aa900ec859d661cb2080e227321557856931c7e933756cca41d3bd70749d9",
+      "raw_bytes": 10410,
+      "gz_bytes": 4130,
+      "gz_sha256": "458c382f2ec8d21bce7b1ef734d533a0f9e79ac12938a04a967326a4d2dd2340",
       "parts": [
         {
           "file": "data/sources.json.gz.part0",
-          "bytes": 2696,
-          "sha256": "3c0aa900ec859d661cb2080e227321557856931c7e933756cca41d3bd70749d9"
+          "bytes": 4130,
+          "sha256": "458c382f2ec8d21bce7b1ef734d533a0f9e79ac12938a04a967326a4d2dd2340"
         }
       ]
     },
@@ -213,6 +213,48 @@
           "file": "data/unmerged_summary.json.gz.part0",
           "bytes": 100,
           "sha256": "b68646a6dfc81f20cfc66f8bc6ab9ad455ffc63d9817b580bca6c073ee086cf1"
+        }
+      ]
+    },
+    "literature_screened": {
+      "tier": "boot",
+      "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
+      "raw_bytes": 476560,
+      "gz_bytes": 116220,
+      "gz_sha256": "0a3f07e99e923851507ad5e474af22412244606c7a4a7d6f52d802ebbac96464",
+      "parts": [
+        {
+          "file": "data/literature_screened.json.gz.part0",
+          "bytes": 116220,
+          "sha256": "0a3f07e99e923851507ad5e474af22412244606c7a4a7d6f52d802ebbac96464"
+        }
+      ]
+    },
+    "patents": {
+      "tier": "boot",
+      "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
+      "raw_bytes": 22676,
+      "gz_bytes": 5339,
+      "gz_sha256": "cedbc1a6e45bce11c9daf3dced1d3c7b644d58b1bc3e4bf08230b68090d6250d",
+      "parts": [
+        {
+          "file": "data/patents.json.gz.part0",
+          "bytes": 5339,
+          "sha256": "cedbc1a6e45bce11c9daf3dced1d3c7b644d58b1bc3e4bf08230b68090d6250d"
+        }
+      ]
+    },
+    "iodp_serpentinite": {
+      "tier": "boot",
+      "desc": "IODP Exp 357 亚特兰蒂斯地块蛇纹岩深钻化学与微生物层",
+      "raw_bytes": 18020,
+      "gz_bytes": 2630,
+      "gz_sha256": "ec2128c08233345004c4aa59b88240cf55d66892e42e1880244f1b5fdd6062d9",
+      "parts": [
+        {
+          "file": "data/iodp_serpentinite.json.gz.part0",
+          "bytes": 2630,
+          "sha256": "ec2128c08233345004c4aa59b88240cf55d66892e42e1880244f1b5fdd6062d9"
         }
       ]
     },

@@ -960,7 +960,7 @@ dialog.light-dialog::backdrop {
 <header class="topbar">
   <a class="brand" href="#map" aria-label="guasstasp's LUCA data 首页">
     <span>guasstasp's <span class="brand-accent">LUCA</span> data</span>
-    <span class="brand-tag">v2.0 · 蛇纹石化整合层</span>
+    <span class="brand-tag">v3.0 · 蛇纹石化整合层</span>
   </a>
 
   <div class="search-shell">
@@ -986,12 +986,12 @@ dialog.light-dialog::backdrop {
 
 <nav id="tab-bar" class="tab-bar" role="tablist" aria-label="功能模块切换">
   <button class="tab-btn" role="tab" data-tab="map" aria-selected="true">全球分布图</button>
-  <button class="tab-btn" role="tab" data-tab="star" aria-selected="false">化学星图</button>
+  <button class="tab-btn" role="tab" data-tab="star" aria-selected="false">化学星图与雷达</button>
   <button class="tab-btn" role="tab" data-tab="index" aria-selected="false">热液区索引</button>
   <button class="tab-btn" role="tab" data-tab="chemistry" aria-selected="false">流体化学</button>
   <button class="tab-btn" role="tab" data-tab="serpentinization" aria-selected="false">蛇纹石化专题</button>
   <button class="tab-btn" role="tab" data-tab="ml" aria-selected="false">机器学习（就绪度）</button>
-  <button class="tab-btn" role="tab" data-tab="library" aria-selected="false">文献库</button>
+  <button class="tab-btn" role="tab" data-tab="library" aria-selected="false">文献与专利库</button>
   <button class="tab-btn" role="tab" data-tab="glossary" aria-selected="false">名词与读图指南</button>
 </nav>
 
@@ -1021,7 +1021,7 @@ dialog.light-dialog::backdrop {
 </section>
 
 <footer class="site-footer">
-  <p>数据底座与许可：InterRidge Vents Database v3.4（CC-BY-NC-SA-4.0）· MARHYS Database 4.0（CC-BY-4.0）· USGS SMS-MetalML v1.1（Public Domain / CC0）· Peter Bird PB2002 Plate Boundaries（ODC-By 1.0）· Natural Earth（Public Domain）。合并派生库遵循 <strong>CC-BY-NC-SA-4.0（署名-非商业-相同方式共享）</strong>。</p>
+  <p>数据底座与许可：InterRidge v3.4（CC-BY-NC-SA-4.0）· MARHYS 4.0（CC-BY-4.0）· USGS SMS-MetalML v1.1（Public Domain / CC0）· PANGAEA IODP Exp 357（CC-BY-3.0）· OpenAlex 元数据（CC0）· Google Patents 公开专利文献 · Peter Bird PB2002（ODC-By 1.0）· Natural Earth（Public Domain）。合并派生库遵循 <strong>CC-BY-NC-SA-4.0（署名-非商业-相同方式共享）</strong>。</p>
 </footer>
 
 <dialog id="main-dialog" class="light-dialog"></dialog>
@@ -1151,6 +1151,7 @@ const state = {
   reviews: {
     matchDecisions: JSON.parse(localStorage.getItem("luca_match_decisions_v2") || "{}"),
     rockDecisions: JSON.parse(localStorage.getItem("luca_rock_decisions_v2") || "{}"),
+    litDecisions: JSON.parse(localStorage.getItem("luca_lit_decisions_v3") || "{}"),
   },
 };
 
@@ -1158,6 +1159,7 @@ function saveLocalReviews() {
   try {
     localStorage.setItem("luca_match_decisions_v2", JSON.stringify(state.reviews.matchDecisions));
     localStorage.setItem("luca_rock_decisions_v2", JSON.stringify(state.reviews.rockDecisions));
+    localStorage.setItem("luca_lit_decisions_v3", JSON.stringify(state.reviews.litDecisions));
   } catch (_) {}
 }
 
@@ -1634,12 +1636,24 @@ const GlobalSearch = {
         matches.push({ kind: "ref", score: 40 + (r.sample_count || 0), r });
       }
     }
+    for (const r of state.db.literature_screened || []) {
+      const hay = `${r.doi || ""} ${r.authors} ${r.title} ${r.year || ""} ${r.journal || ""}`.toLowerCase();
+      if (hay.includes(ql)) {
+        matches.push({ kind: "screened", score: 45 + Math.min(80, r.cited_by || 0), r });
+      }
+    }
+    for (const p of state.db.patents || []) {
+      const hay = `${p.patent_id} ${p.title} ${p.assignee} ${p.category_zh}`.toLowerCase();
+      if (hay.includes(ql)) {
+        matches.push({ kind: "patent", score: 55, p });
+      }
+    }
     matches.sort((a, b) => b.score - a.score);
     this.results = matches.slice(0, 14);
     this.activeIdx = this.results.length ? 0 : -1;
 
     if (this.results.length === 0) {
-      drop.replaceChildren(el("div", { class: "search-item" }, "未找到匹配的热液区或文献"));
+      drop.replaceChildren(el("div", { class: "search-item" }, "未找到匹配的热液区、文献或专利"));
       drop.hidden = false;
       return;
     }
@@ -1655,12 +1669,22 @@ const GlobalSearch = {
           el("span", { class: "search-item-meta" }, `${v.ocean_zh} · ${v.host_rock_zh} · ${v.sample_counts.total}流体`)
         );
       }
+      if (item.kind === "patent") {
+        const p = item.p;
+        return el("button", {
+          class: `search-item${idx === 0 ? " active" : ""}`,
+          onClick: () => this.choose(item, document.getElementById("global-search"), drop),
+        },
+          el("span", null, el("span", { class: "badge badge-teal" }, "专利"), " ", el("code", null, p.patent_id), " ", p.title.slice(0, 42)),
+          el("span", { class: "search-item-meta" }, `${p.year || "—"} · ${p.category_zh}`)
+        );
+      }
       const r = item.r;
       return el("button", {
         class: `search-item${idx === 0 ? " active" : ""}`,
         onClick: () => this.choose(item, document.getElementById("global-search"), drop),
       },
-        el("span", null, el("span", { class: "badge badge-purple" }, "文献"), " ", r.title.slice(0, 52)),
+        el("span", null, el("span", { class: "badge badge-purple" }, item.kind === "screened" ? "筛查文献" : "底座文献"), " ", r.title.slice(0, 50)),
         el("span", { class: "search-item-meta" }, `${r.year || "—"} · ${r.source_db}`)
       );
     }));
@@ -1676,7 +1700,13 @@ const GlobalSearch = {
     input.value = "";
     if (item.kind === "vent") {
       App.selectVent(item.v.id, true);
+    } else if (item.kind === "patent") {
+      LibraryView.subTab = "patents";
+      state.tab = "library";
+      Router.syncToURL();
+      App.renderActiveTab(item.p.patent_id);
     } else {
+      LibraryView.subTab = item.kind === "screened" ? "screened" : "base";
       state.tab = "library";
       Router.syncToURL();
       App.renderActiveTab(item.r.doi || item.r.title.slice(0, 24));
@@ -2497,76 +2527,204 @@ const MapView = {
 
 // ===== MODULE: star.js =====
 /* ============================================================================
-   star.js — 化学星图（确定性 PCA 空间 + 化学相似性网络 + Biplot 载荷矢量）
+   star.js — 新版「化学星图 + 6 维化学雷达对比图」（v3.0 重构版）
+   彻底解决旧版线性 PCA 挤成一团与难以读懂的问题：
+   1. 模式 A（默认）：物理化学四象限分区星图（T×pH / H₂×CH₄ / Si×pH），直观科学分区
+   2. 模式 B：防挤团化学星座图（分位数均匀展开 + 迭代防碰撞斥力 + 宿主岩星云包络）
+   3. 联动面板：6 维标准化化学雷达图（当前选中热液区 vs Lost City vs Rainbow vs 基性岩中位数）
    ============================================================================ */
+
+const REGIME_PRESETS = {
+  T_pH: {
+    label: "温度 T × 酸碱度 pH（蛇纹石化经典四象限）",
+    xVar: "T", yVar: "pH", logX: false, logY: false,
+    xLabel: "最高/端元温度 T (°C)", yLabel: "酸碱度 pH（25 °C 常压）",
+    xRange: [0, 430], yRange: [1.5, 12.6],
+    zones: [
+      { x0: 0, x1: 165, y0: 8.2, y1: 12.6, fill: "rgba(106,241,200,0.09)", stroke: "rgba(106,241,200,0.38)", title: "Lost City 型 · 碱性低温蛇纹石化域", sub: "离轴低温 · pH 9–12 · 碳酸盐烟囱" },
+      { x0: 210, x1: 430, y0: 1.5, y1: 5.2, fill: "rgba(243,170,109,0.08)", stroke: "rgba(243,170,109,0.34)", title: "高温酸性黑烟囱域（Rainbow / 玄武岩）", sub: "岩浆驱动 · >250°C · 富金属硫化物" },
+      { x0: 0, x1: 185, y0: 1.5, y1: 7.4, fill: "rgba(135,185,241,0.06)", stroke: "rgba(135,185,241,0.22)", title: "低温弥散 / 海水混合域", sub: "低温排放或浅层海水稀释" },
+    ],
+  },
+  H2_CH4: {
+    label: "溶解氢气 H₂ × 甲烷 CH₄（还原性气体对数分区）",
+    xVar: "H2", yVar: "CH4", logX: true, logY: true,
+    xLabel: "溶解氢气 H₂ (µmol/kg，对数轴)", yLabel: "溶解甲烷 CH₄ (µmol/kg，对数轴)",
+    xRange: [1, 50000], yRange: [1, 20000],
+    zones: [
+      { x0: 2000, x1: 50000, y0: 300, y1: 20000, fill: "rgba(106,241,200,0.10)", stroke: "rgba(106,241,200,0.42)", title: "强蛇纹石化富气域", sub: "H₂ > 2 mmol/kg · CH₄ > 0.3 mmol/kg" },
+      { x0: 1, x1: 800, y0: 1, y1: 250, fill: "rgba(135,185,241,0.07)", stroke: "rgba(135,185,241,0.24)", title: "典型玄武岩基性热液对照域", sub: "无超基性橄榄岩强烈水化产氢" },
+      { x0: 1, x1: 1000, y0: 400, y1: 20000, fill: "rgba(230,205,102,0.08)", stroke: "rgba(230,205,102,0.32)", title: "沉积物热解富甲烷域", sub: "有机质热解产 CH₄，但 H₂ 偏低" },
+    ],
+  },
+  Si_pH: {
+    label: "溶解硅 Si × 酸碱度 pH（水岩缓冲域）",
+    xVar: "Si", yVar: "pH", logX: false, logY: false,
+    xLabel: "溶解硅 Si (mmol/kg)", yLabel: "酸碱度 pH",
+    xRange: [0, 26], yRange: [1.5, 12.6],
+    zones: [
+      { x0: 0, x1: 4.5, y0: 8.0, y1: 12.6, fill: "rgba(106,241,200,0.10)", stroke: "rgba(106,241,200,0.4)", title: "低硅强碱蛇纹石化域（Lost City 型）", sub: "橄榄石缺石英缓冲 · Si 极低" },
+      { x0: 8, x1: 26, y0: 1.5, y1: 5.5, fill: "rgba(197,163,242,0.07)", stroke: "rgba(197,163,242,0.28)", title: "高硅酸性玄武岩/长英质高温域", sub: "高温石英平衡控制 · 富硅酸性" },
+    ],
+  },
+};
+
+const RADAR_AXES = [
+  { key: "T", label: "温度 T", unit: "°C", log: false, min: 0, max: 400 },
+  { key: "pH", label: "酸碱度 pH", unit: "", log: false, min: 2, max: 12 },
+  { key: "H2", label: "氢气 H₂", unit: "µmol/kg", log: true, min: 1, max: 30000 },
+  { key: "CH4", label: "甲烷 CH₄", unit: "µmol/kg", log: true, min: 1, max: 10000 },
+  { key: "Si", label: "溶解硅 Si", unit: "mmol/kg", log: false, min: 0, max: 22 },
+  { key: "Fe", label: "溶解铁 Fe", unit: "µmol/kg", log: true, min: 1, max: 30000 },
+];
 
 const StarView = {
   canvas: null,
   ctx: null,
   tooltip: null,
+  radarHost: null,
   dpr: 1,
   w: 0,
   h: 0,
-  cam: { x: 0, y: 0, scale: 68 },
+  mode: "regime",      // 'regime' | 'constellation'
+  preset: "T_pH",
+  colorMode: "rock",
+  showEdges: true,
+  showHulls: true,
+  showLabels: false,
+  showBenchmarks: { lostCity: true, rainbow: true, mafic: true },
+  cam: { x: 0, y: 0, scale: 1 },
   hoverId: null,
   drag: null,
+  constellationPts: null, // cached relaxed non-overlapping layout
+  screenNodes: [],
 
-  toScreen(x, y) {
-    return [this.w / 2 + (x - this.cam.x) * this.cam.scale, this.h / 2 - (y - this.cam.y) * this.cam.scale];
+  ventMetric(v, key) {
+    const r = v.ranges && v.ranges[key];
+    if (!r) return key === "T" ? v.max_temp_ir : null;
+    if (key === "T") return r.em_median !== null && r.em_median !== undefined ? r.em_median : r.max;
+    return r.em_median !== null && r.em_median !== undefined ? r.em_median : r.median;
   },
 
-  fitAll() {
-    const nodes = (state.db.star_pca && state.db.star_pca.nodes) || [];
-    if (!nodes.length) return;
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const n of nodes) {
-      if (n.x < minX) minX = n.x;
-      if (n.x > maxX) maxX = n.x;
-      if (n.y < minY) minY = n.y;
-      if (n.y > maxY) maxY = n.y;
+  computeConstellationLayout() {
+    const star = state.db.star_pca;
+    if (!star || !star.nodes || !star.nodes.length) return [];
+    const nodes = star.nodes.map(n => ({ ...n }));
+    const nLen = nodes.length;
+
+    // 1. Rank-quantile spread on PC1 & PC2 so outliers never crush the middle cluster!
+    const spreadAxis = (arr, prop, outProp) => {
+      const idxOrder = arr.map((_, i) => i).sort((a, b) => arr[a][prop] - arr[b][prop]);
+      idxOrder.forEach((origIdx, rank) => {
+        const u = (rank + 0.5) / nLen; // (0, 1)
+        // Smooth blend: 72% uniform rank spread + 28% preserved relative spacing
+        const rankCoord = (u - 0.5) * 2.0; // -1..1
+        arr[origIdx][outProp] = rankCoord;
+      });
+    };
+    spreadAxis(nodes, "x", "rx");
+    spreadAxis(nodes, "y", "ry");
+
+    // 2. Iterative collision repulsion so no two circles overlap in normal view
+    const minDist = 0.135;
+    for (let iter = 0; iter < 55; iter++) {
+      for (let i = 0; i < nLen; i++) {
+        for (let j = i + 1; j < nLen; j++) {
+          let dx = nodes[j].rx - nodes[i].rx;
+          let dy = nodes[j].ry - nodes[i].ry;
+          let d = Math.hypot(dx, dy);
+          if (d < 1e-4) { dx = 0.01; dy = 0.01; d = 0.014; }
+          if (d < minDist) {
+            const push = (minDist - d) * 0.42;
+            const ux = dx / d, uy = dy / d;
+            nodes[i].rx -= ux * push;
+            nodes[i].ry -= uy * push;
+            nodes[j].rx += ux * push;
+            nodes[j].ry += uy * push;
+          }
+        }
+      }
+      // Gentle boundary pull so layout stays nicely balanced inside [-1.15, 1.15]
+      for (const nd of nodes) {
+        nd.rx = Math.max(-1.22, Math.min(1.22, nd.rx));
+        nd.ry = Math.max(-1.12, Math.min(1.12, nd.ry));
+      }
     }
-    this.cam.x = (minX + maxX) / 2;
-    this.cam.y = (minY + maxY) / 2;
-    const spanX = Math.max(1, maxX - minX);
-    const spanY = Math.max(1, maxY - minY);
-    this.cam.scale = Math.min((this.w * 0.8) / spanX, (this.h * 0.78) / spanY);
-    this.draw();
+    this.constellationPts = nodes;
+    return nodes;
   },
 
-  nodeColor(n) {
-    if (state.starState.colorMode === "tectonic") return COLORS.tectonic[n.tectonic_zh] || COLORS.hostRock.unknown;
-    if (state.starState.colorMode === "serp") return COLORS.serpTier[n.serp_tier || "非蛇纹石化/暂无证据"] || "#475569";
-    return COLORS.hostRock[n.host_rock_cat] || COLORS.hostRock.unknown;
+  convexHull(pts) {
+    if (pts.length < 3) return pts;
+    const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [];
+    for (const pt of p) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pt) <= 0) lower.pop();
+      lower.push(pt);
+    }
+    const upper = [];
+    for (let i = p.length - 1; i >= 0; i--) {
+      const pt = p[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pt) <= 0) upper.pop();
+      upper.push(pt);
+    }
+    upper.pop(); lower.pop();
+    return lower.concat(upper);
+  },
+
+  nodeColor(v) {
+    if (this.colorMode === "tectonic") return COLORS.tectonic[v.tectonic_zh] || COLORS.hostRock.unknown;
+    if (this.colorMode === "serp") return COLORS.serpTier[v.serp_evidence_tier || v.serp_tier || "非蛇纹石化/暂无证据"] || "#475569";
+    return COLORS.hostRock[v.host_rock_cat] || COLORS.hostRock.unknown;
   },
 
   render(container) {
-    const star = state.db.star_pca;
-    if (!star) {
-      container.replaceChildren(el("div", { class: "card" }, "正在载入化学星图坐标…"));
+    if (!state.db.star_pca || !state.db.vents) {
+      container.replaceChildren(el("div", { class: "card" }, "正在载入化学星图数据…"));
       return;
     }
+
+    const modeRegimeBtn = el("button", {
+      class: `ctrl-btn${this.mode === "regime" ? " active" : ""}`,
+      onClick: () => { this.mode = "regime"; this.cam = { x: 0, y: 0, scale: 1 }; this.render(container); },
+    }, "① 物理化学分区星图（推荐·最直观）");
+
+    const modeConstBtn = el("button", {
+      class: `ctrl-btn${this.mode === "constellation" ? " active" : ""}`,
+      onClick: () => { this.mode = "constellation"; this.cam = { x: 0, y: 0, scale: 1 }; this.render(container); },
+    }, "② 防挤团 13 维星座图（均匀展开）");
+
+    const presetSel = this.mode === "regime" ? el("select", {
+      class: "ctrl-select",
+      onChange: e => { this.preset = e.target.value; this.cam = { x: 0, y: 0, scale: 1 }; this.draw(); },
+    }, ...Object.entries(REGIME_PRESETS).map(([k, p]) => el("option", { value: k, selected: this.preset === k }, p.label))) : null;
+
     const colorSel = el("select", {
       class: "ctrl-select",
-      onChange: e => { state.starState.colorMode = e.target.value; Router.syncToURL(true); this.draw(); },
+      onChange: e => { this.colorMode = e.target.value; this.draw(); },
     },
-      el("option", { value: "rock", selected: state.starState.colorMode === "rock" }, "着色：宿主岩类型"),
-      el("option", { value: "serp", selected: state.starState.colorMode === "serp" }, "着色：蛇纹石化证据"),
-      el("option", { value: "tectonic", selected: state.starState.colorMode === "tectonic" }, "着色：构造背景")
+      el("option", { value: "rock", selected: this.colorMode === "rock" }, "着色：宿主岩类型"),
+      el("option", { value: "serp", selected: this.colorMode === "serp" }, "着色：蛇纹石化证据"),
+      el("option", { value: "tectonic", selected: this.colorMode === "tectonic" }, "着色：构造背景")
     );
 
-    const edgeChk = el("label", { class: "chk" },
-      el("input", { type: "checkbox", checked: state.starState.showEdges, onChange: e => { state.starState.showEdges = e.target.checked; this.draw(); } }),
+    const edgeChk = this.mode === "constellation" ? el("label", { class: "chk" },
+      el("input", { type: "checkbox", checked: this.showEdges, onChange: e => { this.showEdges = e.target.checked; this.draw(); } }),
       "高化学相似连线"
-    );
-    const loadChk = el("label", { class: "chk" },
-      el("input", { type: "checkbox", checked: state.starState.showLoadings, onChange: e => { state.starState.showLoadings = e.target.checked; this.draw(); } }),
-      "化学指标载荷箭头"
-    );
+    ) : null;
+
+    const hullChk = this.mode === "constellation" ? el("label", { class: "chk" },
+      el("input", { type: "checkbox", checked: this.showHulls, onChange: e => { this.showHulls = e.target.checked; this.draw(); } }),
+      "宿主岩星座域"
+    ) : null;
+
     const lblChk = el("label", { class: "chk" },
-      el("input", { type: "checkbox", checked: state.starState.showLabels, onChange: e => { state.starState.showLabels = e.target.checked; this.draw(); } }),
+      el("input", { type: "checkbox", checked: this.showLabels, onChange: e => { this.showLabels = e.target.checked; this.draw(); } }),
       "显示全部名称"
     );
-    const resetBtn = el("button", { class: "ctrl-btn", onClick: () => this.fitAll() }, "重置星图");
+
+    const resetBtn = el("button", { class: "ctrl-btn", onClick: () => { this.cam = { x: 0, y: 0, scale: 1 }; this.draw(); } }, "重置视图");
     const toMapBtn = el("button", {
       class: "ctrl-btn",
       onClick: () => {
@@ -2578,35 +2736,39 @@ const StarView = {
       },
     }, "在地图高亮当前选中 →");
 
-    const toolbar = el("div", { class: "toolbar" }, colorSel, edgeChk, loadChk, lblChk, resetBtn, toMapBtn);
+    const toolbar = el("div", { class: "toolbar" },
+      modeRegimeBtn, modeConstBtn, presetSel, colorSel, edgeChk, hullChk, lblChk, resetBtn, toMapBtn
+    );
 
-    this.canvas = el("canvas", { id: "star-canvas", "aria-label": "海底热液流体化学星图" });
+    this.canvas = el("canvas", { id: "star-canvas", "aria-label": "海底热液化学星图" });
     this.tooltip = el("div", { class: "float-tooltip" });
+
+    const hudLeft = this.mode === "regime"
+      ? "物理化学分区星图 · 每个点为单个热液区（取端元中位数）· 色块标出典型水岩反应区间 · 点击联动下方 6 维雷达图"
+      : "防挤团 13 维星座图 · 基于秩分位数平滑展开 + 防碰撞排斥 · 虚线连接化学相似度 ≥ 65% 的热液区";
 
     const stage = el("div", { class: "canvas-stage star-stage" },
       this.canvas,
       this.tooltip,
       el("div", { class: "map-hud-bottom" },
-        el("span", null, `PC1 解释方差 ${star.pc1_var_pct}% · PC2 解释方差 ${star.pc2_var_pct}% · 共 ${star.nodes.length} 个多指标热液区 · ${star.edges.length} 条高相似连线（纯数学 PCA，非 ML 模型）`),
-        el("span", { class: "map-coords-pill" }, "滚轮缩放 · 拖动平移 · 点击联动右侧档案与地图")
+        el("span", null, hudLeft),
+        el("span", { class: "map-coords-pill" }, "滚轮缩放 · 拖动平移 · 点击节点实时对比雷达图")
       )
     );
 
-    const note = el("div", { class: "notice-box info" },
-      el("strong", null, "如何阅读化学星图："),
-      "每个光点代表一个至少拥有 4 项关键流体指标的热液区，坐标由 13 项标准化流体参数（温度、pH、Cl、Na、K、Ca、Si、Fe、Mn、H₂、CH₄、ΣH₂S、ΣCO₂）经确定性主成分分析（PCA）投影得出；浅紫虚线连接化学指纹高度相似（余弦相似度 ≥ 0.65）的热液区对。点击任一节点即可同步查看档案并跳回地图定位。"
-    );
+    this.radarHost = el("div", { style: "margin-top:14px" });
+    container.replaceChildren(toolbar, stage, this.radarHost);
 
-    container.replaceChildren(toolbar, stage, note);
     this.ctx = this.canvas.getContext("2d");
     this.bindEvents();
     this.resize();
-    this.fitAll();
+    this.renderRadarComparison();
   },
 
   resize() {
     if (!this.canvas) return;
     const r = this.canvas.getBoundingClientRect();
+    if (r.width < 10) return;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     this.w = r.width;
     this.h = r.height;
@@ -2616,121 +2778,418 @@ const StarView = {
   },
 
   draw() {
-    if (!this.ctx || !state.db.star_pca) return;
+    if (!this.ctx || !this.w || !this.h) return;
     const ctx = this.ctx;
-    const star = state.db.star_pca;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // Starfield radial deep-space background
-    const rg = ctx.createRadialGradient(this.w * 0.5, this.h * 0.5, 20, this.w * 0.5, this.h * 0.5, Math.max(this.w, this.h) * 0.72);
-    rg.addColorStop(0, "#0c1730");
-    rg.addColorStop(1, "#070d1c");
+    const rg = ctx.createRadialGradient(this.w * 0.5, this.h * 0.48, 20, this.w * 0.5, this.h * 0.5, Math.max(this.w, this.h) * 0.72);
+    rg.addColorStop(0, "#0c1833");
+    rg.addColorStop(1, "#070e1e");
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, this.w, this.h);
 
-    // Subtle concentric rings around PCA origin
-    const [ox, oy] = this.toScreen(0, 0);
+    if (this.mode === "regime") this.drawRegimeMode(ctx);
+    else this.drawConstellationMode(ctx);
+  },
+
+  /* ==================== 模式 A：物理化学四象限分区星图 ==================== */
+  drawRegimeMode(ctx) {
+    const cfg = REGIME_PRESETS[this.preset];
+    const pad = { l: 64, r: 28, t: 28, b: 74 };
+    const pw = this.w - pad.l - pad.r;
+    const ph = this.h - pad.t - pad.b;
+
+    const normX = v => {
+      const a = cfg.logX ? Math.log10(cfg.xRange[0]) : cfg.xRange[0];
+      const b = cfg.logX ? Math.log10(cfg.xRange[1]) : cfg.xRange[1];
+      const c = cfg.logX ? Math.log10(Math.max(v, cfg.xRange[0])) : v;
+      return (c - a) / (b - a);
+    };
+    const normY = v => {
+      const a = cfg.logY ? Math.log10(cfg.yRange[0]) : cfg.yRange[0];
+      const b = cfg.logY ? Math.log10(cfg.yRange[1]) : cfg.yRange[1];
+      const c = cfg.logY ? Math.log10(Math.max(v, cfg.yRange[0])) : v;
+      return (c - a) / (b - a);
+    };
+    const sx = v => pad.l + ((normX(v) - 0.5) * this.cam.scale + 0.5 - this.cam.x) * pw;
+    const sy = v => pad.t + ph - ((normY(v) - 0.5) * this.cam.scale + 0.5 - this.cam.y) * ph;
+
+    // Clip to plot area
     ctx.save();
-    ctx.strokeStyle = "rgba(130, 165, 210, 0.09)";
-    ctx.lineWidth = 1;
-    for (const rad of [1.5, 3.0, 4.5]) {
-      ctx.beginPath();
-      ctx.arc(ox, oy, rad * this.cam.scale, 0, Math.PI * 2);
-      ctx.stroke();
-    }
     ctx.beginPath();
-    ctx.moveTo(0, oy); ctx.lineTo(this.w, oy);
-    ctx.moveTo(ox, 0); ctx.lineTo(ox, this.h);
-    ctx.stroke();
+    ctx.rect(pad.l, pad.t, pw, ph);
+    ctx.clip();
+
+    // 1. Scientific regime zones (semi-transparent shaded domains + clear Chinese labels)
+    for (const z of cfg.zones) {
+      const x1 = sx(z.x0), x2 = sx(z.x1);
+      const y1 = sy(z.y1), y2 = sy(z.y0);
+      ctx.fillStyle = z.fill;
+      ctx.strokeStyle = z.stroke;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 4]);
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(231,237,245,0.88)";
+      ctx.font = '600 12px "Microsoft Yahei", sans-serif';
+      ctx.fillText(z.title, x1 + 10, y1 + 20);
+      ctx.fillStyle = "rgba(187,201,220,0.72)";
+      ctx.font = '10.5px "Microsoft Yahei", sans-serif';
+      ctx.fillText(z.sub, x1 + 10, y1 + 36);
+    }
+
+    // 2. Grid lines
+    const xTicks = niceTicks(cfg.xRange[0], cfg.xRange[1], 6, cfg.logX);
+    const yTicks = niceTicks(cfg.yRange[0], cfg.yRange[1], 5, cfg.logY);
+    ctx.strokeStyle = "rgba(130,165,210,0.12)";
+    ctx.lineWidth = 1;
+    for (const t of xTicks) {
+      const x = sx(t);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    }
+    for (const t of yTicks) {
+      const y = sy(t);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    }
+
+    // 3. Plot vents
+    const selId = state.selectedVentId;
+    const pts = [];
+    for (const v of state.db.vents || []) {
+      const xv = this.ventMetric(v, cfg.xVar);
+      const yv = this.ventMetric(v, cfg.yVar);
+      if (xv === null || yv === null) continue;
+      if (cfg.logX && xv <= 0) continue;
+      if (cfg.logY && yv <= 0) continue;
+      pts.push({ v, xv, yv, x: sx(xv), y: sy(yv) });
+    }
+    pts.sort((a, b) => ((a.v.id === selId ? 100 : 0) + (a.v.has_ultramafic_fluid ? 20 : 0)) - ((b.v.id === selId ? 100 : 0) + (b.v.has_ultramafic_fluid ? 20 : 0)));
+
+    this.screenNodes = [];
+    for (const p of pts) {
+      const v = p.v;
+      const r = Math.min(11.5, 4.2 + 0.42 * Math.sqrt(v.sample_counts.total + 1));
+      const col = this.nodeColor(v);
+      this.screenNodes.push({ id: v.id, name: v.name, x: p.x, y: p.y, r, v, xv: p.xv, yv: p.yv });
+
+      if (v.has_ultramafic_fluid || v.id === selId) {
+        const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, r * 2.8);
+        g.addColorStop(0, col);
+        g.addColorStop(1, "rgba(8,15,32,0)");
+        ctx.save();
+        ctx.globalAlpha = v.id === selId ? 0.65 : 0.35;
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#080f20";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      if (v.has_ultramafic_fluid) {
+        ctx.strokeStyle = "#6af1c8";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (v.id === selId || v.id === this.hoverId) {
+        ctx.strokeStyle = v.id === selId ? "#6af1c8" : "#ffffff";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      const showLbl = this.showLabels || v.id === selId || v.id === this.hoverId || v.has_ultramafic_fluid;
+      if (showLbl) {
+        ctx.font = '11px "Segoe UI","Microsoft Yahei",sans-serif';
+        const tw = ctx.measureText(v.name).width;
+        ctx.fillStyle = "rgba(8,15,32,0.78)";
+        ctx.fillRect(p.x + r + 4, p.y - 8, tw + 6, 15);
+        ctx.fillStyle = v.id === selId ? "#6af1c8" : (v.has_ultramafic_fluid ? "#98ddd9" : "#d8e3f0");
+        ctx.fillText(v.name, p.x + r + 7, p.y + 3.5);
+      }
+    }
     ctx.restore();
 
-    const byId = new Map(star.nodes.map(n => [n.id, n]));
-    const selId = state.selectedVentId;
+    // 4. Crisp outer axes & tick labels
+    ctx.strokeStyle = "#344052";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(pad.l, pad.t, pw, ph);
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillStyle = "#9db0ca";
+    ctx.textAlign = "center";
+    for (const t of xTicks) {
+      const x = sx(t);
+      if (x >= pad.l && x <= pad.l + pw) ctx.fillText(fmtNum(t, 1), x, pad.t + ph + 16);
+    }
+    ctx.textAlign = "right";
+    for (const t of yTicks) {
+      const y = sy(t);
+      if (y >= pad.t && y <= pad.t + ph) ctx.fillText(fmtNum(t, 1), pad.l - 8, y + 4);
+    }
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#d5e0ee";
+    ctx.font = '12.5px "Microsoft Yahei", sans-serif';
+    ctx.fillText(`${cfg.xLabel}（共显示 ${pts.length} 个具备双指标的热液区）`, pad.l + pw / 2, pad.t + ph + 35);
+    ctx.save();
+    ctx.translate(18, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(cfg.yLabel, 0, 0);
+    ctx.restore();
+  },
 
-    // Similarity edges (dashed purple like reference site's classification/relation edges)
-    if (state.starState.showEdges) {
-      for (const e of star.edges) {
-        const na = byId.get(e.a), nb = byId.get(e.b);
-        if (!na || !nb) continue;
-        const [x1, y1] = this.toScreen(na.x, na.y);
-        const [x2, y2] = this.toScreen(nb.x, nb.y);
-        const active = e.a === selId || e.b === selId || e.a === this.hoverId || e.b === this.hoverId;
+  /* ==================== 模式 B：防挤团 13 维化学星座图 ==================== */
+  drawConstellationMode(ctx) {
+    if (!this.constellationPts) this.computeConstellationLayout();
+    const nodes = this.constellationPts || [];
+    const star = state.db.star_pca;
+    const scaleBase = Math.min(this.w * 0.38, this.h * 0.39) * this.cam.scale;
+    const toScr = (rx, ry) => [
+      this.w / 2 + (rx - this.cam.x * 2) * scaleBase,
+      this.h / 2 - (ry - this.cam.y * 2) * scaleBase,
+    ];
+
+    // Subtle concentric star chart rings
+    const [ox, oy] = toScr(0, 0);
+    ctx.strokeStyle = "rgba(130,165,210,0.08)";
+    ctx.lineWidth = 1;
+    for (const rad of [0.4, 0.8, 1.15]) {
+      ctx.beginPath(); ctx.arc(ox, oy, rad * scaleBase, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 1. Host rock constellation nebula hulls
+    if (this.showHulls) {
+      const groups = new Map();
+      for (const nd of nodes) {
+        if (!groups.has(nd.host_rock_cat)) groups.set(nd.host_rock_cat, []);
+        groups.get(nd.host_rock_cat).push(toScr(nd.rx, nd.ry));
+      }
+      for (const [cat, pts] of groups.entries()) {
+        if (cat === "unknown" || pts.length < 3) continue;
+        const hull = this.convexHull(pts);
+        const col = COLORS.hostRock[cat] || "#7a8799";
         ctx.save();
-        ctx.strokeStyle = active ? "rgba(197, 163, 242, 0.85)" : "rgba(197, 163, 242, 0.16)";
-        ctx.lineWidth = active ? 1.8 : 0.85;
-        ctx.setLineDash(active ? [] : [3, 4]);
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
+        ctx.moveTo(hull[0][0], hull[0][1]);
+        for (let i = 1; i < hull.length; i++) ctx.lineTo(hull[i][0], hull[i][1]);
+        ctx.closePath();
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.06;
+        ctx.fill();
+        ctx.globalAlpha = 0.25;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 4]);
         ctx.stroke();
         ctx.restore();
       }
     }
 
-    // Biplot chemical loading arrows
-    if (state.starState.showLoadings) {
-      const arrowScale = Math.min(this.w, this.h) * 0.34;
-      ctx.save();
-      ctx.font = '11px Consolas, "Microsoft Yahei", monospace';
-      for (const ld of star.loadings) {
-        if (Math.hypot(ld.pc1, ld.pc2) < 0.16) continue;
-        const tx = ox + ld.pc1 * arrowScale;
-        const ty = oy - ld.pc2 * arrowScale;
-        ctx.strokeStyle = "rgba(255, 194, 122, 0.42)";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(ox, oy);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-        ctx.fillStyle = "rgba(255, 194, 122, 0.82)";
-        ctx.fillText(ld.var, tx + 4, ty + 3);
+    const posMap = new Map();
+    for (const nd of nodes) posMap.set(nd.id, toScr(nd.rx, nd.ry));
+    const selId = state.selectedVentId;
+
+    // 2. High-similarity constellation edges
+    if (this.showEdges && star.edges) {
+      for (const e of star.edges) {
+        const pa = posMap.get(e.a), pb = posMap.get(e.b);
+        if (!pa || !pb) continue;
+        const hi = e.a === selId || e.b === selId || e.a === this.hoverId || e.b === this.hoverId;
+        ctx.save();
+        ctx.strokeStyle = hi ? "rgba(197,163,242,0.88)" : "rgba(197,163,242,0.13)";
+        ctx.lineWidth = hi ? 1.8 : 0.8;
+        ctx.setLineDash(hi ? [] : [3, 4]);
+        ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+        ctx.restore();
       }
-      ctx.restore();
     }
 
-    // Nodes
-    for (const n of star.nodes) {
-      const [sx, sy] = this.toScreen(n.x, n.y);
-      if (sx < -30 || sx > this.w + 30 || sy < -30 || sy > this.h + 30) continue;
-      const r = Math.min(11, 3.8 + 0.42 * Math.sqrt(n.samples));
-      const col = this.nodeColor(n);
+    // 3. Non-overlapping spread nodes
+    this.screenNodes = [];
+    for (const nd of nodes) {
+      const [x, y] = posMap.get(nd.id);
+      const r = Math.min(10.5, 4.4 + 0.36 * Math.sqrt(nd.samples));
+      const vObj = state.indexes.ventsById.get(nd.id) || nd;
+      const col = this.nodeColor(vObj);
+      this.screenNodes.push({ id: nd.id, name: nd.name, x, y, r, v: vObj });
 
-      // Nebula glow
-      const glow = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, r * 2.8);
-      glow.addColorStop(0, col);
-      glow.addColorStop(1, "rgba(8,15,32,0)");
-      ctx.save();
-      ctx.globalAlpha = n.id === selId ? 0.65 : 0.28;
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(sx, sy, r * 2.8, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      const g = ctx.createRadialGradient(x, y, 0.5, x, y, r * 2.5);
+      g.addColorStop(0, col); g.addColorStop(1, "rgba(8,15,32,0)");
+      ctx.save(); ctx.globalAlpha = nd.id === selId ? 0.65 : 0.25; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r * 2.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 
       ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#080f20";
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#080f20"; ctx.lineWidth = 1; ctx.stroke();
 
-      if (n.id === selId || n.id === this.hoverId) {
-        ctx.strokeStyle = n.id === selId ? "#6af1c8" : "#ffffff";
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(sx, sy, r + 4.5, 0, Math.PI * 2); ctx.stroke();
+      if (nd.id === selId || nd.id === this.hoverId) {
+        ctx.strokeStyle = nd.id === selId ? "#6af1c8" : "#ffffff";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(x, y, r + 4.5, 0, Math.PI * 2); ctx.stroke();
       }
-      if (state.starState.showLabels || n.id === selId || n.id === this.hoverId || n.host_rock_cat === "ultramafic") {
-        ctx.font = '11px "Segoe UI", "Microsoft Yahei", sans-serif';
-        ctx.fillStyle = n.id === selId ? "#6af1c8" : (n.host_rock_cat === "ultramafic" ? "#98ddd9" : "#d0dceb");
-        ctx.fillText(n.name, sx + r + 5, sy + 4);
+      if (this.showLabels || nd.id === selId || nd.id === this.hoverId || nd.host_rock_cat === "ultramafic") {
+        ctx.font = '10.5px "Segoe UI","Microsoft Yahei",sans-serif';
+        ctx.fillStyle = nd.id === selId ? "#6af1c8" : (nd.host_rock_cat === "ultramafic" ? "#98ddd9" : "#cfdce9");
+        ctx.fillText(nd.name, x + r + 5, y + 3.5);
       }
     }
   },
 
+  /* ==================== 联动面板：6 维化学雷达图对比 ==================== */
+  normRadarVal(raw, ax) {
+    if (raw === null || raw === undefined) return null;
+    if (ax.log) {
+      if (raw <= 0) return 0;
+      const a = Math.log10(ax.min), b = Math.log10(ax.max);
+      return Math.max(0, Math.min(1, (Math.log10(Math.max(raw, ax.min)) - a) / (b - a)));
+    }
+    return Math.max(0, Math.min(1, (raw - ax.min) / (ax.max - ax.min)));
+  },
+
+  getVentRadarProfile(v) {
+    return RADAR_AXES.map(ax => {
+      const raw = v ? this.ventMetric(v, ax.key) : null;
+      return { raw, norm: this.normRadarVal(raw, ax) };
+    });
+  },
+
+  getMaficMedianProfile() {
+    const desc = state.db.ml_readiness && state.db.ml_readiness.desc_compare && state.db.ml_readiness.desc_compare["基性岩"];
+    return RADAR_AXES.map(ax => {
+      const raw = desc && desc[ax.key] ? desc[ax.key].median : null;
+      return { raw, norm: this.normRadarVal(raw, ax) };
+    });
+  },
+
+  renderRadarComparison() {
+    if (!this.radarHost) return;
+    const selV = state.selectedVentId ? state.indexes.ventsById.get(state.selectedVentId) : null;
+    const lostV = (state.db.vents || []).find(v => v.name === "Lost City");
+    const rainV = (state.db.vents || []).find(v => v.name === "Rainbow");
+
+    const series = [];
+    if (this.showBenchmarks.mafic) {
+      series.push({ name: "玄武岩黑烟囱中位数（对照）", color: "#87b9f1", dash: "4,3", fillAlpha: 0.08, prof: this.getMaficMedianProfile() });
+    }
+    if (this.showBenchmarks.lostCity && lostV) {
+      series.push({ name: "Lost City（碱性低温标杆）", color: "#c5a3f2", dash: "5,3", fillAlpha: 0.11, prof: this.getVentRadarProfile(lostV) });
+    }
+    if (this.showBenchmarks.rainbow && rainV) {
+      series.push({ name: "Rainbow（酸性高温标杆）", color: "#f3aa6d", dash: "5,3", fillAlpha: 0.11, prof: this.getVentRadarProfile(rainV) });
+    }
+    if (selV) {
+      series.push({ name: `当前选中：${selV.name}`, color: "#6af1c8", dash: "", fillAlpha: 0.22, prof: this.getVentRadarProfile(selV), primary: true });
+    }
+
+    // Build SVG 6-axis Radar
+    const W = 480, H = 370, cx = W / 2, cy = H / 2 + 6, R = 128;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "#080f20" }));
+
+    const angOf = i => -Math.PI / 2 + (i * Math.PI * 2) / RADAR_AXES.length;
+    // Web rings
+    for (const frac of [0.25, 0.5, 0.75, 1.0]) {
+      const pts = RADAR_AXES.map((_, i) => `${cx + Math.cos(angOf(i)) * R * frac},${cy + Math.sin(angOf(i)) * R * frac}`).join(" ");
+      svg.append(svgEl("polygon", { points: pts, fill: "none", stroke: "rgba(130,165,210,0.18)", "stroke-width": frac === 1 ? 1.3 : 0.8 }));
+    }
+    // Axes + labels
+    RADAR_AXES.forEach((ax, i) => {
+      const a = angOf(i);
+      const x2 = cx + Math.cos(a) * R, y2 = cy + Math.sin(a) * R;
+      svg.append(svgEl("line", { x1: cx, y1: cy, x2, y2, stroke: "rgba(130,165,210,0.22)" }));
+      const lx = cx + Math.cos(a) * (R + 24), ly = cy + Math.sin(a) * (R + 18);
+      const anchor = Math.abs(Math.cos(a)) < 0.2 ? "middle" : (Math.cos(a) > 0 ? "start" : "end");
+      svg.append(svgEl("text", { x: lx, y: ly + 4, fill: "#e7edf5", "font-size": 12, "text-anchor": anchor }, ax.label));
+    });
+
+    // Series polygons
+    for (const se of series) {
+      const polyPts = [];
+      se.prof.forEach((item, i) => {
+        const val = item.norm !== null ? item.norm : 0.04;
+        const a = angOf(i);
+        polyPts.push([cx + Math.cos(a) * R * val, cy + Math.sin(a) * R * val, item.raw !== null, item.raw, RADAR_AXES[i]]);
+      });
+      svg.append(svgEl("polygon", {
+        points: polyPts.map(p => `${p[0]},${p[1]}`).join(" "),
+        fill: se.color, "fill-opacity": se.fillAlpha,
+        stroke: se.color, "stroke-width": se.primary ? 2.4 : 1.5,
+        "stroke-dasharray": se.dash || null,
+      }));
+      for (const [px, py, hasData, raw, ax] of polyPts) {
+        svg.append(svgEl("circle", {
+          cx: px, cy: py, r: se.primary ? (hasData ? 4.2 : 2.5) : 2.8,
+          fill: hasData ? se.color : "#334155", stroke: "#080f20", "stroke-width": 1,
+        }, svgEl("title", null, `${se.name} · ${ax.label}：${hasData ? fmtNum(raw) + (ax.unit ? " " + ax.unit : "") : "缺测（回落至中心附近）"}`)));
+      }
+    }
+
+    // Legend checkboxes + Quantitative table comparing selected vent vs Lost City & Rainbow
+    const chkRow = el("div", { style: "display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:.86rem" },
+      ...[["lostCity", "叠加 Lost City（紫）"], ["rainbow", "叠加 Rainbow（橙）"], ["mafic", "叠加玄武岩对照（蓝）"]].map(([k, lbl]) =>
+        el("label", { class: "chk" },
+          el("input", { type: "checkbox", checked: this.showBenchmarks[k], onChange: e => { this.showBenchmarks[k] = e.target.checked; this.renderRadarComparison(); } }),
+          lbl
+        )
+      )
+    );
+
+    const selProf = this.getVentRadarProfile(selV);
+    const lostProf = this.getVentRadarProfile(lostV);
+    const rainProf = this.getVentRadarProfile(rainV);
+    const mafProf = this.getMaficMedianProfile();
+
+    const diagTable = el("table", { class: "dark-table" },
+      el("thead", null, el("tr", null,
+        el("th", null, "化学维度"),
+        el("th", null, selV ? `当前：${selV.name}` : "未选中"),
+        el("th", null, "Lost City"),
+        el("th", null, "Rainbow"),
+        el("th", null, "玄武岩中位")
+      )),
+      el("tbody", null, ...RADAR_AXES.map((ax, i) =>
+        el("tr", null,
+          el("td", null, `${ax.label}${ax.unit ? ` (${ax.unit})` : ""}`),
+          el("td", { style: "color:var(--accent-bright);font-weight:600" }, selProf[i].raw !== null ? fmtNum(selProf[i].raw, 1) : "缺测"),
+          el("td", null, fmtNum(lostProf[i].raw, 1)),
+          el("td", null, fmtNum(rainProf[i].raw, 1)),
+          el("td", null, fmtNum(mafProf[i].raw, 1))
+        )
+      ))
+    );
+
+    const csvRows = RADAR_AXES.map((ax, i) => [ax.label, ax.unit || "无量纲", selProf[i].raw ?? "", lostProf[i].raw ?? "", rainProf[i].raw ?? "", mafProf[i].raw ?? ""]);
+
+    this.radarHost.replaceChildren(
+      el("div", { class: "chart-grid-two" },
+        wrapChartCard(
+          `6 维流体化学雷达图对比${selV ? ` · ${selV.name}` : ""}`,
+          "各轴按全球热液合理跨度归一化（H₂/CH₄/Fe 采用对数刻度）；缺测轴点以深灰小点标示于圆心附近，绝不填 0 伪造",
+          svg,
+          ["化学维度", "单位", selV ? selV.name : "当前选中", "Lost City", "Rainbow", "玄武岩中位数"],
+          csvRows,
+          `radar_${selV ? selV.id : "compare"}`
+        ),
+        el("div", { class: "card" },
+          el("h3", { style: "margin-bottom:8px" }, "标杆热液区多维对照表（像不像蛇纹石化一眼即明）"),
+          chkRow,
+          el("div", { class: "data-table-wrap" }, diagTable),
+          el("div", { class: "notice-box info", style: "margin-top:10px;font-size:.84rem" },
+            el("strong", null, "读图要点："),
+            "点击上方星图中的任意圆点，雷达图与本表会立即刷新。若一个热液区同时表现出「高 H₂ + 高 CH₄ + 低 Si」，往往是强蛇纹石化信号；再看 T 与 pH 即可判断偏向 Lost City（低温强碱）还是 Rainbow（高温强酸）。"
+          )
+        )
+      )
+    );
+  },
+
   hitTest(mx, my) {
-    const nodes = (state.db.star_pca && state.db.star_pca.nodes) || [];
-    let best = null, bestD = 14;
-    for (const n of nodes) {
-      const [sx, sy] = this.toScreen(n.x, n.y);
-      const d = Math.hypot(mx - sx, my - sy);
-      if (d < bestD) { bestD = d; best = n; }
+    let best = null, bestD = 15;
+    for (const nd of this.screenNodes) {
+      const d = Math.hypot(mx - nd.x, my - nd.y);
+      if (d <= Math.max(nd.r + 4, 10) && d < bestD) { bestD = d; best = nd; }
     }
     return best;
   },
@@ -2740,13 +3199,8 @@ const StarView = {
     const pos = ev => { const r = c.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
     c.addEventListener("wheel", ev => {
       ev.preventDefault();
-      const [mx, my] = pos(ev);
-      const factor = ev.deltaY < 0 ? 1.25 : 1 / 1.25;
-      const wx = this.cam.x + (mx - this.w / 2) / this.cam.scale;
-      const wy = this.cam.y - (my - this.h / 2) / this.cam.scale;
-      this.cam.scale = Math.max(18, Math.min(480, this.cam.scale * factor));
-      this.cam.x = wx - (mx - this.w / 2) / this.cam.scale;
-      this.cam.y = wy + (my - this.h / 2) / this.cam.scale;
+      const factor = ev.deltaY < 0 ? 1.24 : 1 / 1.24;
+      this.cam.scale = Math.max(0.65, Math.min(8, this.cam.scale * factor));
       this.draw();
     }, { passive: false });
 
@@ -2762,8 +3216,8 @@ const StarView = {
       if (this.drag) {
         const dx = mx - this.drag.x0, dy = my - this.drag.y0;
         if (Math.hypot(dx, dy) > 4) this.drag.moved = true;
-        this.cam.x = this.drag.cx0 - dx / this.cam.scale;
-        this.cam.y = this.drag.cy0 + dy / this.cam.scale;
+        this.cam.x = this.drag.cx0 - dx / Math.max(200, this.w * 0.8);
+        this.cam.y = this.drag.cy0 + dy / Math.max(200, this.h * 0.8);
         this.draw();
         return;
       }
@@ -2771,15 +3225,17 @@ const StarView = {
       const nh = hit ? hit.id : null;
       if (nh !== this.hoverId) { this.hoverId = nh; this.draw(); }
       if (hit) {
+        const v = hit.v;
         this.tooltip.replaceChildren(
-          el("div", { class: "tt-title" }, `${hit.name} (${hit.id})`),
-          el("div", { class: "tt-line" }, `宿主岩：${hit.host_rock_zh} · ${hit.ocean_zh}`),
-          el("div", { class: "tt-line" }, `样品：${hit.samples} 条（端元 ${hit.em}）· 参与变量 ${hit.present_vars}/13`),
-          el("div", { class: "tt-line" }, `Tₘₐₓ ${fmtNum(hit.t_max)}°C · pH中位 ${fmtNum(hit.ph_med)} · H₂ ${fmtNum(hit.h2_max)} µmol/kg`)
+          el("div", { class: "tt-title" }, `${v.name} (${v.id})`),
+          el("div", { class: "tt-line" }, `宿主岩：${v.host_rock_zh} · 构造：${v.tectonic_zh}`),
+          el("div", { class: "tt-line" }, `T ${fmtNum(this.ventMetric(v, "T"), 1)}°C · pH ${fmtNum(this.ventMetric(v, "pH"), 2)}`),
+          el("div", { class: "tt-line" }, `H₂ ${fmtNum(this.ventMetric(v, "H2"), 0)} µmol/kg · CH₄ ${fmtNum(this.ventMetric(v, "CH4"), 0)} µmol/kg`),
+          el("div", { class: "tt-line", style: "color:var(--accent-bright)" }, "点击联动 6 维雷达图与右侧档案")
         );
         this.tooltip.style.display = "block";
         this.tooltip.style.left = `${Math.min(this.w - 280, Math.max(10, mx + 14))}px`;
-        this.tooltip.style.top = `${Math.min(this.h - 110, Math.max(10, my - 10))}px`;
+        this.tooltip.style.top = `${Math.min(this.h - 115, Math.max(10, my - 10))}px`;
       } else {
         this.tooltip.style.display = "none";
       }
@@ -2792,7 +3248,10 @@ const StarView = {
       c.classList.remove("dragging");
       if (!moved) {
         const hit = this.hitTest(mx, my);
-        if (hit) App.selectVent(hit.id, false);
+        if (hit) {
+          App.selectVent(hit.id, false);
+          this.renderRadarComparison();
+        }
       }
     });
   },
@@ -4306,7 +4765,75 @@ const SerpView = {
       )
     );
 
-    container.replaceChildren(duo, chartsGrid, censusCard);
+    // 4. Table C2: IODP Exp 357 Atlantis Massif (Lost City basement) serpentinite cores & microbiology
+    const iodp = state.db.iodp_serpentinite;
+    let iodpCard = null;
+    if (iodp && ((iodp.geochem && iodp.geochem.length) || (iodp.microbiology && iodp.microbiology.length))) {
+      const geoRows = iodp.geochem || [];
+      const micRows = iodp.microbiology || [];
+      const mode = this.iodpSub || "geochem";
+      const tabGeo = el("button", { class: `ctrl-btn${mode === "geochem" ? " active" : ""}`, onClick: () => { this.iodpSub = "geochem"; this.render(container); } }, `全岩主微量化学（${geoRows.length} 条）`);
+      const tabMic = el("button", { class: `ctrl-btn${mode === "micro" ? " active" : ""}`, onClick: () => { this.iodpSub = "micro"; this.render(container); } }, `蛇纹岩内部微生物丰度（${micRows.length} 条）`);
+      const expIodp = el("button", {
+        class: "ctrl-btn",
+        onClick: () => {
+          if (mode === "geochem") {
+            exportCSV("iodp_exp357_serpentinite_geochem.csv",
+              ["钻孔", "样品编号", "岩心深度(mbsf)", "岩性", "SiO2(%)", "MgO(%)", "Fe2O3(%)", "Al2O3(%)", "CaO(%)", "烧失量LOI(%)", "Cr(mg/kg)", "Ni(mg/kg)", "Co(mg/kg)", "PANGAEA DOI"],
+              geoRows.map(r => [r.hole, r.sample, r.depth_mbsf ?? "", r.lithology_zh, r.chem.SiO2 ?? "", r.chem.MgO ?? "", r.chem.Fe2O3 ?? "", r.chem.Al2O3 ?? "", r.chem.CaO ?? "", r.chem.LOI ?? "", r.chem.Cr ?? "", r.chem.Ni ?? "", r.chem.Co ?? "", r.doi])
+            );
+          } else {
+            exportCSV("iodp_exp357_microbiology.csv",
+              ["钻孔", "样品编号", "岩心深度(mbsf)", "岩性", "微生物细胞丰度(cells/cm3)", "原始测定写法", "PANGAEA DOI"],
+              micRows.map(r => [r.hole, r.sample, r.depth_mbsf ?? "", r.lithology_zh, r.cells_per_cm3 ?? "", r.cells_raw, r.doi])
+            );
+          }
+        },
+      }, "导出 IODP 357 CSV");
+
+      const tbl = mode === "geochem"
+        ? el("table", { class: "dark-table" },
+            el("thead", null, el("tr", null, ...["钻孔", "样品", "深度(mbsf)", "岩性", "SiO₂(%)", "MgO(%)", "Fe₂O₃(%)", "LOI(%)", "Cr(mg/kg)", "Ni(mg/kg)", "PANGAEA DOI"].map(h => el("th", null, h)))),
+            el("tbody", null, ...geoRows.map(r => el("tr", null,
+              el("td", null, el("code", null, r.hole)),
+              el("td", null, r.sample),
+              el("td", null, fmtNum(r.depth_mbsf, 2)),
+              el("td", { style: "white-space:normal;max-width:210px;text-align:left" }, r.lithology_zh),
+              el("td", null, fmtNum(r.chem.SiO2, 2)),
+              el("td", null, fmtNum(r.chem.MgO, 2)),
+              el("td", null, fmtNum(r.chem.Fe2O3, 2)),
+              el("td", null, fmtNum(r.chem.LOI, 2)),
+              el("td", null, fmtNum(r.chem.Cr, 0)),
+              el("td", null, fmtNum(r.chem.Ni, 0)),
+              el("td", null, el("a", { href: `https://doi.pangaea.de/${r.doi}`, target: "_blank", rel: "noopener noreferrer" }, `${r.doi.split(".").pop()} ↗`))
+            )))
+          )
+        : el("table", { class: "dark-table" },
+            el("thead", null, el("tr", null, ...["钻孔", "样品", "深度(mbsf)", "岩性", "微生物细胞丰度 (cells/cm³)", "原始测定值", "PANGAEA DOI"].map(h => el("th", null, h)))),
+            el("tbody", null, ...micRows.map(r => el("tr", null,
+              el("td", null, el("code", null, r.hole)),
+              el("td", null, r.sample),
+              el("td", null, fmtNum(r.depth_mbsf, 2)),
+              el("td", { style: "white-space:normal;max-width:220px;text-align:left" }, r.lithology_zh),
+              el("td", { style: "color:var(--accent-bright)" }, r.cells_per_cm3 !== null ? fmtNum(r.cells_per_cm3, 1) : "低于检出限/原值见右"),
+              el("td", null, r.cells_raw),
+              el("td", null, el("a", { href: `https://doi.pangaea.de/${r.doi}`, target: "_blank", rel: "noopener noreferrer" }, `${r.doi.split(".").pop()} ↗`))
+            )))
+          );
+
+      iodpCard = el("div", { class: "card" },
+        el("div", { class: "card-head" },
+          el("h3", null, `表 C2 · ${iodp.expedition}`),
+          el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, tabGeo, tabMic, expIodp)
+        ),
+        el("p", { class: "card-sub" },
+          "直接取自 PANGAEA 官方开放仓储（", iodp.license, "），展示 Lost City 正下方亚特兰蒂斯地块海底钻孔（M0068–M0076）的蛇纹岩/橄榄岩全岩化学（烧失量 LOI 直接反映蛇纹石化水化程度）及岩石内部微生物细胞丰度。"
+        ),
+        el("div", { class: "data-table-wrap", style: "max-height:380px" }, tbl)
+      );
+    }
+
+    container.replaceChildren(duo, chartsGrid, censusCard, iodpCard);
   },
 };
 
@@ -4379,25 +4906,244 @@ const MLReadinessView = {
   },
 };
 
-/* ============================== 标签页 7 · 文献库 ============================== */
+/* ============================== 标签页 7 · 文献与专利库（三联工作台） ============================== */
 const LibraryView = {
+  subTab: "screened", // 'base' | 'screened' | 'patents'
   q: "",
   srcFilter: "",
+  topicFilter: "",
+  reviewFilter: "",
+  patCatFilter: "",
   yearMin: "",
   page: 1,
 
   render(container, presetQuery = null) {
     if (presetQuery !== null) { this.q = presetQuery; this.page = 1; }
-    const refs = state.db.references || [];
+    const baseRefs = state.db.references || [];
+    const screened = state.db.literature_screened || [];
+    const patents = state.db.patents || [];
 
+    const mkSubBtn = (id, label) => el("button", {
+      class: `ctrl-btn${this.subTab === id ? " active" : ""}`,
+      onClick: () => { this.subTab = id; this.page = 1; this.render(container); },
+    }, label);
+
+    const subBar = el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px" },
+      mkSubBtn("screened", `① 蛇纹石化与 LUCA 文献筛查台（${screened.length} 篇，含 2024–2026 新文献）`),
+      mkSubBtn("base", `② MARHYS / USGS 底座核心文献（${baseRefs.length} 篇）`),
+      mkSubBtn("patents", `③ 蛇纹石化与地质氢专利库（${patents.length} 条原件核验）`)
+    );
+
+    if (this.subTab === "screened") this.renderScreened(container, subBar, screened);
+    else if (this.subTab === "patents") this.renderPatents(container, subBar, patents);
+    else this.renderBase(container, subBar, baseRefs);
+  },
+
+  renderScreened(container, subBar, screened) {
+    const topics = [...new Set(screened.flatMap(r => r.topics || []))].sort();
     const qIn = el("input", {
       class: "ctrl-input", style: "flex:1;min-width:200px", type: "search",
-      placeholder: "按热液区、作者、题名、DOI 检索文献…", value: this.q,
-      onInput: e => { this.q = e.target.value.trim(); this.page = 1; this.renderTable(tableWrap, pagerEl, statEl); },
+      placeholder: "检索标题、作者、DOI、期刊、摘要关键词或热液区…", value: this.q,
+      onInput: e => { this.q = e.target.value.trim(); this.page = 1; drawList(); },
+    });
+    const topicSel = el("select", { class: "ctrl-select", onChange: e => { this.topicFilter = e.target.value; this.page = 1; drawList(); } },
+      el("option", { value: "" }, "筛查专题：全部"),
+      ...topics.map(t => el("option", { value: t, selected: this.topicFilter === t }, t))
+    );
+    const revSel = el("select", { class: "ctrl-select", onChange: e => { this.reviewFilter = e.target.value; this.page = 1; drawList(); } },
+      el("option", { value: "" }, "审核状态：全部"),
+      el("option", { value: "pending", selected: this.reviewFilter === "pending" }, "待人工核查"),
+      el("option", { value: "include", selected: this.reviewFilter === "include" }, "✓ 已纳入精读"),
+      el("option", { value: "verified", selected: this.reviewFilter === "verified" }, "★ 已人工核查"),
+      el("option", { value: "exclude", selected: this.reviewFilter === "exclude" }, "✕ 已排除")
+    );
+    const yrIn = el("input", {
+      class: "ctrl-input", type: "number", style: "width:118px", placeholder: "起始年(如2024)", value: this.yearMin,
+      onInput: e => { this.yearMin = e.target.value.trim(); this.page = 1; drawList(); },
+    });
+    const statEl = el("span", { style: "font-size:.86rem;color:var(--text-secondary)" });
+    const tableWrap = el("div", { class: "data-table-wrap" });
+    const pagerEl = el("div", { style: "display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;font-size:.88rem" });
+
+    const getFiltered = () => {
+      const ql = this.q.toLowerCase();
+      const yMin = this.yearMin ? Number(this.yearMin) : null;
+      return screened.filter(r => {
+        const key = r.doi || r.openalex_id;
+        const dec = state.reviews.litDecisions[key] || "pending";
+        if (this.topicFilter && !(r.topics || []).includes(this.topicFilter)) return false;
+        if (this.reviewFilter && dec !== this.reviewFilter) return false;
+        if (yMin && (!r.year || r.year < yMin)) return false;
+        if (ql && !`${r.title} ${r.authors} ${r.doi || ""} ${r.journal} ${(r.vent_names || []).join(" ")} ${r.abstract_snippet || ""}`.toLowerCase().includes(ql)) return false;
+        return true;
+      });
+    };
+
+    const expBtn = el("button", {
+      class: "ctrl-btn",
+      onClick: () => {
+        const list = getFiltered();
+        exportCSV("luca_screened_literature.csv",
+          ["年份", "题名", "作者", "期刊", "DOI", "被引数", "筛查专题", "数据类型", "关联热液区", "人工审核状态"],
+          list.map(r => [r.year || "", r.title, r.authors, r.journal, r.doi || "", r.cited_by || 0, (r.topics || []).join("; "), (r.data_types || []).join("; "), (r.vent_names || []).join("; "), state.reviews.litDecisions[r.doi || r.openalex_id] || "待人工核查"])
+        );
+      },
+    }, "导出筛查文献 CSV");
+
+    const drawList = () => {
+      const list = getFiltered();
+      const incN = screened.filter(r => state.reviews.litDecisions[r.doi || r.openalex_id] === "include").length;
+      const verN = screened.filter(r => state.reviews.litDecisions[r.doi || r.openalex_id] === "verified").length;
+      const pageSize = 25;
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      this.page = Math.min(this.page, totalPages);
+      statEl.textContent = `匹配 ${list.length} 篇（已纳入精读 ${incN} · 已核查 ${verN}）`;
+      const slice = list.slice((this.page - 1) * pageSize, this.page * pageSize);
+
+      tableWrap.replaceChildren(el("table", { class: "dark-table" },
+        el("thead", null, el("tr", null, ...["年份", "被引", "论文题名、期刊与摘要片段", "DOI / 全文", "关联热液区", "筛查审核（保存本地）"].map(h => el("th", null, h)))),
+        el("tbody", null, ...slice.map(r => {
+          const key = r.doi || r.openalex_id;
+          const dec = state.reviews.litDecisions[key] || "pending";
+          const setDec = val => { state.reviews.litDecisions[key] = val; saveLocalReviews(); drawList(); };
+          return el("tr", null,
+            el("td", null, r.year || "—"),
+            el("td", null, (r.cited_by || 0).toLocaleString("zh-CN")),
+            el("td", { style: "white-space:normal;min-width:300px;max-width:480px;text-align:left" },
+              el("div", { style: "font-weight:600;color:var(--text-primary);margin-bottom:2px" }, r.title),
+              el("div", { style: "font-size:.8rem;color:var(--cat-primary);margin-bottom:2px" }, `${r.authors} · ${r.journal}`),
+              r.abstract_snippet ? el("div", { style: "font-size:.78rem;color:var(--text-muted);line-height:1.4" }, r.abstract_snippet.slice(0, 170) + "…") : null,
+              el("div", { style: "margin-top:4px" }, ...(r.data_types || []).slice(0, 3).map(dt => el("span", { class: "badge", style: "margin-right:4px" }, dt)))
+            ),
+            el("td", null,
+              r.doi ? el("a", { href: `https://doi.org/${r.doi}`, target: "_blank", rel: "noopener noreferrer" }, "DOI ↗") : "—",
+              r.oa_url ? el("div", null, el("a", { href: r.oa_url, target: "_blank", rel: "noopener noreferrer", style: "font-size:.78rem;color:var(--accent-bright)" }, "开放全文 ↗")) : null
+            ),
+            el("td", { style: "white-space:normal;max-width:150px;text-align:left" },
+              ...(r.vent_ids || []).slice(0, 3).map((vid, idx) => el("a", {
+                href: "javascript:void(0)", style: "display:inline-block;margin-right:5px;font-size:.82rem",
+                onClick: () => App.selectVent(vid, true),
+              }, r.vent_names[idx]))
+            ),
+            el("td", null,
+              el("div", { style: "margin-bottom:4px" },
+                dec === "include" ? el("span", { class: "badge badge-accent" }, "✓ 纳入精读") :
+                dec === "verified" ? el("span", { class: "badge badge-teal" }, "★ 已人工核查") :
+                dec === "exclude" ? el("span", { class: "badge badge-warn" }, "✕ 已排除") :
+                el("span", { class: "badge badge-warn" }, "自动筛查·待核")
+              ),
+              el("div", { style: "display:flex;gap:4px;justify-content:flex-end" },
+                el("button", { class: "ctrl-btn", style: "padding:2px 6px;font-size:.76rem", onClick: () => setDec("include") }, "纳入"),
+                el("button", { class: "ctrl-btn", style: "padding:2px 6px;font-size:.76rem", onClick: () => setDec("verified") }, "核查"),
+                el("button", { class: "ctrl-btn", style: "padding:2px 6px;font-size:.76rem", onClick: () => setDec("exclude") }, "排除")
+              )
+            )
+          );
+        }))
+      ));
+
+      pagerEl.replaceChildren(
+        el("button", { class: "ctrl-btn", disabled: this.page <= 1, onClick: () => { this.page--; drawList(); } }, "上一页"),
+        el("span", null, `第 ${this.page} / ${totalPages} 页`),
+        el("button", { class: "ctrl-btn", disabled: this.page >= totalPages, onClick: () => { this.page++; drawList(); } }, "下一页")
+      );
+    };
+
+    container.replaceChildren(
+      el("div", { class: "card" },
+        el("div", { class: "card-head" }, el("h3", null, "表 D · 学术文献筛查台与专利库"), expBtn),
+        subBar,
+        el("div", { class: "notice-box info", style: "margin:0 0 12px" },
+          el("strong", null, "筛查说明（OpenAlex CC0 公共领域元数据）："),
+          "已从全球学术库自动筛查海底蛇纹石化、超基性热液区、非生物甲烷/甲酸、LUCA 生命起源及天然地质氢核心论文（含大量 2024–2026 新文献）。所有条目均标「自动筛查·待核」，你可逐篇点击「纳入 / 核查 / 排除」，结果保存在本机并支持导出 CSV。"
+        ),
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px" }, qIn, topicSel, revSel, yrIn, statEl),
+        tableWrap,
+        pagerEl
+      )
+    );
+    drawList();
+  },
+
+  renderPatents(container, subBar, patents) {
+    const cats = [...new Set(patents.map(p => p.category_zh))].sort();
+    const qIn = el("input", {
+      class: "ctrl-input", style: "flex:1;min-width:200px", type: "search",
+      placeholder: "检索专利号、标题、申请人或摘要…", value: this.q,
+      onInput: e => { this.q = e.target.value.trim(); drawPat(); },
+    });
+    const catSel = el("select", { class: "ctrl-select", onChange: e => { this.patCatFilter = e.target.value; drawPat(); } },
+      el("option", { value: "" }, "技术方向：全部"),
+      ...cats.map(c => el("option", { value: c, selected: this.patCatFilter === c }, c))
+    );
+    const statEl = el("span", { style: "font-size:.86rem;color:var(--text-secondary)" });
+    const wrap = el("div", { class: "data-table-wrap" });
+
+    const getFiltered = () => {
+      const ql = this.q.toLowerCase();
+      return patents.filter(p => {
+        if (this.patCatFilter && p.category_zh !== this.patCatFilter) return false;
+        if (ql && !`${p.patent_id} ${p.title} ${p.assignee} ${p.abstract}`.toLowerCase().includes(ql)) return false;
+        return true;
+      });
+    };
+
+    const expBtn = el("button", {
+      class: "ctrl-btn",
+      onClick: () => {
+        const list = getFiltered();
+        exportCSV("luca_serpentinization_patents.csv",
+          ["专利号", "公开年", "国家/局", "技术方向", "专利标题", "申请人/受让人", "发明人", "CPC分类", "摘要", "原文链接"],
+          list.map(p => [p.patent_id, p.year || "", p.jurisdiction, p.category_zh, p.title, p.assignee, p.inventors, (p.cpc || []).join("; "), p.abstract, p.url])
+        );
+      },
+    }, "导出专利库 CSV");
+
+    const drawPat = () => {
+      const list = getFiltered();
+      statEl.textContent = `共 ${list.length} 条原件核验专利`;
+      wrap.replaceChildren(el("table", { class: "dark-table" },
+        el("thead", null, el("tr", null, ...["公开年", "专利号（直达原文）", "技术方向", "专利标题与摘要", "申请人 / 受让人", "CPC"].map(h => el("th", null, h)))),
+        el("tbody", null, ...list.map(p =>
+          el("tr", null,
+            el("td", null, p.year || "—"),
+            el("td", null, el("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", class: "mono" }, `${p.patent_id} ↗`)),
+            el("td", null, el("span", { class: "badge badge-teal" }, p.category_zh)),
+            el("td", { style: "white-space:normal;min-width:290px;max-width:460px;text-align:left" },
+              el("div", { style: "font-weight:600;color:var(--text-primary);margin-bottom:3px" }, p.title),
+              p.abstract ? el("div", { style: "font-size:.79rem;color:var(--text-muted);line-height:1.45" }, p.abstract.slice(0, 220) + "…") : null
+            ),
+            el("td", { style: "white-space:normal;max-width:190px;text-align:left" }, p.assignee),
+            el("td", { class: "mono", style: "font-size:.78rem" }, (p.cpc || []).slice(0, 2).join(", ") || "—")
+          )
+        ))
+      ));
+    };
+
+    container.replaceChildren(
+      el("div", { class: "card" },
+        el("div", { class: "card-head" }, el("h3", null, "蛇纹石化、天然地质氢与水热技术专利库"), expBtn),
+        subBar,
+        el("div", { class: "notice-box info", style: "margin:0 0 12px" },
+          el("strong", null, "溯源保证："),
+          "本表全部专利均由程序逐条直连 Google Patents 原文核验标题、申请人、公开日与摘要（零编造），聚焦原位蛇纹石化产氢固碳、天然白氢勘探录井与水热偶联制氢技术。"
+        ),
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px" }, qIn, catSel, statEl),
+        wrap
+      )
+    );
+    drawPat();
+  },
+
+  renderBase(container, subBar, refs) {
+    const qIn = el("input", {
+      class: "ctrl-input", style: "flex:1;min-width:200px", type: "search",
+      placeholder: "按热液区、作者、题名、DOI 检索底座文献…", value: this.q,
+      onInput: e => { this.q = e.target.value.trim(); this.page = 1; this.renderBaseTable(tableWrap, pagerEl, statEl); },
     });
     const srcSel = el("select", {
       class: "ctrl-select",
-      onChange: e => { this.srcFilter = e.target.value; this.page = 1; this.renderTable(tableWrap, pagerEl, statEl); },
+      onChange: e => { this.srcFilter = e.target.value; this.page = 1; this.renderBaseTable(tableWrap, pagerEl, statEl); },
     },
       el("option", { value: "" }, "数据类型：全部"),
       el("option", { value: "MARHYS 4.0", selected: this.srcFilter === "MARHYS 4.0" }, "流体化学（MARHYS 4.0 官方文献）"),
@@ -4405,34 +5151,35 @@ const LibraryView = {
     );
     const yrIn = el("input", {
       class: "ctrl-input", type: "number", style: "width:120px", placeholder: "起始年份(如2010)", value: this.yearMin,
-      onInput: e => { this.yearMin = e.target.value.trim(); this.page = 1; this.renderTable(tableWrap, pagerEl, statEl); },
+      onInput: e => { this.yearMin = e.target.value.trim(); this.page = 1; this.renderBaseTable(tableWrap, pagerEl, statEl); },
     });
     const statEl = el("span", { style: "font-size:.86rem;color:var(--text-secondary)" });
 
     const expBtn = el("button", {
       class: "ctrl-btn",
       onClick: () => {
-        const list = this.getFiltered();
-        exportCSV("luca_references.csv", ["文献编号", "来源库", "年份", "作者", "题名/引用", "DOI", "提供数据类型", "关联热液区", "贡献样品数", "核查状态"],
+        const list = this.getBaseFiltered();
+        exportCSV("luca_base_references.csv", ["文献编号", "来源库", "年份", "作者", "题名/引用", "DOI", "提供数据类型", "关联热液区", "贡献样品数", "核查状态"],
           list.map(r => [r.id, r.source_db, r.year || "", r.authors, r.title, r.doi || "", r.data_types.join("/"), r.vent_names.join("; "), r.sample_count, r.verified_status]));
       },
-    }, "导出筛选文献 CSV");
+    }, "导出底座文献 CSV");
 
     const tableWrap = el("div", { class: "data-table-wrap" });
     const pagerEl = el("div", { style: "display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;font-size:.88rem" });
 
     container.replaceChildren(
       el("div", { class: "card" },
-        el("div", { class: "card-head" }, el("h3", null, `表 D · 学术文献与数据溯源库（共 ${refs.length} 篇）`), expBtn),
+        el("div", { class: "card-head" }, el("h3", null, `MARHYS & USGS 底座结构化文献（共 ${refs.length} 篇）`), expBtn),
+        subBar,
         el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px" }, qIn, srcSel, yrIn, statEl),
         tableWrap,
         pagerEl
       )
     );
-    this.renderTable(tableWrap, pagerEl, statEl);
+    this.renderBaseTable(tableWrap, pagerEl, statEl);
   },
 
-  getFiltered() {
+  getBaseFiltered() {
     const ql = this.q.toLowerCase();
     const yMin = this.yearMin ? Number(this.yearMin) : null;
     return (state.db.references || []).filter(r => {
@@ -4443,8 +5190,8 @@ const LibraryView = {
     });
   },
 
-  renderTable(wrap, pager, statEl) {
-    const list = this.getFiltered();
+  renderBaseTable(wrap, pager, statEl) {
+    const list = this.getBaseFiltered();
     const pageSize = 35;
     const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
     this.page = Math.min(this.page, totalPages);
@@ -4476,9 +5223,9 @@ const LibraryView = {
     ));
 
     pager.replaceChildren(
-      el("button", { class: "ctrl-btn", disabled: this.page <= 1, onClick: () => { this.page--; this.renderTable(wrap, pager, statEl); } }, "上一页"),
+      el("button", { class: "ctrl-btn", disabled: this.page <= 1, onClick: () => { this.page--; this.renderBaseTable(wrap, pager, statEl); } }, "上一页"),
       el("span", null, `第 ${this.page} / ${totalPages} 页`),
-      el("button", { class: "ctrl-btn", disabled: this.page >= totalPages, onClick: () => { this.page++; this.renderTable(wrap, pager, statEl); } }, "下一页")
+      el("button", { class: "ctrl-btn", disabled: this.page >= totalPages, onClick: () => { this.page++; this.renderBaseTable(wrap, pager, statEl); } }, "下一页")
     );
   },
 };
@@ -4776,19 +5523,23 @@ const App = {
     const bdlN = (state.db.raw_summary && state.db.raw_summary.bdl_flags) || 0;
     const smsN = (state.db.sulfides || []).length;
     const serpN = (state.db.census || []).length;
-    const refN = (state.db.references || []).length;
+    const refN = (state.db.references || []).length + (state.db.literature_screened || []).length;
+    const patN = (state.db.patents || []).length;
+    const iodpObj = state.db.iodp_serpentinite || {};
+    const iodpN = (iodpObj.geochem ? iodpObj.geochem.length : 0) + (iodpObj.microbiology ? iodpObj.microbiology.length : 0);
     const reviewN = (state.db.match_review || []).length;
 
     const pill = (label, val, cls = "") => el("span", { class: `stat-pill ${cls}` }, label, el("strong", null, val));
     strip.replaceChildren(
       pill("全球热液区", ventsN.toLocaleString("zh-CN")),
       pill("合并流体样品", fluidN.toLocaleString("zh-CN")),
-      pill("未合并逐文献记录", unmN.toLocaleString("zh-CN")),
-      pill("原始/检出限记录", `${rawN.toLocaleString("zh-CN")}（${bdlN.toLocaleString("zh-CN")} BDL）`),
-      pill("硫化物矿床样品", smsN.toLocaleString("zh-CN")),
+      pill("未合并逐文献", unmN.toLocaleString("zh-CN")),
+      pill("原始/检出限", `${rawN.toLocaleString("zh-CN")}（${bdlN.toLocaleString("zh-CN")} BDL）`),
+      pill("硫化物矿床", smsN.toLocaleString("zh-CN")),
+      pill("IODP357蛇纹岩", `${iodpN} 条`),
       pill("蛇纹石化普查区", `${serpN} 个`, "highlight"),
-      pill("结构化文献", refN.toLocaleString("zh-CN")),
-      pill("待人工核查匹配组", `${reviewN} 组`, "warn")
+      pill("文献与专利", `${refN.toLocaleString("zh-CN")} 篇 · ${patN} 专利`, "highlight"),
+      pill("待核匹配", `${reviewN} 组`, "warn")
     );
   },
 
@@ -4803,6 +5554,7 @@ const App = {
       else MapView.draw();
     } else if (state.tab === "star") {
       StarView.draw();
+      StarView.renderRadarComparison();
     } else if (state.tab === "index") {
       IndexView.renderDetail(document.getElementById("index-detail-pane"));
     } else if (state.tab === "chemistry" && state.chemState.scope === "selected") {

@@ -1,6 +1,8 @@
-# guasstasp's LUCA data · 全球海底热液与蛇纹石化数据库
+# guasstasp's LUCA data · 全球海底热液与蛇纹石化数据库 (v3.0)
 
-本站点是一个**纯前端、无后端、可完全离线运行**的学术科研数据库网站，面向「蛇纹石化与生命起源（LUCA）」研究与后续机器学习分析，整合全球海底热液空间分布、喷口流体化学（含未合并记录与检出限 BDL 原值）、海底块状硫化物矿床与板块构造边界数据。
+🌐 **线上公网访问（GitHub Pages）**：https://hzjchem.github.io/luca-data/
+
+本站点是一个**纯前端、无后端、可完全离线运行**的学术科研数据库网站，面向「蛇纹石化与生命起源（LUCA）」研究与后续机器学习分析，整合全球海底热液空间分布、喷口流体化学（含未合并记录与检出限 BDL 原值）、海底块状硫化物矿床、IODP 357 蛇纹岩深海钻探、全球蛇纹石化文献筛查与地质氢专利库。
 
 ## 一、数据底座、版本与许可证
 
@@ -10,7 +12,10 @@
 | :--- | :--- | :--- | :--- | :--- |
 | InterRidge Global Vent Fields | v3.4 (2020-03-25) | 721 个全球热液区 | CC-BY-NC-SA-4.0 | `10.1594/PANGAEA.917894` |
 | MARHYS Database | 4.0 (2024-10-14) | 6,788 合并样品 + 8,618 未合并记录 + 8,580 原始/检出限记录（2,252 BDL）+ 1,833 合并日志 + 388 篇文献 | CC-BY-4.0 | `10.1594/PANGAEA.972999` |
-| USGS SMS-MetalML | v1.1 (2026-09) | 1,968 条实测海底块状硫化物矿床样品（72 区） | Public Domain / CC0 | `10.5066/P13PYBJL` |
+| USGS SMS-MetalML | v1.1 (2026-09) | 1,968 条实测海底块状硫化物矿床样品（72 区）+ 125 条引用 | Public Domain / CC0 | `10.5066/P13PYBJL` |
+| PANGAEA · IODP Expedition 357 | 2016–2017 (11 钻孔) | Lost City 基底亚特兰蒂斯地块 19 条全岩主微量化学 + 19 条地下微生物细胞丰度 | CC-BY-3.0 | `10.14379/iodp.pr.357.2016` |
+| OpenAlex 全球学术文献筛查 | 2026-12 快照 | 474 篇去重蛇纹石化/LUCA/地质氢核心论文（含 110 篇 2024–2026 新文献，标待核） | CC0 1.0 | `api.openalex.org` |
+| 公开专利文献库 | 2026-12 原件核验 | 24 条原位蛇纹石化产氢固碳、天然地质氢（白氢）与水热技术专利 | 公共领域政府专利文献 | `patents.google.com` |
 | Peter Bird PB2002 Plate Boundaries | 2003 (`fraxen/tectonicplates`) | 1,687 条洋中脊 / 海沟 / 转换断层矢量线 | ODC-By 1.0 | `10.1029/2001GC000252` |
 | Natural Earth Land & Bathymetry | 50m / 10m | 陆地海岸线 + 200m / 2000m / 6000m / 8000m 深海等深线 | Public Domain | `naturalearthdata.com` |
 
