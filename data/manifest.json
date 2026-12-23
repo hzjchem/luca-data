@@ -4,7 +4,7 @@
   "built_at": "2026-12-22",
   "chunk_limit_bytes": 3000000,
   "boot_total_bytes": 1507879,
-  "all_total_bytes": 3953833,
+  "all_total_bytes": 3973987,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -297,6 +297,20 @@
           "file": "data/paleo_plates.json.gz.part0",
           "bytes": 337599,
           "sha256": "f1a0b8017f682ff638aea119de564d38431448a951a24d45e34cb2799a901e79"
+        }
+      ]
+    },
+    "ml_results": {
+      "tier": "lazy",
+      "desc": "可解释机器学习分析结果（任务 A–E 指标、SHAP/PDP、CLR 聚类与轻量推理模型）",
+      "raw_bytes": 132403,
+      "gz_bytes": 20154,
+      "gz_sha256": "4cd7211db0264b9456ae22a35f21309a143301db334ad9ba6be8124f6ba08eb8",
+      "parts": [
+        {
+          "file": "data/ml_results.json.gz.part0",
+          "bytes": 20154,
+          "sha256": "4cd7211db0264b9456ae22a35f21309a143301db334ad9ba6be8124f6ba08eb8"
         }
       ]
     },

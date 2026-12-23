@@ -1098,7 +1098,7 @@ dialog.light-dialog::backdrop {
 <header class="topbar">
   <a class="brand" href="#map" aria-label="guasstasp's LUCA data 首页">
     <span>guasstasp's <span class="brand-accent">LUCA</span> data</span>
-    <span class="brand-tag">v5.0 · 海底热液与蛇纹石化</span>
+    <span class="brand-tag">v5.1 · 海底热液、蛇纹石化与可解释 ML</span>
   </a>
 
   <div class="search-shell">
@@ -1130,6 +1130,7 @@ dialog.light-dialog::backdrop {
   <button class="tab-btn" role="tab" data-tab="serpentinization" aria-selected="false">蛇纹石化专题</button>
   <button class="tab-btn" role="tab" data-tab="deposits" aria-selected="false">矿床与矿物</button>
   <button class="tab-btn" role="tab" data-tab="biology" aria-selected="false">热液微生物</button>
+  <button class="tab-btn" role="tab" data-tab="ml" aria-selected="false">机器学习</button>
   <button class="tab-btn" role="tab" data-tab="index" aria-selected="false">热液区索引</button>
   <button class="tab-btn" role="tab" data-tab="library" aria-selected="false">文献与专利</button>
   <button class="tab-btn" role="tab" data-tab="glossary" aria-selected="false">名词百科</button>
@@ -1428,7 +1429,7 @@ function exportPNG(svgEl, filename, scale = 2) {
 
 /* ============================== 分块、校验、缓存与解压载入器 ============================== */
 const DataLoader = {
-  cacheName: "luca-data-cache-v5",
+  cacheName: "luca-data-cache-v51",
   pendingPromises: new Map(),
   failedKeys: new Set(),
   loadedBytes: 0,
@@ -5524,6 +5525,803 @@ const BiologyView = {
 };
 
 
+// ===== MODULE: ml.js =====
+/* ============================================================================
+   ml.js — 可解释机器学习分析与浏览器端轻量推理工作台（任务 A–E）
+   严格依据离线 Python (scikit-learn 1.10 / SHAP 0.54, SEED=42) 产出的 ml_results.json：
+   - 无深度学习，全部验证按热液区留一/分组交叉验证（零测试泄漏）
+   - 内置两大浏览器端实时轻量推理器（PU 蛇纹石化潜势 + H2/CH4 回归 & 探索岩性判别）
+   - 全部科研图表接入通用 SVG 无级缩放（1x–12x）、SVG/PNG/CSV 导出
+   ============================================================================ */
+
+const MLView = {
+  subTab: "overview",
+  candSort: "full",
+  candQ: "",
+
+  // Predictor form states
+  puInput: {
+    tectonic_zh: "洋中脊",
+    ocean_zh: "北大西洋",
+    spreading_rate_cm_yr: 2.26,
+    lat: 30.125,
+    depth_max: 800,
+    dist_to_ridge_km: 15.0,
+    dist_to_transform_km: 2.0,
+    dist_to_subduction_km: 2600.0,
+    nearest_ridge_seg_len_km: 55.0,
+  },
+  fluidInput: {
+    T: 365, pH: 2.8, Cl: 750, Na: 553, K: 20, Ca: 67, Si: 6.9,
+    Fe: 24000, Mn: 2250, Li: 340, B: 210, "∑H2S": 1.2, "∑CO2": 16.0,
+    vent_depth_max: 2300, vent_spreading_rate: 2.2,
+    dist_to_ridge_km: 5.0, dist_to_transform_km: 8.0,
+    vent_tectonic_zh: "洋中脊", rock_cat: "ultramafic",
+  },
+
+  async render(container) {
+    if (!state.db.ml_results) {
+      container.replaceChildren(
+        el("div", { class: "card" },
+          el("h3", null, "正在载入可解释机器学习分析结果与轻量模型…"),
+          el("p", { class: "card-sub" }, "按需解压 ml_results.json（约 26 KB gzip），载入后将写入本地缓存并支持离线运行。")
+        )
+      );
+      try {
+        await DataLoader.loadDataset("ml_results");
+      } catch (err) {
+        container.replaceChildren(el("div", { class: "card" }, el("p", { style: "color:var(--cat-warn)" }, `机器学习结果载入失败：${err.message}`)));
+        return;
+      }
+    }
+
+    const ml = state.db.ml_results;
+    if (!ml) return;
+
+    const tabs = [
+      ["overview", "① 概览与交互预测器"],
+      ["task_a", "② 任务 A · 蛇纹石化潜势筛查"],
+      ["task_b", "③ 任务 B · H₂ 与 CH₄ 回归"],
+      ["task_c", "④ 任务 C · 宿主岩探索分类"],
+      ["task_d", "⑤ 任务 D · 缺失机制与多重插补"],
+      ["task_e", "⑥ 任务 E · CLR 流体聚类"],
+    ];
+
+    const navBar = el("div", { class: "card", style: "padding:12px 16px" },
+      el("div", { class: "card-head", style: "margin-bottom:8px" },
+        el("h3", null, "全球海底热液可解释机器学习分析台（任务 A–E · 留一热液区验证）"),
+        el("span", { class: "badge badge-teal" }, `Python ${ml.software.python} · sklearn ${ml.software.sklearn} · SHAP ${ml.software.shap} · SEED=${ml.seed}`)
+      ),
+      el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px" },
+        ...tabs.map(([k, lbl]) => el("button", {
+          class: `ctrl-btn${this.subTab === k ? " active" : ""}`,
+          onClick: () => { this.subTab = k; this.render(container); },
+        }, lbl))
+      ),
+      el("div", { class: "notice-box", style: "margin:0;font-size:.84rem" },
+        el("strong", null, "方法学边界与严谨声明："),
+        "全部模型采用强正则线性模型与浅层树模型（无深度学习）；预处理、插补与调参均严格限定于训练折内，按热液区（vent_id）分组交叉验证防止同区样本泄漏。",
+        el("strong", { style: "color:var(--cat-warn)" }, "相关不等于因果"),
+        "；所有结论均附独立热液区数与样品数。"
+      )
+    );
+
+    const body = el("div", null);
+    if (this.subTab === "overview") this.renderOverviewAndPredictor(body, ml);
+    else if (this.subTab === "task_a") this.renderTaskA(body, ml);
+    else if (this.subTab === "task_b") this.renderTaskB(body, ml);
+    else if (this.subTab === "task_c") this.renderTaskC(body, ml);
+    else if (this.subTab === "task_d") this.renderTaskD(body, ml);
+    else if (this.subTab === "task_e") this.renderTaskE(body, ml);
+
+    container.replaceChildren(navBar, body);
+  },
+
+  /* ==================== 浏览器端轻量线性模型推理函数 ==================== */
+  evalLinearModel(model, rawNumMap, rawCatMap) {
+    const numCols = model.num_cols || [];
+    const medians = model.num_medians || [];
+    const means = model.num_means || [];
+    const scales = model.num_scales || [];
+    const featNames = model.feature_names || [];
+    const coefs = model.coef || [];
+
+    const xVec = new Array(featNames.length).fill(0);
+    // Numeric standardized values
+    numCols.forEach((col, idx) => {
+      const raw = rawNumMap[col];
+      const v = (raw === null || raw === undefined || Number.isNaN(Number(raw))) ? medians[idx] : Number(raw);
+      const sd = scales[idx] && scales[idx] > 1e-12 ? scales[idx] : 1;
+      xVec[idx] = (v - means[idx]) / sd;
+    });
+    // One-hot categorical values
+    for (let j = numCols.length; j < featNames.length; j++) {
+      const fn = featNames[j];
+      for (const [ck, cv] of Object.entries(rawCatMap)) {
+        if (fn === `${ck}_${cv}`) xVec[j] = 1;
+      }
+    }
+
+    let z = Number(model.intercept || 0);
+    const contribs = [];
+    for (let j = 0; j < featNames.length; j++) {
+      const c = xVec[j] * coefs[j];
+      z += c;
+      if (Math.abs(c) > 0.01) contribs.push({ feature: featNames[j], contrib: c });
+    }
+    contribs.sort((a, b) => Math.abs(b.contrib) - Math.abs(a.contrib));
+    return { z, prob: 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z)))), contribs };
+  },
+
+  evalTaskCRockModel(model, fluidMap) {
+    const cols = model.feature_cols || [];
+    let z = Number(model.intercept || 0);
+    const contribs = [];
+    cols.forEach((col, i) => {
+      const raw = fluidMap[col];
+      const v = (raw === null || raw === undefined || Number.isNaN(Number(raw))) ? model.medians[i] : Number(raw);
+      const sd = model.scales[i] > 1e-12 ? model.scales[i] : 1;
+      const c = ((v - model.means[i]) / sd) * model.coef[i];
+      z += c;
+      contribs.push({ label: model.feature_labels[i], contrib: c });
+    });
+    contribs.sort((a, b) => Math.abs(b.contrib) - Math.abs(a.contrib));
+    return { prob: 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z)))), contribs };
+  },
+
+  /* ==================== 子页 ①：总览 + 两大交互预测器 ==================== */
+  renderOverviewAndPredictor(host, ml) {
+    const cs = ml.cleaning_summary;
+    const ta = ml.task_a_serpentinization_screening.models;
+    const tbH2 = ml.task_b_gas_regression.H2;
+    const tbCH4 = ml.task_b_gas_regression.CH4;
+    const tc = ml.task_c_host_rock_exploratory.models;
+    const td = ml.task_d_missingness_and_mice;
+    const te = ml.task_e_fluid_clustering;
+
+    const kpiCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:10px" }, "五大分析任务核心结论速览"),
+      el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(205px,1fr))" },
+        el("div", { class: "kpi-mini" },
+          el("span", { class: "kpi-mini-label" }, "任务 A · 蛇纹石化潜势（721区 / 8阳性）"),
+          el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `AUROC ${ta.pu_logreg_full_8pos.auroc.toFixed(3)} · AUPRC ${ta.pu_logreg_full_8pos.auprc.toFixed(3)}`),
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `随机基线 11.4× · 盲测二级区 Top-100 命中 ${ta.pu_logreg_full_8pos.blind_tier2_in_top100}`)
+        ),
+        el("div", { class: "kpi-mini" },
+          el("span", { class: "kpi-mini-label" }, "任务 B · H₂ 回归（396条 / 48区 LOVO）"),
+          el("span", { class: "kpi-mini-val" }, `无岩性 R²=${tbH2.without_host_rock.ridge.r2_sample.toFixed(2)} → 含岩性 ${tbH2.with_host_rock.ridge.r2_sample.toFixed(2)}`),
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `含岩性 Spearman ρ=${tbH2.with_host_rock.ridge.spearman_sample.toFixed(3)}；围岩是一级控制项`)
+        ),
+        el("div", { class: "kpi-mini" },
+          el("span", { class: "kpi-mini-label" }, "任务 B · CH₄ 回归（420条 / 51区 LOVO）"),
+          el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `无岩性 GBDT R²=${tbCH4.without_host_rock.gbdt.r2_sample.toFixed(3)}`),
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `Spearman ρ=${tbCH4.without_host_rock.gbdt.spearman_sample.toFixed(3)}；pH、水深与扩张速率主导`)
+        ),
+        el("div", { class: "kpi-mini" },
+          el("span", { class: "kpi-mini-label" }, "任务 C · 岩性探索（49区：5超基性 vs 44基性）"),
+          el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, `AUROC ${tc.logreg_with_gas.auroc.toFixed(3)}（仅 5 正例·探索）`),
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `去气体仍达 ${tc.logreg_no_gas.auroc.toFixed(3)}；提示 Nibelungen / Loki's Castle`)
+        ),
+        el("div", { class: "kpi-mini" },
+          el("span", { class: "kpi-mini-label" }, "任务 D · 缺失机制（1,302端元 / 71区）"),
+          el("span", { class: "kpi-mini-val" }, `H₂ 实测率 ${(td.missingness_h2.measured_rate * 100).toFixed(1)}% · AUROC ${td.missingness_h2.gbdt_groupcv_auroc.toFixed(3)}`),
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, "证实非随机缺失（年代断层 + 超基性采样偏倚）")
+        ),
+        el("div", { class: "kpi-mini" },
+          el("span", { class: "kpi-mini-label" }, "任务 E · CLR 流体聚类（54区）"),
+          el("span", { class: "kpi-mini-val" }, `Ward k=${te.selected_k} · Silhouette ${te.k_selection_table[0].ward_silhouette.toFixed(3)}`),
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, "Lost City 独立成类；高温超基性主量离子与黑烟囱重叠")
+        )
+      )
+    );
+
+    // ---- Interactive Predictor 1: Task A Spatial/Tectonic PU Screening ----
+    const puResultBox = el("div", { class: "human-summary", style: "margin-top:10px" });
+    const updatePuPred = () => {
+      const p = this.puInput;
+      const numMap = {
+        spreading_rate_cm_yr: p.spreading_rate_cm_yr,
+        has_spreading_rate: p.spreading_rate_cm_yr !== null && !Number.isNaN(Number(p.spreading_rate_cm_yr)) ? 1 : 0,
+        lat: p.lat,
+        abs_lat: Math.abs(Number(p.lat) || 0),
+        depth_max: p.depth_max,
+        log10_dist_ridge: Math.log10(Math.max(0, Number(p.dist_to_ridge_km) || 0) + 1),
+        log10_dist_transform: Math.log10(Math.max(0, Number(p.dist_to_transform_km) || 0) + 1),
+        log10_dist_subduction: Math.log10(Math.max(0, Number(p.dist_to_subduction_km) || 0) + 1),
+        log10_ridge_seg_len: Math.log10(Math.max(0, Number(p.nearest_ridge_seg_len_km) || 0) + 1),
+      };
+      const catMap = { tectonic_zh: p.tectonic_zh, ocean_zh: p.ocean_zh };
+      const rFull = this.evalLinearModel(ml.browser_lightweight_models.task_a_pu_full, numMap, catMap);
+      const rPhys = this.evalLinearModel(ml.browser_lightweight_models.task_a_pu_phys_debiased, numMap, { tectonic_zh: p.tectonic_zh });
+      const topDrivers = rPhys.contribs.slice(0, 4).map(d => `${d.feature} (${d.contrib >= 0 ? "+" : ""}${d.contrib.toFixed(2)})`).join(" · ");
+
+      puResultBox.replaceChildren(
+        el("div", { style: "display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;margin-bottom:6px" },
+          el("span", null, "全特征 PU 潜势分：", el("strong", { style: "font-size:1.15rem;color:var(--accent-bright);font-family:var(--font-mono)" }, rFull.prob.toFixed(3))),
+          el("span", null, "去地理偏倚纯物理分：", el("strong", { style: "font-size:1.15rem;color:var(--cat-relation);font-family:var(--font-mono)" }, rPhys.prob.toFixed(3)))
+        ),
+        el("div", { style: "font-size:.82rem;color:var(--text-secondary)" }, `纯物理模型主要贡献项：${topDrivers}`),
+        el("div", { style: "font-size:.78rem;color:var(--text-muted);margin-top:4px" }, "说明：分数为相对排序潜势而非绝对概率；大洋中脊超慢速/慢速且邻近转换断层通常得高分，但同一洋脊段相邻玄武岩区亦可能高分。")
+      );
+    };
+
+    const loadVentToPu = (vname) => {
+      const v = (state.db.vents || []).find(x => x.name === vname);
+      if (!v) return;
+      this.puInput.tectonic_zh = v.tectonic_zh || "洋中脊";
+      this.puInput.ocean_zh = v.ocean_zh || "北大西洋";
+      this.puInput.spreading_rate_cm_yr = v.spreading_rate_cm_yr ?? 2.2;
+      this.puInput.lat = v.lat ?? 0;
+      this.puInput.depth_max = v.depth_max ?? 2500;
+      const hitC = (ml.task_a_serpentinization_screening.top_unlabeled_candidates_full || []).find(c => c.name === vname);
+      if (hitC) {
+        this.puInput.dist_to_ridge_km = hitC.dist_to_ridge_km || 10;
+        this.puInput.dist_to_transform_km = hitC.dist_to_transform_km || 15;
+        this.puInput.nearest_ridge_seg_len_km = hitC.nearest_ridge_seg_len_km || 60;
+      }
+      this.render(document.getElementById("main-stage"));
+    };
+
+    const mkNumIn = (obj, key, label, step = "any", onUpd) => el("label", { style: "display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--text-secondary)" },
+      label,
+      el("input", {
+        class: "ctrl-input", type: "number", step, value: obj[key] ?? "",
+        style: "padding:4px 7px;font-size:.85rem",
+        onInput: e => { obj[key] = e.target.value === "" ? null : Number(e.target.value); onUpd(); },
+      })
+    );
+
+    const puCard = el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, "交互预测器 A · 空间与构造蛇纹石化潜势评分"),
+        el("div", { style: "display:flex;gap:5px;flex-wrap:wrap" },
+          ...["Lost City", "Beebe", "Aurora", "Brothers"].map(nm => el("button", { class: "ctrl-btn", style: "padding:3px 7px;font-size:.78rem", onClick: () => loadVentToPu(nm) }, `载入 ${nm}`))
+        )
+      ),
+      el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px" },
+        el("label", { style: "display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--text-secondary)" }, "构造背景",
+          el("select", { class: "ctrl-select", style: "padding:4px 6px;font-size:.84rem", onChange: e => { this.puInput.tectonic_zh = e.target.value; updatePuPred(); } },
+            ...["洋中脊", "弧后扩张中心", "岛弧火山", "板内火山", "其他构造环境"].map(o => el("option", { value: o, selected: this.puInput.tectonic_zh === o }, o))
+          )
+        ),
+        el("label", { style: "display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--text-secondary)" }, "大洋",
+          el("select", { class: "ctrl-select", style: "padding:4px 6px;font-size:.84rem", onChange: e => { this.puInput.ocean_zh = e.target.value; updatePuPred(); } },
+            ...["北大西洋", "南大西洋", "印度洋", "北太平洋", "南太平洋", "北冰洋", "南大洋"].map(o => el("option", { value: o, selected: this.puInput.ocean_zh === o }, o))
+          )
+        ),
+        mkNumIn(this.puInput, "spreading_rate_cm_yr", "扩张速率 (cm/yr)", "0.1", updatePuPred),
+        mkNumIn(this.puInput, "depth_max", "最大水深 (m)", "50", updatePuPred),
+        mkNumIn(this.puInput, "lat", "纬度 (°)", "0.1", updatePuPred),
+        mkNumIn(this.puInput, "dist_to_ridge_km", "距洋脊轴 (km)", "0.5", updatePuPred),
+        mkNumIn(this.puInput, "dist_to_transform_km", "距转换断层 (km)", "0.5", updatePuPred),
+        mkNumIn(this.puInput, "dist_to_subduction_km", "距海沟 (km)", "50", updatePuPred),
+        mkNumIn(this.puInput, "nearest_ridge_seg_len_km", "洋脊段长 (km)", "5", updatePuPred)
+      ),
+      puResultBox
+    );
+    updatePuPred();
+
+    // ---- Interactive Predictor 2: Task B H2/CH4 Regression + Task C Exploratory Rock ----
+    const fluidResultBox = el("div", { class: "human-summary", style: "margin-top:10px" });
+    const updateFluidPred = () => {
+      const f = this.fluidInput;
+      const safeLog = v => (v !== null && v !== undefined && Number(v) > 0) ? Math.log10(Number(v)) : null;
+      const numMap = {
+        T: f.T, pH: f.pH,
+        log10_Cl: safeLog(f.Cl), log10_Na: safeLog(f.Na), log10_K: safeLog(f.K), log10_Ca: safeLog(f.Ca),
+        log10_Si: safeLog(f.Si), log10_Fe: safeLog(f.Fe), log10_Mn: safeLog(f.Mn), log10_Li: safeLog(f.Li),
+        log10_B: safeLog(f.B), "log10_∑H2S": safeLog(f["∑H2S"]), "log10_∑CO2": safeLog(f["∑CO2"]),
+        vent_depth_max: f.vent_depth_max, vent_spreading_rate: f.vent_spreading_rate,
+        log10_dist_ridge: Math.log10(Math.max(0, Number(f.dist_to_ridge_km) || 0) + 1),
+        log10_dist_transform: Math.log10(Math.max(0, Number(f.dist_to_transform_km) || 0) + 1),
+      };
+      const catNo = { vent_tectonic_zh: f.vent_tectonic_zh };
+      const catWith = { vent_tectonic_zh: f.vent_tectonic_zh, rock_cat: f.rock_cat };
+
+      const h2No = this.evalLinearModel(ml.browser_lightweight_models.task_b_h2_no_rock, numMap, catNo);
+      const h2With = this.evalLinearModel(ml.browser_lightweight_models.task_b_h2_with_rock, numMap, catWith);
+      const ch4No = this.evalLinearModel(ml.browser_lightweight_models.task_b_ch4_no_rock, numMap, catNo);
+      const ch4With = this.evalLinearModel(ml.browser_lightweight_models.task_b_ch4_with_rock, numMap, catWith);
+
+      // Exploratory Task C probability using predicted H2/CH4 + input fluid chemistry
+      const cRes = this.evalTaskCRockModel(ml.browser_lightweight_models.task_c_rock_exploratory, {
+        med_T: f.T, med_pH: f.pH, med_log10_H2: h2With.z, med_log10_CH4: ch4With.z,
+        med_log10_Si: safeLog(f.Si), med_log10_Cl: safeLog(f.Cl), med_log10_Na: safeLog(f.Na),
+        med_log10_K: safeLog(f.K), med_log10_Ca: safeLog(f.Ca), med_log10_Fe: safeLog(f.Fe),
+        med_log10_Mn: safeLog(f.Mn), med_log10_Li: safeLog(f.Li), med_log10_B: safeLog(f.B),
+      });
+      const topH2 = h2With.contribs.slice(0, 4).map(d => `${d.feature} (${d.contrib >= 0 ? "+" : ""}${d.contrib.toFixed(2)})`).join(" · ");
+
+      fluidResultBox.replaceChildren(
+        el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:8px" },
+          el("div", null, "预测端元 H₂（含宿主岩）：", el("strong", { style: "color:var(--accent-bright);font-family:var(--font-mono)" }, `${fmtNum(10 ** h2With.z, 0)} µmol/kg`), el("div", { style: "font-size:.76rem;color:var(--text-muted)" }, `不含宿主岩参考：${fmtNum(10 ** h2No.z, 0)} µmol/kg`)),
+          el("div", null, "预测端元 CH₄（含宿主岩）：", el("strong", { style: "color:var(--cat-relation);font-family:var(--font-mono)" }, `${fmtNum(10 ** ch4With.z, 0)} µmol/kg`), el("div", { style: "font-size:.76rem;color:var(--text-muted)" }, `不含宿主岩参考：${fmtNum(10 ** ch4No.z, 0)} µmol/kg`)),
+          el("div", null, "类超基性流体倾向（探索）：", el("strong", { style: "color:var(--cat-warn);font-family:var(--font-mono)" }, `${(cRes.prob * 100).toFixed(1)}%`), el("div", { style: "font-size:.76rem;color:var(--text-muted)" }, "任务 C 仅基于 5 个超基性区，仅供参考"))
+        ),
+        el("div", { style: "font-size:.82rem;color:var(--text-secondary)" }, `H₂ 线性回归主要贡献项：${topH2}`),
+        el("div", { style: "font-size:.78rem;color:var(--text-muted);margin-top:4px" }, "注意：跨热液区 RMSE ≈ 0.78–1.07 log10 单位（约 6–12 倍区间），且低温强碱端元（Lost City 型）存在外推局限。")
+      );
+    };
+
+    const presetFluid = (kind) => {
+      if (kind === "Rainbow") Object.assign(this.fluidInput, { T: 365, pH: 2.8, Cl: 750, Na: 553, K: 20, Ca: 67, Si: 6.9, Fe: 24000, Mn: 2250, Li: 340, B: 210, "∑H2S": 1.2, "∑CO2": 16, vent_depth_max: 2300, vent_spreading_rate: 2.2, vent_tectonic_zh: "洋中脊", rock_cat: "ultramafic" });
+      else if (kind === "LostCity") Object.assign(this.fluidInput, { T: 90, pH: 10.7, Cl: 548, Na: 482, K: 10.1, Ca: 28, Si: 0.07, Fe: 1.4, Mn: 0.1, Li: 45, B: 180, "∑H2S": 0.06, "∑CO2": 0.001, vent_depth_max: 800, vent_spreading_rate: 2.26, vent_tectonic_zh: "洋中脊", rock_cat: "ultramafic" });
+      else if (kind === "TAG") Object.assign(this.fluidInput, { T: 360, pH: 3.3, Cl: 636, Na: 557, K: 17.1, Ca: 30.8, Si: 20.7, Fe: 5590, Mn: 680, Li: 411, B: 356, "∑H2S": 3.5, "∑CO2": 3.4, vent_depth_max: 3670, vent_spreading_rate: 2.36, vent_tectonic_zh: "洋中脊", rock_cat: "mafic" });
+      else if (kind === "Guaymas") Object.assign(this.fluidInput, { T: 315, pH: 5.9, Cl: 599, Na: 485, K: 48, Ca: 34, Si: 13.5, Fe: 180, Mn: 220, Li: 1050, B: 1650, "∑H2S": 5.8, "∑CO2": 24, vent_depth_max: 2010, vent_spreading_rate: 4.5, vent_tectonic_zh: "洋中脊", rock_cat: "sediment" });
+      this.render(document.getElementById("main-stage"));
+    };
+
+    const fluidCard = el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, "交互预测器 B · 流体端元 H₂ / CH₄ 回归与岩性探索"),
+        el("div", { style: "display:flex;gap:5px;flex-wrap:wrap" },
+          el("button", { class: "ctrl-btn", style: "padding:3px 7px;font-size:.78rem", onClick: () => presetFluid("Rainbow") }, "Rainbow 示例"),
+          el("button", { class: "ctrl-btn", style: "padding:3px 7px;font-size:.78rem", onClick: () => presetFluid("LostCity") }, "Lost City 示例"),
+          el("button", { class: "ctrl-btn", style: "padding:3px 7px;font-size:.78rem", onClick: () => presetFluid("TAG") }, "玄武岩 TAG 示例"),
+          el("button", { class: "ctrl-btn", style: "padding:3px 7px;font-size:.78rem", onClick: () => presetFluid("Guaymas") }, "沉积 Guaymas 示例")
+        )
+      ),
+      el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px" },
+        mkNumIn(this.fluidInput, "T", "温度 T (°C)", "1", updateFluidPred),
+        mkNumIn(this.fluidInput, "pH", "pH (25°C)", "0.1", updateFluidPred),
+        mkNumIn(this.fluidInput, "Si", "Si (mmol/kg)", "0.1", updateFluidPred),
+        mkNumIn(this.fluidInput, "Cl", "Cl (mmol/kg)", "1", updateFluidPred),
+        mkNumIn(this.fluidInput, "Na", "Na (mmol/kg)", "1", updateFluidPred),
+        mkNumIn(this.fluidInput, "K", "K (mmol/kg)", "0.5", updateFluidPred),
+        mkNumIn(this.fluidInput, "Ca", "Ca (mmol/kg)", "0.5", updateFluidPred),
+        mkNumIn(this.fluidInput, "Fe", "Fe (µmol/kg)", "10", updateFluidPred),
+        mkNumIn(this.fluidInput, "Mn", "Mn (µmol/kg)", "10", updateFluidPred),
+        mkNumIn(this.fluidInput, "Li", "Li (µmol/kg)", "10", updateFluidPred),
+        mkNumIn(this.fluidInput, "B", "B (µmol/kg)", "10", updateFluidPred),
+        mkNumIn(this.fluidInput, "∑H2S", "ΣH₂S (mmol/kg)", "0.1", updateFluidPred),
+        mkNumIn(this.fluidInput, "∑CO2", "ΣCO₂ (mmol/kg)", "0.5", updateFluidPred),
+        mkNumIn(this.fluidInput, "vent_spreading_rate", "扩张速率(cm/yr)", "0.1", updateFluidPred),
+        el("label", { style: "display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--text-secondary)" }, "宿主岩标签",
+          el("select", { class: "ctrl-select", style: "padding:4px 6px;font-size:.84rem", onChange: e => { this.fluidInput.rock_cat = e.target.value; updateFluidPred(); } },
+            ...HOST_ROCK_ORDER.map(([k, zh]) => el("option", { value: k, selected: this.fluidInput.rock_cat === k }, zh))
+          )
+        )
+      ),
+      fluidResultBox
+    );
+    updateFluidPred();
+
+    host.replaceChildren(kpiCard, el("div", { class: "chart-grid-two" }, puCard, fluidCard));
+  },
+
+  /* ==================== 通用 SVG 水平条形图构建器（正负双向或正向） ==================== */
+  buildDivergingBarSVG(rows, valKey, errKey, labelKey, title, footer, width = 660, height = 380) {
+    const sub = rows.slice(0, 11);
+    const pad = { l: 195, r: 64, t: 34, b: 36 };
+    const pw = width - pad.l - pad.r, ph = height - pad.t - pad.b;
+    const hasNeg = sub.some(r => r[valKey] < 0);
+    const maxV = Math.max(0.15, ...sub.map(r => Math.abs(r[valKey]) + (errKey ? (r[errKey] || 0) : 0)));
+    const zeroX = hasNeg ? pad.l + pw / 2 : pad.l;
+    const scale = (hasNeg ? pw / 2 : pw) / (maxV * 1.12);
+    const rh = ph / Math.max(1, sub.length);
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width, height, fill: "#080f20" }));
+    svg.append(svgEl("text", { x: width / 2, y: 20, fill: "#e7edf5", "font-size": 12.5, "font-weight": 600, "text-anchor": "middle" }, title));
+    svg.append(svgEl("line", { x1: zeroX, y1: pad.t, x2: zeroX, y2: pad.t + ph, stroke: "#64748b", "stroke-width": 1.1, "stroke-dasharray": "4,3" }));
+
+    sub.forEach((r, i) => {
+      const y = pad.t + i * rh + 3;
+      const bh = Math.max(10, rh - 7);
+      const v = r[valKey];
+      const sd = errKey ? (r[errKey] || 0) : 0;
+      const isPos = hasNeg ? v >= 0 : (r.direction_spearman === undefined ? true : r.direction_spearman >= 0);
+      const col = isPos ? "#6af1c8" : "#f3aa6d";
+      const bx = (hasNeg && v < 0) ? zeroX + v * scale : zeroX;
+      const bw = Math.max(2, Math.abs(v) * scale);
+      const ey = y + bh / 2;
+
+      svg.append(svgEl("text", { x: pad.l - 8, y: ey + 4, fill: "#d5e0ee", "font-size": 10.5, "text-anchor": "end" }, r[labelKey]));
+      svg.append(svgEl("rect", { x: bx, y, width: bw, height: bh, fill: col, "fill-opacity": 0.84, rx: 3 }));
+      if (sd > 0) {
+        svg.append(svgEl("line", { x1: zeroX + (v - sd) * scale, y1: ey, x2: zeroX + (v + sd) * scale, y2: ey, stroke: "#e7edf5", "stroke-width": 1.1 }));
+      }
+      const tx = (hasNeg && v < 0) ? bx - 5 : bx + bw + 5;
+      svg.append(svgEl("text", { x: tx, y: ey + 3.5, fill: "#bbc9dc", "font-size": 9.8, "font-family": "Consolas,monospace", "text-anchor": (hasNeg && v < 0) ? "end" : "start" }, hasNeg ? `${v >= 0 ? "+" : ""}${v.toFixed(2)}` : v.toFixed(3)));
+    });
+    svg.append(svgEl("text", { x: width / 2, y: height - 10, fill: "#9db0ca", "font-size": 10, "text-anchor": "middle" }, footer));
+    return svg;
+  },
+
+  /* ==================== 子页 ②：任务 A 蛇纹石化潜势筛查 ==================== */
+  renderTaskA(host, ml) {
+    const ta = ml.task_a_serpentinization_screening;
+    const modelNames = [
+      ["pu_logreg_full_8pos", "PU-Bagging L2 逻辑回归（全特征 · 主模型）"],
+      ["balanced_logreg_full_8pos", "Balanced L2 逻辑回归（全特征）"],
+      ["pu_gbdt_full_8pos", "PU-Bagging 浅层梯度提升 GBDT（全特征）"],
+      ["pu_logreg_phys_only_8pos", "PU-Bagging 逻辑回归（去大洋/纬度 · 纯物理）"],
+      ["sensitivity_pu_logreg_5em_pos", "敏感性对照：仅 5 个经典端元阳性"],
+    ];
+
+    const tbl = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:8px" }, "任务 A 模型评估（精确 721 折留一交叉验证 + 2,000 次热液区分层自助法 95% CI）"),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, ...["模型配置", "阳性/总区", "AUROC (95% CI)", "AUPRC (95% CI)", "随机 AUPRC", "阳性 Top-50", "阳性 Top-100", "盲测二级区 Top-100"].map(h => el("th", null, h)))),
+          el("tbody", null, ...modelNames.map(([k, lbl]) => {
+            const m = ta.models[k];
+            return el("tr", null,
+              el("td", null, el("strong", { style: k.includes("pu_logreg") ? "color:var(--accent-bright)" : "" }, lbl)),
+              el("td", null, `${m.n_positives} / ${m.n_vents}`),
+              el("td", null, `${m.auroc.toFixed(3)} [${m.auroc_ci95[0].toFixed(3)}, ${m.auroc_ci95[1].toFixed(3)}]`),
+              el("td", null, `${m.auprc.toFixed(3)} [${m.auprc_ci95[0].toFixed(3)}, ${m.auprc_ci95[1].toFixed(3)}]`),
+              el("td", null, m.random_baseline_auprc.toFixed(4)),
+              el("td", null, `${(m.recall_at_top50 * 100).toFixed(0)}%`),
+              el("td", null, `${(m.recall_at_top100 * 100).toFixed(0)}%`),
+              el("td", { style: "color:var(--accent-bright);font-weight:600" }, m.blind_tier2_in_top100)
+            );
+          }))
+        )
+      )
+    );
+
+    const svgFull = this.buildDivergingBarSVG(ta.feature_importance_full, "coef_mean", "coef_std", "label_zh", "全特征 PU 标准化系数（含大洋偏倚）", "青绿=提高潜势 · 橙色=降低潜势 · 误差棒=120 袋标准差");
+    const svgPhys = this.buildDivergingBarSVG(ta.feature_importance_phys, "coef_mean", "coef_std", "label_zh", "去地理偏倚纯物理构造系数（跨大洋泛化）", "去除大洋与纬度后，慢扩张速率与近转换断层仍居核心地位");
+
+    const charts = el("div", { class: "chart-grid-two" },
+      wrapChartCard("任务 A 特征重要性 · 全特征模型", "反映北大西洋高采样密度与慢速洋脊构造的叠加权重", svgFull, ["特征", "系数均值", "标准差"], ta.feature_importance_full.map(r => [r.label_zh, r.coef_mean, r.coef_std]), "task_a_feat_full"),
+      wrapChartCard("任务 A 特征重要性 · 纯物理构造对照", "去除采样地理偏倚后，成功将北冰洋 Aurora 与印度洋 Longqi 推至全球前列", svgPhys, ["特征", "系数均值", "标准差"], ta.feature_importance_phys.map(r => [r.label_zh, r.coef_mean, r.coef_std]), "task_a_feat_phys")
+    );
+
+    const list = this.candSort === "phys" ? ta.top_unlabeled_candidates_phys : ta.top_unlabeled_candidates_full;
+    const ql = this.candQ.toLowerCase();
+    const filt = list.filter(r => !ql || `${r.name} ${r.ocean_zh} ${r.region} ${r.score_basis_full}`.toLowerCase().includes(ql));
+
+    const candCard = el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, `高潜势未标注候选热液区排名（优先文献排查清单 · 点击行跳转地图）`),
+        el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+          el("select", { class: "ctrl-select", onChange: e => { this.candSort = e.target.value; this.render(document.getElementById("main-stage")); } },
+            el("option", { value: "full", selected: this.candSort === "full" }, "排序：全特征 PU 分数（Top 40）"),
+            el("option", { value: "phys", selected: this.candSort === "phys" }, "排序：去偏倚纯物理分数（Top 30 · 跨大洋）")
+          ),
+          el("input", { class: "ctrl-input", type: "search", placeholder: "筛选热液区或大洋…", value: this.candQ, onInput: e => { this.candQ = e.target.value.trim(); this.render(document.getElementById("main-stage")); } }),
+          el("button", { class: "ctrl-btn", onClick: () => exportCSV("task_a_top_candidates.csv", ["全特征排名", "纯物理排名", "ID", "热液区", "大洋", "扩张速率", "距洋脊km", "距转换断层km", "全特征分", "纯物理分", "普查等级", "MARHYS岩性", "USGS岩性", "打分依据"], filt.map(r => [r.rank_full, r.rank_phys, r.vent_id, r.name, r.ocean_zh, r.spreading_rate_cm_yr, r.dist_to_ridge_km, r.dist_to_transform_km, r.pu_score_full, r.pu_score_phys, r.census_rank, r.host_rock_zh, r.usgs_host_rock_zh, r.score_basis_phys])) }, "导出候选 CSV")
+        )
+      ),
+      el("div", { class: "data-table-wrap", style: "max-height:460px" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, ...["全特征#", "纯物理#", "热液区", "大洋", "扩张速率", "距洋脊/断层(km)", "普查/岩性", "主要打分依据（纯物理）"].map(h => el("th", null, h)))),
+          el("tbody", null, ...filt.map(r =>
+            el("tr", { class: "clickable", onClick: () => { state.tab = "map"; Router.syncToURL(); App.renderActiveTab(); App.selectVent(r.vent_id, true); } },
+              el("td", null, `#${r.rank_full}`),
+              el("td", { style: "color:var(--cat-relation);font-weight:600" }, `#${r.rank_phys}`),
+              el("td", null, el("strong", { style: "color:var(--accent-bright)" }, r.name)),
+              el("td", null, r.ocean_zh),
+              el("td", null, fmtNum(r.spreading_rate_cm_yr, 2)),
+              el("td", null, `${fmtNum(r.dist_to_ridge_km, 1)} / ${fmtNum(r.dist_to_transform_km, 1)}`),
+              el("td", null, `${r.census_rank ? `级${r.census_rank}·` : ""}${r.host_rock_zh}${r.usgs_host_rock_zh ? ` / U:${r.usgs_host_rock_zh}` : ""}`),
+              el("td", { style: "white-space:normal;min-width:240px;max-width:380px;text-align:left;font-size:.8rem;color:var(--text-secondary)" }, r.score_basis_phys || r.score_basis_full)
+            )
+          ))
+        )
+      )
+    );
+
+    host.replaceChildren(tbl, charts, candCard);
+  },
+
+  /* ==================== 子页 ③：任务 B H2/CH4 回归 ==================== */
+  renderTaskB(host, ml) {
+    const h2 = ml.task_b_gas_regression.H2;
+    const ch4 = ml.task_b_gas_regression.CH4;
+
+    const mkRegRows = (gas, obj) => [
+      [gas, "均值基线", "—", obj.without_host_rock.mean_baseline],
+      [gas, "不含宿主岩", "Ridge 岭回归", obj.without_host_rock.ridge],
+      [gas, "不含宿主岩", "浅层随机森林 RF", obj.without_host_rock.rf],
+      [gas, "不含宿主岩", "浅层梯度提升 GBDT", obj.without_host_rock.gbdt],
+      [gas, "含宿主岩标签", "Ridge 岭回归", obj.with_host_rock.ridge],
+      [gas, "含宿主岩标签", "浅层随机森林 RF", obj.with_host_rock.rf],
+      [gas, "含宿主岩标签", "浅层梯度提升 GBDT", obj.with_host_rock.gbdt],
+    ];
+    const allRows = [...mkRegRows(`H₂ (${h2.strict_n_samples}条/${h2.strict_n_vents}区)`, h2), ...mkRegRows(`CH₄ (${ch4.strict_n_samples}条/${ch4.strict_n_vents}区)`, ch4)];
+
+    const perfCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:8px" }, "任务 B 留一热液区交叉验证指标（log10 µmol/kg）"),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, ...["目标气体 (样本/区)", "特征组", "模型", "样本 R²", "RMSE (log10)", "约倍差 (10^RMSE)", "Spearman ρ", "区中位 Spearman"].map(h => el("th", null, h)))),
+          el("tbody", null, ...allRows.map(([g, grp, mk, m]) =>
+            el("tr", null,
+              el("td", null, el("strong", null, g)),
+              el("td", null, grp),
+              el("td", null, mk),
+              el("td", { style: m.r2_sample >= 0.3 ? "color:var(--accent-bright);font-weight:600" : "" }, m.r2_sample.toFixed(3)),
+              el("td", null, m.rmse_log10.toFixed(3)),
+              el("td", null, `${m.approx_fold_error.toFixed(1)}×`),
+              el("td", { style: m.spearman_sample >= 0.55 ? "color:var(--accent-bright)" : "" }, m.spearman_sample.toFixed(3)),
+              el("td", null, m.spearman_vent_median.toFixed(3))
+            )
+          ))
+        )
+      )
+    );
+
+    // Rainbow & Lost City Holdout Spotlight
+    const spotMap = new Map();
+    for (const r of h2.spotlight_without_host_rock) spotMap.set(r.vent_name, { no: r });
+    for (const r of h2.spotlight_with_host_rock) {
+      if (!spotMap.has(r.vent_name)) spotMap.set(r.vent_name, {});
+      spotMap.get(r.vent_name).with = r;
+    }
+    const spotCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:6px" }, "专项检验：将 Rainbow 或 Lost City 单独留出测试折时的 H₂ 预测结果"),
+      el("p", { class: "card-sub" }, "当 Rainbow 单独留出且含宿主岩标签时，模型可识别出高 H₂（~3,000 µmol/kg）；但 Lost City 因是全库唯一低温强碱超基性系统，单独留出时所有模型均严重低估（物理外推盲区）。"),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, ...["留出热液区", "MARHYS岩性", "端元数", "实测 H₂ 中位", "无岩性: Ridge / GBDT", "含岩性: Ridge / RF / GBDT"].map(h => el("th", null, h)))),
+          el("tbody", null, ...[...spotMap.entries()].map(([nm, pair]) => {
+            const a = pair.no || {}, b = pair.with || {};
+            return el("tr", null,
+              el("td", null, el("strong", { style: nm === "Rainbow" || nm === "Lost City" ? "color:var(--accent-bright)" : "" }, nm)),
+              el("td", null, a.rock_cat || b.rock_cat),
+              el("td", null, a.n_samples || b.n_samples),
+              el("td", { style: "font-weight:700" }, `${fmtNum(a.true_linear_median, 0)} µmol/kg`),
+              el("td", null, `${fmtNum(a.ridge_pred_linear_median, 0)} / ${fmtNum(a.gbdt_pred_linear_median, 0)}`),
+              el("td", { style: "color:var(--accent-bright)" }, `${fmtNum(b.ridge_pred_linear_median, 0)} / ${fmtNum(b.rf_pred_linear_median, 0)} / ${fmtNum(b.gbdt_pred_linear_median, 0)}`)
+            );
+          }))
+        )
+      )
+    );
+
+    const shapH2Svg = this.buildDivergingBarSVG(h2.shap_without_host_rock, "mean_abs_shap", null, "label_zh", "H₂ 回归 SHAP 重要性（不含宿主岩）", "mean(|SHAP|) · 青绿=正相关 · 橙色=负相关（相关不等于因果）");
+    const shapCh4Svg = this.buildDivergingBarSVG(ch4.shap_without_host_rock, "mean_abs_shap", null, "label_zh", "CH₄ 回归 SHAP 重要性（不含宿主岩）", "高 pH、浅中水深与慢速脊显著关联高 CH₄");
+    const pdpTSvg = this.buildPdpSVG(h2.pdp_T_pH.T, ch4.pdp_T_pH.T, "温度 T (°C)", "温度 T 对预测 log10(H₂ / CH₄) 的部分依赖 (PDP)");
+    const pdpPhSvg = this.buildPdpSVG(h2.pdp_T_pH.pH, ch4.pdp_T_pH.pH, "酸碱度 pH (25°C)", "pH 对预测 log10(H₂ / CH₄) 的部分依赖 (PDP)");
+
+    const grid = el("div", { class: "chart-grid-two" },
+      wrapChartCard("H₂ 回归 SHAP 特征重要性", "SHAP TreeExplainer（正则化 GBDT）", shapH2Svg, ["特征", "mean|SHAP|", "方向Spearman"], h2.shap_without_host_rock.map(r => [r.label_zh, r.mean_abs_shap, r.direction_spearman]), "task_b_shap_h2"),
+      wrapChartCard("CH₄ 回归 SHAP 特征重要性", "SHAP TreeExplainer（正则化 GBDT）", shapCh4Svg, ["特征", "mean|SHAP|", "方向Spearman"], ch4.shap_without_host_rock.map(r => [r.label_zh, r.mean_abs_shap, r.direction_spearman]), "task_b_shap_ch4"),
+      wrapChartCard("温度 T 部分依赖图 (PDP)", "青绿实线=log10 H₂（阴影为四分位带），浅紫虚线=log10 CH₄", pdpTSvg, ["T(°C)", "H2_mean_log10", "CH4_mean_log10"], h2.pdp_T_pH.T.grid.map((g, i) => [g, h2.pdp_T_pH.T.mean_log10[i], ch4.pdp_T_pH.T.mean_log10[i]]), "task_b_pdp_T"),
+      wrapChartCard("酸碱度 pH 部分依赖图 (PDP)", "高 pH 区间伴随 CH₄ 显著抬升（对应碱性蛇纹石化与沉积物缓冲体系）", pdpPhSvg, ["pH", "H2_mean_log10", "CH4_mean_log10"], h2.pdp_T_pH.pH.grid.map((g, i) => [g, h2.pdp_T_pH.pH.mean_log10[i], ch4.pdp_T_pH.pH.mean_log10[i]]), "task_b_pdp_pH")
+    );
+
+    host.replaceChildren(perfCard, spotCard, grid);
+  },
+
+  buildPdpSVG(d1, d2, xLabel, title, width = 620, height = 340) {
+    const pad = { l: 58, r: 22, t: 36, b: 48 };
+    const pw = width - pad.l - pad.r, ph = height - pad.t - pad.b;
+    const xs = d1.grid;
+    const xMin = Math.min(...xs), xMax = Math.max(...xs);
+    const yAll = [...d1.mean_log10, ...d2.mean_log10, ...d1.q25_log10, ...d1.q75_log10];
+    const yMin = Math.min(...yAll) - 0.15, yMax = Math.max(...yAll) + 0.15;
+    const tx = v => pad.l + ((v - xMin) / Math.max(xMax - xMin, 1e-6)) * pw;
+    const ty = v => pad.t + ph - ((v - yMin) / Math.max(yMax - yMin, 1e-6)) * ph;
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width, height, fill: "#080f20" }));
+    svg.append(svgEl("text", { x: width / 2, y: 22, fill: "#e7edf5", "font-size": 12.5, "font-weight": 600, "text-anchor": "middle" }, title));
+    svg.append(svgEl("rect", { x: pad.l, y: pad.t, width: pw, height: ph, fill: "none", stroke: "#344052" }));
+
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+      const yv = yMin + f * (yMax - yMin), yy = ty(yv);
+      svg.append(svgEl("line", { x1: pad.l, y1: yy, x2: pad.l + pw, y2: yy, stroke: "rgba(130,165,210,0.14)" }));
+      svg.append(svgEl("text", { x: pad.l - 7, y: yy + 3.5, fill: "#9db0ca", "font-size": 9.8, "font-family": "Consolas,monospace", "text-anchor": "end" }, yv.toFixed(2)));
+      const xv = xMin + f * (xMax - xMin), xx = tx(xv);
+      svg.append(svgEl("text", { x: xx, y: pad.t + ph + 16, fill: "#9db0ca", "font-size": 9.8, "font-family": "Consolas,monospace", "text-anchor": "middle" }, xv.toFixed(1)));
+    }
+    const band = xs.map((x, i) => `${tx(x).toFixed(1)},${ty(d1.q75_log10[i]).toFixed(1)}`).concat([...xs].reverse().map((x, i) => `${tx(x).toFixed(1)},${ty(d1.q25_log10[xs.length - 1 - i]).toFixed(1)}`)).join(" ");
+    svg.append(svgEl("polygon", { points: band, fill: "#6af1c8", "fill-opacity": 0.14 }));
+    svg.append(svgEl("polyline", { points: xs.map((x, i) => `${tx(x).toFixed(1)},${ty(d1.mean_log10[i]).toFixed(1)}`).join(" "), fill: "none", stroke: "#6af1c8", "stroke-width": 2.4 }));
+    svg.append(svgEl("polyline", { points: xs.map((x, i) => `${tx(x).toFixed(1)},${ty(d2.mean_log10[i]).toFixed(1)}`).join(" "), fill: "none", stroke: "#c5a3f2", "stroke-width": 2.2, "stroke-dasharray": "5,3" }));
+    svg.append(svgEl("text", { x: pad.l + pw / 2, y: height - 10, fill: "#d5e0ee", "font-size": 11, "text-anchor": "middle" }, xLabel));
+    svg.append(svgEl("text", { x: 14, y: pad.t + ph / 2, fill: "#d5e0ee", "font-size": 11, "text-anchor": "middle", transform: `rotate(-90 14 ${pad.t + ph / 2})` }, "预测值 (log10 µmol/kg)"));
+    return svg;
+  },
+
+  /* ==================== 子页 ④：任务 C 宿主岩探索二分类 ==================== */
+  renderTaskC(host, ml) {
+    const tc = ml.task_c_host_rock_exploratory;
+    const rows = [
+      ["含 H₂ / CH₄（L2 逻辑回归）", tc.models.logreg_with_gas],
+      ["含 H₂ / CH₄（浅层随机森林）", tc.models.rf_with_gas],
+      ["不含气体（L2 逻辑回归）", tc.models.logreg_no_gas],
+      ["不含气体（浅层随机森林）", tc.models.rf_no_gas],
+    ];
+
+    const warn = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:6px;color:var(--cat-warn)" }, "任务 C｜宿主岩二分类（超基性岩 vs 基性岩 · 严格探索性分析）"),
+      el("div", { class: "notice-box" }, el("strong", null, "样本量局限提示："), tc.caveat),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, ...["模型配置", "独立热液区 (超基性/基性)", "AUROC", "Balanced Acc", "Macro-F1", "超基性 F1", "混淆矩阵 [[TN,FP],[FN,TP]]"].map(h => el("th", null, h)))),
+          el("tbody", null, ...rows.map(([lbl, m]) =>
+            el("tr", null,
+              el("td", null, el("strong", null, lbl)),
+              el("td", null, `${m.n_vents} (${m.n_ultramafic} / ${m.n_mafic})`),
+              el("td", { style: "color:var(--accent-bright);font-weight:600" }, m.auroc.toFixed(3)),
+              el("td", null, m.balanced_accuracy.toFixed(3)),
+              el("td", null, m.macro_f1.toFixed(3)),
+              el("td", null, m.ultramafic_f1.toFixed(3)),
+              el("td", { style: "font-family:var(--font-mono)" }, JSON.stringify(m.confusion_matrix))
+            )
+          ))
+        )
+      )
+    );
+
+    const wSvg = this.buildDivergingBarSVG(tc.feature_weights, "coef", null, "label_zh", "探索性二分类标准化权重（超基性 vs 基性）", "正值偏向超基性岩（高 H₂/CH₄、低 Si），负值偏向基性岩");
+    const flagCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:8px" }, "被留一模型标为「类超基性流体」的非超基性热液区（优先核查）"),
+      el("p", { class: "card-sub" }, "在 44 个 MARHYS 标为基性岩的热液区中，仅以下 2 个在留一验证中获判类超基性流体，恰好与高 H₂ 标签冲突清单高度吻合："),
+      el("ul", { style: "margin:0 0 12px;padding-left:18px;font-size:.9rem;line-height:1.75" },
+        ...(tc.high_scoring_mafic_vents || []).map(r =>
+          el("li", null, el("strong", { style: "color:var(--accent-bright)" }, r.name), ` · 留一类超基性概率 `, el("code", null, `${(r.prob_um_logreg_full * 100).toFixed(1)}%`), ` · H₂ 中位 `, el("code", null, `${fmtNum(r.med_H2, 0)} µmol/kg`))
+        )
+      ),
+      el("h4", { style: "font-size:.92rem;margin-bottom:6px;color:var(--text-secondary)" }, "其他岩性类别（沉积物/中性/复合）类超基性流体评分 Top 5"),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, el("th", null, "热液区"), el("th", null, "原标岩性"), el("th", null, "H₂中位"), el("th", null, "类超基性倾向"))),
+          el("tbody", null, ...(tc.other_rock_ultramafic_like_top5 || []).map(r =>
+            el("tr", null, el("td", null, r.name), el("td", null, r.host_rock_zh), el("td", null, fmtNum(r.med_H2, 0)), el("td", { style: "color:var(--cat-warn)" }, `${(r.prob_ultramafic_like * 100).toFixed(1)}%`))
+          ))
+        )
+      )
+    );
+
+    host.replaceChildren(warn, el("div", { class: "chart-grid-two" },
+      wrapChartCard("任务 C 流体判别特征权重", "n=49 独立热液区（5 超基性 vs 44 基性）", wSvg, ["特征", "权重"], tc.feature_weights.map(r => [r.label_zh, r.coef]), "task_c_weights"),
+      flagCard
+    ));
+  },
+
+  /* ==================== 子页 ⑤：任务 D 缺失机制与 MICE 多重插补 ==================== */
+  renderTaskD(host, ml) {
+    const td = ml.task_d_missingness_and_mice;
+    const mi = td.multiple_imputation_sensitivity_h2;
+
+    const head = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:8px" }, "任务 D｜H₂ 与 CH₄ 缺失机制定量证明 & 10 重多重插补敏感性"),
+      el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(190px,1fr))" },
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "H₂ 实测率（1,302严格端元/71区）"), el("span", { class: "kpi-mini-val" }, `${(td.missingness_h2.measured_rate * 100).toFixed(1)}% (${td.missingness_h2.measured_count}条)`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "预测「是否测 H₂」GroupCV AUROC"), el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, `GBDT ${td.missingness_h2.gbdt_groupcv_auroc.toFixed(3)}`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "预测「是否测 CH₄」GroupCV AUROC"), el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, `GBDT ${td.missingness_ch4.gbdt_groupcv_auroc.toFixed(3)}`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "10 重插补跨次 RMSE 波动"), el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `±${mi.mice_10_pooled.across_M_rmse_sd.toFixed(3)} log10`))
+      )
+    );
+
+    // Decade & Host-rock coverage SVG
+    const w = 640, h = 320;
+    const decSvg = svgEl("svg", { viewBox: `0 0 ${w} ${h}` });
+    decSvg.append(svgEl("rect", { x: 0, y: 0, width: w, height: h, fill: "#080f20" }));
+    const decs = td.rates_by_decade || [];
+    const pad = { l: 50, r: 24, t: 36, b: 48 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    decSvg.append(svgEl("text", { x: w / 2, y: 22, fill: "#e7edf5", "font-size": 12.5, "font-weight": 600, "text-anchor": "middle" }, "按采样年代的 H₂（青绿）与 CH₄（浅紫）实测覆盖率"));
+    decSvg.append(svgEl("rect", { x: pad.l, y: pad.t, width: pw, height: ph, fill: "none", stroke: "#344052" }));
+    const cw = pw / Math.max(1, decs.length);
+    decs.forEach((d, i) => {
+      const cx = pad.l + i * cw, bw = cw * 0.32;
+      const h1 = d.h2_rate * ph, h2 = d.ch4_rate * ph;
+      decSvg.append(svgEl("rect", { x: cx + cw * 0.16, y: pad.t + ph - h1, width: bw, height: h1, fill: "#6af1c8", "fill-opacity": 0.85, rx: 3 }));
+      decSvg.append(svgEl("rect", { x: cx + cw * 0.52, y: pad.t + ph - h2, width: bw, height: h2, fill: "#c5a3f2", "fill-opacity": 0.85, rx: 3 }));
+      decSvg.append(svgEl("text", { x: cx + cw * 0.32, y: pad.t + ph - h1 - 5, fill: "#6af1c8", "font-size": 10, "font-family": "Consolas,monospace", "text-anchor": "middle" }, `${(d.h2_rate * 100).toFixed(0)}%`));
+      decSvg.append(svgEl("text", { x: cx + cw * 0.68, y: pad.t + ph - h2 - 5, fill: "#c5a3f2", "font-size": 10, "font-family": "Consolas,monospace", "text-anchor": "middle" }, `${(d.ch4_rate * 100).toFixed(0)}%`));
+      decSvg.append(svgEl("text", { x: cx + cw / 2, y: pad.t + ph + 16, fill: "#d5e0ee", "font-size": 11, "text-anchor": "middle" }, d.decade));
+      decSvg.append(svgEl("text", { x: cx + cw / 2, y: pad.t + ph + 31, fill: "#8aa0bd", "font-size": 9.5, "text-anchor": "middle" }, `n=${d.n}`));
+    });
+
+    const miceCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:8px" }, "多重插补（MICE, M=10）与完整样本敏感性对照（log10 H₂ LOVO Ridge）"),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, ...["插补策略", "样品数", "独立热液区", "LOVO R²", "RMSE (log10)", "Spearman ρ"].map(h => el("th", null, h)))),
+          el("tbody", null,
+            el("tr", null, el("td", null, "完整样本删除法 (Complete-Case)"), el("td", { style: "color:var(--cat-warn)" }, mi.complete_case.n_samples), el("td", null, mi.complete_case.n_vents), el("td", { style: "color:var(--cat-warn)" }, mi.complete_case.r2.toFixed(3)), el("td", null, mi.complete_case.rmse_log10.toFixed(3)), el("td", null, mi.complete_case.spearman.toFixed(3))),
+            el("tr", null, el("td", null, "训练折中位数插补（任务 B 基线）"), el("td", null, mi.median_imputation.n_samples), el("td", null, mi.median_imputation.n_vents), el("td", null, mi.median_imputation.r2.toFixed(3)), el("td", null, mi.median_imputation.rmse_log10.toFixed(3)), el("td", null, mi.median_imputation.spearman.toFixed(3))),
+            el("tr", null, el("td", null, el("strong", { style: "color:var(--accent-bright)" }, "BayesianRidge 多重插补 (M=10 汇总)")), el("td", null, mi.mice_10_pooled.n_samples), el("td", null, mi.mice_10_pooled.n_vents), el("td", null, mi.mice_10_pooled.pooled_r2.toFixed(3)), el("td", null, `${mi.mice_10_pooled.pooled_rmse_log10.toFixed(3)} (±${mi.mice_10_pooled.across_M_rmse_sd.toFixed(3)})`), el("td", null, mi.mice_10_pooled.pooled_spearman.toFixed(3)))
+          )
+        )
+      ),
+      el("h4", { style: "margin:12px 0 6px;font-size:.9rem;color:var(--text-secondary)" }, "按宿主岩的 H₂ 实测覆盖率（采样目标偏倚）"),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, el("th", null, "宿主岩"), el("th", null, "端元样品数"), el("th", null, "独立区数"), el("th", null, "H₂ 实测率"), el("th", null, "CH₄ 实测率"))),
+          el("tbody", null, ...(td.rates_by_host_rock || []).map(r =>
+            el("tr", null,
+              el("td", null, el("strong", { style: r.rock_zh === "超基性岩" ? "color:var(--accent-bright)" : "" }, r.rock_zh)),
+              el("td", null, r.n), el("td", null, r.n_vents),
+              el("td", { style: r.rock_zh === "超基性岩" ? "color:var(--accent-bright);font-weight:600" : "" }, `${(r.h2_rate * 100).toFixed(1)}%`),
+              el("td", null, `${(r.ch4_rate * 100).toFixed(1)}%`)
+            )
+          ))
+        )
+      )
+    );
+
+    host.replaceChildren(head, el("div", { class: "chart-grid-two" },
+      wrapChartCard("采样年代断层：H₂ / CH₄ 覆盖率演变", "2000 年后气密采样器（IGT）普及导致覆盖率跃升近 9 倍", decSvg, ["年代", "样本数", "H2覆盖率", "CH4覆盖率"], decs.map(d => [d.decade, d.n, d.h2_rate, d.ch4_rate]), "task_d_decade_rates"),
+      miceCard
+    ));
+  },
+
+  /* ==================== 子页 ⑥：任务 E CLR 流体地球化学聚类 ==================== */
+  renderTaskE(host, ml) {
+    const te = ml.task_e_fluid_clustering;
+    const pts = te.vent_points || [];
+    const w = 680, h = 400, pad = { l: 52, r: 76, t: 36, b: 44 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const xs = pts.map(p => p.mds_x), ys = pts.map(p => p.mds_y);
+    const xMin = Math.min(...xs) - 0.4, xMax = Math.max(...xs) + 0.4;
+    const yMin = Math.min(...ys) - 0.4, yMax = Math.max(...ys) + 0.4;
+    const tx = v => pad.l + ((v - xMin) / Math.max(xMax - xMin, 1e-6)) * pw;
+    const ty = v => pad.t + ph - ((v - yMin) / Math.max(yMax - yMin, 1e-6)) * ph;
+    const clCols = { C1: "#87b9f1", C2: "#c5a3f2", C3: "#6af1c8", C4: "#f3aa6d" };
+    const hiNames = new Set(["Lost City", "Rainbow", "Logatchev-1", "Von Damm", "Ashadze-1", "TAG", "Lucky Strike", "Guaymas Basin, Southern Trough", "Loki's Castle", "Brothers"]);
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width: w, height: h, fill: "#080f20" }));
+    svg.append(svgEl("text", { x: w / 2, y: 22, fill: "#e7edf5", "font-size": 12.5, "font-weight": 600, "text-anchor": "middle" }, `CLR 中心对数比 + T/pH Ward 聚类（k=${te.selected_k} · Metric MDS 二维投影，n=${te.n_vents_clustered} 区）`));
+    svg.append(svgEl("rect", { x: pad.l, y: pad.t, width: pw, height: ph, fill: "none", stroke: "#344052" }));
+
+    for (const p of pts) {
+      const cx = tx(p.mds_x), cy = ty(p.mds_y);
+      const isUm = p.host_rock_cat === "ultramafic";
+      const col = clCols[p.cluster_label] || "#7a8799";
+      svg.append(svgEl("circle", {
+        cx, cy, r: isUm ? 4.8 : 3.2, fill: col, "fill-opacity": 0.86,
+        stroke: isUm ? "#ffffff" : "#080f20", "stroke-width": isUm ? 1.5 : 0.6, style: "cursor:pointer",
+        onClick: () => { state.tab = "map"; Router.syncToURL(); App.renderActiveTab(); App.selectVent(p.vent_id, true); },
+      }, svgEl("title", null, `${p.name} · 聚类 ${p.cluster_label}\n宿主岩：${p.host_rock_zh} · 构造：${p.tectonic_zh}\n点击跳转地图定位`)));
+      if (hiNames.has(p.name)) {
+        svg.append(svgEl("text", { x: cx + 6, y: cy + 3.5, fill: isUm ? "#6af1c8" : "#d5e0ee", "font-size": 9.8 }, p.name.split(",")[0]));
+      }
+    }
+    svg.append(svgEl("text", { x: w / 2, y: h - 12, fill: "#9db0ca", "font-size": 10, "text-anchor": "middle" }, "白框大圆 = 超基性岩区 · 蓝=C1(高温强酸黑烟囱) · 紫=C2(中温缓冲/沉积) · 青绿=C3(Lost City 孤立低温强碱)"));
+
+    const profCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:8px" }, `聚类特征画像（Ward k=${te.selected_k}）与 k=3–6 评估对照`),
+      el("div", { class: "data-table-wrap", style: "margin-bottom:12px" },
+        el("table", { class: "dark-table" },
+          el("thead", null, el("tr", null, ...["类群", "区数", "中位T", "中位pH", "中位Si", "中位H₂", "宿主岩构成", "代表热液区"].map(h => el("th", null, h)))),
+          el("tbody", null, ...(te.cluster_profiles || []).map(p =>
+            el("tr", null,
+              el("td", null, el("strong", { style: `color:${clCols[p.cluster] || "#fff"}` }, p.cluster)),
+              el("td", null, p.n_vents),
+              el("td", null, `${p.median_T}°C`),
+              el("td", null, p.median_pH),
+              el("td", null, p.median_Si),
+              el("td", null, fmtNum(p.median_H2, 0)),
+              el("td", { style: "white-space:normal;max-width:190px;text-align:left;font-size:.8rem" }, Object.entries(p.host_rock_counts).map(([k, v]) => `${k}:${v}`).join(" · ")),
+              el("td", { style: "white-space:normal;max-width:220px;text-align:left;font-size:.8rem;color:var(--text-secondary)" }, (p.example_vents || []).join(", "))
+            )
+          ))
+        )
+      ),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table", style: "font-size:.82rem" },
+          el("thead", null, el("tr", null, ...["k", "Ward 轮廓系数", "Ward DB指数", "GMM 轮廓系数", "vs 宿主岩 ARI/NMI", "vs 构造 ARI/NMI"].map(h => el("th", null, h)))),
+          el("tbody", null, ...(te.k_selection_table || []).map(r =>
+            el("tr", null,
+              el("td", null, el("strong", null, `k=${r.k}`)),
+              el("td", { style: r.k === te.selected_k ? "color:var(--accent-bright);font-weight:600" : "" }, r.ward_silhouette.toFixed(3)),
+              el("td", null, r.ward_davies_bouldin.toFixed(3)),
+              el("td", null, r.gmm_silhouette.toFixed(3)),
+              el("td", null, `${r.ward_vs_host_rock_ari.toFixed(3)} / ${r.ward_vs_host_rock_nmi.toFixed(3)}`),
+              el("td", null, `${r.ward_vs_tectonic_ari.toFixed(3)} / ${r.ward_vs_tectonic_nmi.toFixed(3)}`)
+            )
+          ))
+        )
+      )
+    );
+
+    host.replaceChildren(el("div", { class: "chart-grid-two" },
+      wrapChartCard("任务 E · CLR 流体地球化学聚类（Metric MDS）", "9 种主微量离子统一换算 mmol/kg 后作中心对数比变换（独立于站内 PCA）；点击点位可跳转地图", svg, ["ID", "热液区", "类群", "宿主岩", "构造", "MDS_X", "MDS_Y"], pts.map(p => [p.vent_id, p.name, p.cluster_label, p.host_rock_zh, p.tectonic_zh, p.mds_x, p.mds_y]), "task_e_clr_clusters"),
+      profCard
+    ));
+  },
+};
+
+
 // ===== MODULE: views.js =====
 /* ============================================================================
    views.js — 右侧档案栏、关系面板、图例与 6 个核心业务标签页
@@ -7413,7 +8211,7 @@ const App = {
     } else if (state.tab === "biology") {
       BiologyView.render(stage);
     } else if (state.tab === "ml") {
-      MLReadinessView.render(stage);
+      MLView.render(stage);
     } else if (state.tab === "library") {
       LibraryView.render(stage, extraArg);
     } else if (state.tab === "glossary") {
