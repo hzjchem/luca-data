@@ -1,92 +1,92 @@
 {
   "site_name": "guasstasp's LUCA data",
-  "version": "2.0.0",
-  "built_at": "2026-12-22",
+  "version": "6.0.0",
+  "built_at": "2026-12-23",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1507879,
-  "all_total_bytes": 3973987,
+  "boot_total_bytes": 1615653,
+  "all_total_bytes": 4088452,
   "datasets": {
     "vents": {
       "tier": "boot",
       "desc": "表 A · 721 个全球热液区主表",
-      "raw_bytes": 1796714,
-      "gz_bytes": 320995,
-      "gz_sha256": "b3a405828a1f703880b3896ece34dd00ca689199905fed36ced92a7b46e2d36f",
+      "raw_bytes": 2239504,
+      "gz_bytes": 340022,
+      "gz_sha256": "86187f4b80ca706fef0246ffc5f73034699b53f77b5aab90687cc0b52d3e302b",
       "parts": [
         {
           "file": "data/vents.json.gz.part0",
-          "bytes": 320995,
-          "sha256": "b3a405828a1f703880b3896ece34dd00ca689199905fed36ced92a7b46e2d36f"
+          "bytes": 340022,
+          "sha256": "86187f4b80ca706fef0246ffc5f73034699b53f77b5aab90687cc0b52d3e302b"
         }
       ]
     },
     "samples_core": {
       "tier": "boot",
       "desc": "表 B · 6,788 条流体化学核心指标",
-      "raw_bytes": 6444041,
-      "gz_bytes": 558947,
-      "gz_sha256": "a1916cc53b3397e2f4477fb90e47cc4e8468c94d737e7ce5dfba9922deeffa92",
+      "raw_bytes": 7609349,
+      "gz_bytes": 613284,
+      "gz_sha256": "ff54e0d2569a469e29536e48745775c99adcad8ee686b844bfef63a13617d691",
       "parts": [
         {
           "file": "data/samples_core.json.gz.part0",
-          "bytes": 558947,
-          "sha256": "a1916cc53b3397e2f4477fb90e47cc4e8468c94d737e7ce5dfba9922deeffa92"
+          "bytes": 613284,
+          "sha256": "ff54e0d2569a469e29536e48745775c99adcad8ee686b844bfef63a13617d691"
         }
       ]
     },
     "sulfides": {
       "tier": "boot",
       "desc": "表 C · 1,968 条海底块状硫化物矿床记录",
-      "raw_bytes": 1637996,
-      "gz_bytes": 158253,
-      "gz_sha256": "1c2c0be0a6b3827da8fb8e34ec30b32ca8b2a08e8f63d5759c53f3f4ad4af35a",
+      "raw_bytes": 1937506,
+      "gz_bytes": 171699,
+      "gz_sha256": "9e018d6320630ba2cb1150cdc6a72521f14e01525a94b9429cf302b69e7d9911",
       "parts": [
         {
           "file": "data/sulfides.json.gz.part0",
-          "bytes": 158253,
-          "sha256": "1c2c0be0a6b3827da8fb8e34ec30b32ca8b2a08e8f63d5759c53f3f4ad4af35a"
+          "bytes": 171699,
+          "sha256": "9e018d6320630ba2cb1150cdc6a72521f14e01525a94b9429cf302b69e7d9911"
         }
       ]
     },
     "references": {
       "tier": "boot",
       "desc": "表 D · 文献库与热液区关联",
-      "raw_bytes": 376352,
-      "gz_bytes": 61696,
-      "gz_sha256": "b28bbb3ff44ace9251ceee0d2a5444b002bb79f580876f1314ad1ea12de24eaf",
+      "raw_bytes": 376353,
+      "gz_bytes": 61702,
+      "gz_sha256": "a4eac74bb9bf485e6b05715a4f25fc6524af726c0f3b6eebc09d1a34ed060919",
       "parts": [
         {
           "file": "data/references.json.gz.part0",
-          "bytes": 61696,
-          "sha256": "b28bbb3ff44ace9251ceee0d2a5444b002bb79f580876f1314ad1ea12de24eaf"
+          "bytes": 61702,
+          "sha256": "a4eac74bb9bf485e6b05715a4f25fc6524af726c0f3b6eebc09d1a34ed060919"
         }
       ]
     },
     "census": {
       "tier": "boot",
       "desc": "全球蛇纹石化热液区普查表",
-      "raw_bytes": 24841,
-      "gz_bytes": 2880,
-      "gz_sha256": "dc14f5ebecb0c5a7713a743ed6164b2dc203fe6898b04ddfa470b06aeb24726c",
+      "raw_bytes": 25051,
+      "gz_bytes": 3001,
+      "gz_sha256": "6e7ccabca3eafad7449857411b2bb67f48a1adec3c21c963a5bae7049ecf0047",
       "parts": [
         {
           "file": "data/census.json.gz.part0",
-          "bytes": 2880,
-          "sha256": "dc14f5ebecb0c5a7713a743ed6164b2dc203fe6898b04ddfa470b06aeb24726c"
+          "bytes": 3001,
+          "sha256": "6e7ccabca3eafad7449857411b2bb67f48a1adec3c21c963a5bae7049ecf0047"
         }
       ]
     },
     "star_pca": {
       "tier": "boot",
       "desc": "化学星图确定性 PCA 坐标与相似网络",
-      "raw_bytes": 108848,
-      "gz_bytes": 13259,
-      "gz_sha256": "1f4d082e4ddd8f14168211c4892b2307fc005ddf4c75ba581ccf4ab32d64aa24",
+      "raw_bytes": 110125,
+      "gz_bytes": 13567,
+      "gz_sha256": "09f5e6401da316c7bcf1ad453634a5795ca6812fea02b90d571618817f1b6bac",
       "parts": [
         {
           "file": "data/star_pca.json.gz.part0",
-          "bytes": 13259,
-          "sha256": "1f4d082e4ddd8f14168211c4892b2307fc005ddf4c75ba581ccf4ab32d64aa24"
+          "bytes": 13567,
+          "sha256": "09f5e6401da316c7bcf1ad453634a5795ca6812fea02b90d571618817f1b6bac"
         }
       ]
     },
@@ -94,13 +94,13 @@
       "tier": "boot",
       "desc": "机器学习数据就绪度审计统计",
       "raw_bytes": 6930,
-      "gz_bytes": 2061,
-      "gz_sha256": "4840da1ad531f3c82bb43958d206eb29ba3472174eb8461f8188cafdbc6cdc12",
+      "gz_bytes": 2062,
+      "gz_sha256": "b3fc072b561cab780a678a3634dfecea801a20d2b65adf6ebeed208a211832df",
       "parts": [
         {
           "file": "data/ml_readiness.json.gz.part0",
-          "bytes": 2061,
-          "sha256": "4840da1ad531f3c82bb43958d206eb29ba3472174eb8461f8188cafdbc6cdc12"
+          "bytes": 2062,
+          "sha256": "b3fc072b561cab780a678a3634dfecea801a20d2b65adf6ebeed208a211832df"
         }
       ]
     },
@@ -149,42 +149,42 @@
     "sources": {
       "tier": "boot",
       "desc": "数据来源、版本与许可证清单",
-      "raw_bytes": 11366,
-      "gz_bytes": 4570,
-      "gz_sha256": "7bf33bf76d48c507ebfe39225fcc169cf94874df5f311a41b8213d8457032c73",
+      "raw_bytes": 14724,
+      "gz_bytes": 5905,
+      "gz_sha256": "230bfebe8bd02a5ccc213e7540c8267cc4ff250866dbc286e9e67b0e78615ce4",
       "parts": [
         {
           "file": "data/sources.json.gz.part0",
-          "bytes": 4570,
-          "sha256": "7bf33bf76d48c507ebfe39225fcc169cf94874df5f311a41b8213d8457032c73"
+          "bytes": 5905,
+          "sha256": "230bfebe8bd02a5ccc213e7540c8267cc4ff250866dbc286e9e67b0e78615ce4"
         }
       ]
     },
     "field_dictionary": {
       "tier": "boot",
       "desc": "全库字段字典",
-      "raw_bytes": 30756,
-      "gz_bytes": 6160,
-      "gz_sha256": "79135e72ff779f7f0fa62036e3bcb681994404d5d9603d11564e4934badd2df7",
+      "raw_bytes": 32709,
+      "gz_bytes": 7206,
+      "gz_sha256": "2098fbbfd90c02782cad8757713b7a75b1845d6ffcb0faa362d1c445dc3fe032",
       "parts": [
         {
           "file": "data/field_dictionary.json.gz.part0",
-          "bytes": 6160,
-          "sha256": "79135e72ff779f7f0fa62036e3bcb681994404d5d9603d11564e4934badd2df7"
+          "bytes": 7206,
+          "sha256": "2098fbbfd90c02782cad8757713b7a75b1845d6ffcb0faa362d1c445dc3fe032"
         }
       ]
     },
     "match_review": {
       "tier": "boot",
       "desc": "两库合并待核查匹配队列",
-      "raw_bytes": 70742,
-      "gz_bytes": 10037,
-      "gz_sha256": "d82e3a9f7884c9ffac9a774a6bb067a6ec257f17b15a4c97711564299922c592",
+      "raw_bytes": 110731,
+      "gz_bytes": 14327,
+      "gz_sha256": "5825c8c7dedd2b112ee2b2bcf24d034fa60f66516613ff6a21be5ad1cf1e4297",
       "parts": [
         {
           "file": "data/match_review.json.gz.part0",
-          "bytes": 10037,
-          "sha256": "d82e3a9f7884c9ffac9a774a6bb067a6ec257f17b15a4c97711564299922c592"
+          "bytes": 14327,
+          "sha256": "5825c8c7dedd2b112ee2b2bcf24d034fa60f66516613ff6a21be5ad1cf1e4297"
         }
       ]
     },
@@ -274,15 +274,43 @@
     },
     "deposits_summary": {
       "tier": "boot",
-      "desc": "全球海底块状硫化物矿床与矿物组合统计汇总（USGS SMS）",
-      "raw_bytes": 1590,
-      "gz_bytes": 728,
-      "gz_sha256": "fe85ba0c417fcd1da24bde401f9b13ea1b6bef44f0a863ebd05c1a93d44700e8",
+      "desc": "全球海底块状硫化物矿床三维动态统计与理想矿物参考（USGS SMS）",
+      "raw_bytes": 15507,
+      "gz_bytes": 4495,
+      "gz_sha256": "05b062b8755fc043c170dbdaf53a6c4399bcb639d13ff2ce64e4f49e8cc8df96",
       "parts": [
         {
           "file": "data/deposits_summary.json.gz.part0",
-          "bytes": 728,
-          "sha256": "fe85ba0c417fcd1da24bde401f9b13ea1b6bef44f0a863ebd05c1a93d44700e8"
+          "bytes": 4495,
+          "sha256": "05b062b8755fc043c170dbdaf53a6c4399bcb639d13ff2ce64e4f49e8cc8df96"
+        }
+      ]
+    },
+    "coverage_matrix": {
+      "tier": "boot",
+      "desc": "全球热液区×流体×固相×同位素数据覆盖矩阵与 EM/LOD 审计（v6.0）",
+      "raw_bytes": 18976,
+      "gz_bytes": 3171,
+      "gz_sha256": "7a6cd675932642cc3a78776398f4c2bc005c87c7c24f52fef8f409e7942d2f1d",
+      "parts": [
+        {
+          "file": "data/coverage_matrix.json.gz.part0",
+          "bytes": 3171,
+          "sha256": "7a6cd675932642cc3a78776398f4c2bc005c87c7c24f52fef8f409e7942d2f1d"
+        }
+      ]
+    },
+    "lost_city_showcase": {
+      "tier": "boot",
+      "desc": "Lost City 可追溯实体-采样-分样-重测样例（Evans 2024 + PANGAEA 744519 + Lang 2018 + 水岩实验）",
+      "raw_bytes": 22253,
+      "gz_bytes": 6919,
+      "gz_sha256": "204b23e3dad6ef3c681f320380d89ce6b3aad15c0473b6fbd0d926a0b44f4b4c",
+      "parts": [
+        {
+          "file": "data/lost_city_showcase.json.gz.part0",
+          "bytes": 6919,
+          "sha256": "204b23e3dad6ef3c681f320380d89ce6b3aad15c0473b6fbd0d926a0b44f4b4c"
         }
       ]
     },
@@ -303,14 +331,14 @@
     "ml_results": {
       "tier": "lazy",
       "desc": "可解释机器学习分析结果（任务 A–E 指标、SHAP/PDP、CLR 聚类与轻量推理模型）",
-      "raw_bytes": 132403,
-      "gz_bytes": 20154,
-      "gz_sha256": "4cd7211db0264b9456ae22a35f21309a143301db334ad9ba6be8124f6ba08eb8",
+      "raw_bytes": 170308,
+      "gz_bytes": 26845,
+      "gz_sha256": "498a2333874b222b987daba1385fae1ced0391c9bac9325a1943c9861a2c04c7",
       "parts": [
         {
           "file": "data/ml_results.json.gz.part0",
-          "bytes": 20154,
-          "sha256": "4cd7211db0264b9456ae22a35f21309a143301db334ad9ba6be8124f6ba08eb8"
+          "bytes": 26845,
+          "sha256": "498a2333874b222b987daba1385fae1ced0391c9bac9325a1943c9861a2c04c7"
         }
       ]
     },

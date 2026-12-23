@@ -1098,7 +1098,7 @@ dialog.light-dialog::backdrop {
 <header class="topbar">
   <a class="brand" href="#map" aria-label="guasstasp's LUCA data 首页">
     <span>guasstasp's <span class="brand-accent">LUCA</span> data</span>
-    <span class="brand-tag">v5.1 · 海底热液、蛇纹石化与可解释 ML</span>
+    <span class="brand-tag">v6.0 · 科研审计与可追溯版</span>
   </a>
 
   <div class="search-shell">
@@ -1113,7 +1113,7 @@ dialog.light-dialog::backdrop {
 
 <section class="hero">
   <h1>全球海底热液与蛇纹石化数据库
-    <span class="hero-sub">在 InterRidge v3.4、MARHYS 4.0 与 USGS 硫化物矿床库之上构建的蛇纹石化研究整合层 · 面向生命起源（LUCA）与后续 AI 分析 · 仅限非商业学术使用</span>
+    <span class="hero-sub">在 InterRidge v3.4、MARHYS 4.0 与 USGS 硫化物矿床库之上构建的蛇纹石化研究整合层 · 面向蛇纹石化、前生命化学、LUCA 与可解释 AI 分析 · 仅限非商业学术使用</span>
   </h1>
   <div id="load-banner" class="load-banner" role="status" aria-live="polite">
     <span id="load-text">正在初始化数据库…</span>
@@ -1126,7 +1126,7 @@ dialog.light-dialog::backdrop {
   <button class="tab-btn" role="tab" data-tab="map" aria-selected="true">全球分布图</button>
   <button class="tab-btn" role="tab" data-tab="paleo" aria-selected="false">板块演化重建</button>
   <button class="tab-btn" role="tab" data-tab="star" aria-selected="false">化学星图与雷达</button>
-  <button class="tab-btn" role="tab" data-tab="chemistry" aria-selected="false">流体化学与相图</button>
+  <button class="tab-btn" role="tab" data-tab="chemistry" aria-selected="false">流体化学与组成图</button>
   <button class="tab-btn" role="tab" data-tab="serpentinization" aria-selected="false">蛇纹石化专题</button>
   <button class="tab-btn" role="tab" data-tab="deposits" aria-selected="false">矿床与矿物</button>
   <button class="tab-btn" role="tab" data-tab="biology" aria-selected="false">热液微生物</button>
@@ -1207,8 +1207,10 @@ const COLORS = {
     "不活动": "#7a8799",
   },
   serpTier: {
-    "一级·MARHYS 流体库确认超基性岩": "#6af1c8",
-    "二级·USGS 硫化物库标注超基性岩": "#c5a3f2",
+    "一级·MARHYS 名称匹配确认超基性岩": "#6af1c8",
+    "二级·USGS 硫化物库名称匹配标注超基性岩": "#c5a3f2",
+    "二级(冲突待核)·USGS 标注超基性但流体库为基性": "#f28394",
+    "三级(近邻待核)·仅空间近邻超基性线索（未确认）": "#f3aa6d",
     "三级·InterRidge 笔记提及蛇纹石化（候选待核）": "#ffc27a",
     "非蛇纹石化/暂无证据": "#475569",
   },
@@ -1429,7 +1431,7 @@ function exportPNG(svgEl, filename, scale = 2) {
 
 /* ============================== 分块、校验、缓存与解压载入器 ============================== */
 const DataLoader = {
-  cacheName: "luca-data-cache-v51",
+  cacheName: "luca-data-cache-v60",
   pendingPromises: new Map(),
   failedKeys: new Set(),
   loadedBytes: 0,
@@ -4620,12 +4622,12 @@ function buildMixingOverlaySVG({ ventIds, yVar = "H2", width = 680, height = 360
   return { svg, series };
 }
 
-/* ============================== 5. 矿床 Cu-Fe-Zn 硫化物三元相图（支持多热液区对比） ============================== */
-function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, compareVentIds = [], width = 580, height = 430 }) {
+/* ============================== 5. 矿床 Cu-Fe-Zn 硫化物三元组成图（质量归一化 · 理想矿物参考点） ============================== */
+function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, compareVentIds = [], width = 600, height = 460 }) {
   const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
   svg.append(svgEl("rect", { x: 0, y: 0, width, height, fill: "#080f20" }));
   const side = 315, hTri = (side * Math.sqrt(3)) / 2;
-  const ax = width / 2, ay = 46;
+  const ax = width / 2, ay = 52;
   const bx = width / 2 - side / 2, by = ay + hTri;
   const cx = width / 2 + side / 2, cy = ay + hTri;
 
@@ -4637,20 +4639,27 @@ function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, compareVent
     svg.append(svgEl("line", { x1: p2x, y1: p2y, x2: cx + (bx - cx) * t, y2: cy, stroke: "rgba(130,165,210,0.16)" }));
   }
   svg.append(svgEl("polygon", { points: `${ax},${ay} ${bx},${by} ${cx},${cy}`, fill: "none", stroke: "#5d7392", "stroke-width": 1.5 }));
-  svg.append(svgEl("text", { x: ax, y: ay - 12, fill: "#f3aa6d", "font-size": 12, "text-anchor": "middle" }, "铁 Fe (wt% · 黄铁矿/磁黄铁矿端)"));
-  svg.append(svgEl("text", { x: bx - 4, y: by + 20, fill: "#6af1c8", "font-size": 12, "text-anchor": "middle" }, "铜 Cu (wt% · 高温黄铜矿端)"));
-  svg.append(svgEl("text", { x: cx + 4, y: by + 20, fill: "#c5a3f2", "font-size": 12, "text-anchor": "middle" }, "锌 Zn (wt% · 中低温闪锌矿端)"));
+  svg.append(svgEl("text", { x: ax, y: ay - 16, fill: "#f3aa6d", "font-size": 11.5, "font-weight": 600, "text-anchor": "middle" }, "Fe 质量归一化 (100% Fe · FeS₂ / Fe₁₋ₓS 参考顶点)"));
+  svg.append(svgEl("text", { x: bx - 10, y: by + 20, fill: "#6af1c8", "font-size": 11.5, "font-weight": 600, "text-anchor": "middle" }, "Cu 质量归一化 (100% Cu · Cu₂S)"));
+  svg.append(svgEl("text", { x: cx + 10, y: by + 20, fill: "#c5a3f2", "font-size": 11.5, "font-weight": 600, "text-anchor": "middle" }, "Zn 质量归一化 (100% Zn · 理想 ZnS)"));
 
   const cmpMap = new Map();
   (compareVentIds || []).forEach((vid, i) => cmpMap.set(vid, COMPARE_PALETTE[i % COMPARE_PALETTE.length]));
   const hasCmp = cmpMap.size > 0;
 
   const pts = [];
+  let excluded = 0;
   for (const r of sulfides) {
     const fe = r.metals.Fe, cu = r.metals.Cu, zn = r.metals.Zn;
-    if (fe === undefined || cu === undefined || zn === undefined) continue;
+    if (fe === undefined || cu === undefined || zn === undefined || fe < 0 || cu < 0 || zn < 0) {
+      excluded++;
+      continue;
+    }
     const sum = fe + cu + zn;
-    if (sum <= 0.05) continue;
+    if (sum <= 0.05) {
+      excluded++;
+      continue;
+    }
     const px = (fe / sum) * ax + (cu / sum) * bx + (zn / sum) * cx;
     const py = (fe / sum) * ay + (cu / sum) * by + (zn / sum) * cy;
     pts.push({ r, px, py, fe, cu, zn });
@@ -4668,6 +4677,26 @@ function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, compareVent
     }, svgEl("title", null, `${p.r.vent_name || p.r.vf_raw} · ${p.r.sample_id}\n宿主岩(USGS)：${p.r.host_rock_zh} · 形态：${p.r.sample_type_zh}\nFe=${fmtNum(p.fe)}% · Cu=${fmtNum(p.cu)}% · Zn=${fmtNum(p.zn)}%\n文献：${p.r.reference}`)));
   }
 
+  // Exact IUPAC ideal mineral reference points on Cu-Fe-Zn mass-normalized composition diagram
+  const idealRefs = [
+    { label: "黄铜矿 CuFeS₂ (53.2% Cu, 46.8% Fe)", fe: 0.4677, cu: 0.5323, zn: 0, dx: -10, dy: -4, anc: "end", col: "#ffc27a" },
+    { label: "斑铜矿 Cu₅FeS₄ (85.1% Cu, 14.9% Fe)", fe: 0.1495, cu: 0.8505, zn: 0, dx: -10, dy: 2, anc: "end", col: "#f3aa6d" },
+    { label: "辉铜矿 Cu₂S", fe: 0, cu: 1, zn: 0, dx: 10, dy: -8, anc: "start", col: "#6af1c8" },
+    { label: "黄铁矿/磁黄铁矿 FeSₓ", fe: 1, cu: 0, zn: 0, dx: 10, dy: 4, anc: "start", col: "#f3aa6d" },
+    { label: "理想闪锌矿 ZnS", fe: 0, cu: 0, zn: 1, dx: -10, dy: -8, anc: "end", col: "#c5a3f2" },
+  ];
+  for (const m of idealRefs) {
+    const mx = m.fe * ax + m.cu * bx + m.zn * cx;
+    const my = m.fe * ay + m.cu * by + m.zn * cy;
+    svg.append(svgEl("polygon", {
+      points: `${mx},${my - 5} ${mx + 5},${my} ${mx},${my + 5} ${mx - 5},${my}`,
+      fill: m.col, stroke: "#080f20", "stroke-width": 1.1,
+    }, svgEl("title", null, `理想矿物理论元素质量归一化参考点：${m.label}`)));
+    if (m.cu > 0 && m.fe > 0) {
+      svg.append(svgEl("text", { x: mx + m.dx, y: my + m.dy, fill: m.col, "font-size": 9.6, "font-weight": 600, "text-anchor": m.anc }, m.label));
+    }
+  }
+
   if (hasCmp) {
     let idx = 0;
     for (const [vid, col] of cmpMap.entries()) {
@@ -4680,7 +4709,8 @@ function buildSulfidesTernarySVG({ sulfides, highlightVentId = null, compareVent
     }
   }
 
-  svg.append(svgEl("text", { x: width / 2, y: height - 20, fill: "#8aa0bd", "font-size": 10.3, "text-anchor": "middle" }, `共 ${pts.length} 条 USGS 实测矿床样品${hasCmp ? " · 彩色点为自选对比热液区" : " · 青绿点为超基性岩矿床"}`));
+  svg.append(svgEl("text", { x: width / 2, y: height - 30, fill: "#bbc9dc", "font-size": 10.2, "text-anchor": "middle" }, `三元素质量归一化组成图（有效 n=${pts.length} 条，剔除缺项或 Cu+Fe+Zn≤0.05 wt% 共 ${excluded} 条）${hasCmp ? " · 彩色为对比区" : ""}`));
+  svg.append(svgEl("text", { x: width / 2, y: height - 14, fill: "#ffc27a", "font-size": 9.8, "text-anchor": "middle" }, "说明：非热力学相图；仅凭 Cu–Fe–Zn 无法直接判相（不能区分黄铁矿/磁黄铁矿/白铁矿），菱形为理想化学式理论参考点"));
   return { svg, pts };
 }
 
@@ -4939,9 +4969,10 @@ const Dialogs = {
 
       const metaRows = [
         ["样品编号", s.sample_id, "关联热液区", s.vent_name ? `${s.vent_name} (${s.vent_id})` : "未匹配"],
-        ["样品类型", s.stype_full_zh, "数据性质/端元方法", s.em_method],
+        ["源文件与行号", s.source_file ? `${s.source_file} 第 ${s.source_row} 行` : "MARHYS_DB_4_0.xlsx", "温压/pH 字段口径", `T: ${s.t_kind || "无"} · pH: ${s.ph_kind || "无"}`],
+        ["样品类型", s.stype_full_zh, "端元 Mg 状态与方法", s.em_mg_state || s.em_method],
         ["宿主岩归一化", s.rock_cat_zh, "原始主/次岩性", `${s.rock_p_zh}（${s.rock_p_raw || "—"}） / ${s.rock_s_zh}`],
-        ["构造环境", s.geol_zh, "两库匹配档位", `${s.match_tier_zh}${s.match_dist_km !== null ? ` (${s.match_dist_km} km)` : ""}`],
+        ["构造环境", s.geol_zh, "两库匹配档位", `${s.match_tier_zh}${s.match_dist_km !== null ? ` (${s.match_dist_km} km)` : ""}${s.coord_note ? " · " + s.coord_note : ""}`],
         ["采样坐标与水深", `${fmtLatLon(s.lat, s.lon)} · ${s.depth !== null ? s.depth + " m" : "水深未注明"}`, "采样航次/日期", [full.expedition, full.vessel, full.rov, full.date].filter(Boolean).join(" · ") || "未注明"],
         ["第一出处（文献）", `${s.author || "—"} (${s.year || "—"}) ${s.source_p || ""}`, "补充合并出处", `${full.author_s || "—"} ${s.source_s || ""}`],
       ];
@@ -5227,70 +5258,150 @@ const Dialogs = {
 
 // ===== MODULE: minerals_bio.js =====
 /* ============================================================================
-   minerals_bio.js — 矿床与矿物产物专题 & 热液微生物与代谢作用专题
+   minerals_bio.js — v6.0 科学严谨升级：
+   - 矿床与矿物产物专题：Cu-Fe-Zn 三元组成图（非相图）、三维动态统计（样品加权/按区等权/
+     争议岩性敏感性 + Mann-Whitney U 检验）、选中热液区覆盖提示、Lost City 非硫化物固相整合
+   - 热液微生物与生物作用专题：四层次生命谱（前生命化学/原始代谢演化/LUCA/现代生态）、
+     修正 Desulfurobacterium 单质硫/亚硫酸盐还原 vs 硫酸盐还原、区分标准态 ΔG°' 与原位 ΔG_r
    ============================================================================ */
 
 const TYPICAL_MINERALS = [
-  { name: "黄铜矿", formula: "CuFeS₂", env: "高温酸性黑烟囱内壁（300–400 °C）", rock: "超基性岩 / 基性岩", note: "高温热液通道内壁主要富铜硫化物，Rainbow、Logatchev 等超基性高温系统矿体 Cu 品位突出。参考：Hannington et al. (2005)。" },
-  { name: "黄铁矿 / 白铁矿", formula: "FeS₂", env: "中高温至低温硫化物丘主体（150–350 °C）", rock: "各构造带普遍发育", note: "海底块状硫化物堆积丘主体骨架矿相；铁硫矿物表面氧化还原电位参与前生命碳固定催化研究。参考：Wächtershäuser (1990)；USGS SMS。" },
-  { name: "磁黄铁矿", formula: "Fe₁₋ₓS", env: "强还原、低氧逸度高温热液（300–380 °C）", rock: "超基性岩 / 沉积物覆盖", note: "低 fO₂、低 fS₂ 强还原热液系统（如 Rainbow、Guaymas Basin）的典型铁硫矿物。参考：曾志刚 (2011) 第 5 章。" },
-  { name: "闪锌矿", formula: "ZnS", env: "中低温烟囱外壁或白烟囱（150–280 °C）", rock: "弧后盆地 / 长英质富集", note: "流体冷却混合阶段优先沉淀，弧后盆地长英质热液矿床（如冲绳海槽、马努斯盆地）常富集 Zn–Pb–Ag。参考：Hannington et al. (2011)。" },
-  { name: "硬石膏与重晶石", formula: "CaSO₄ / BaSO₄", env: "热液—冷海水混合初始界面", rock: "烟囱初期外壁结构", note: "海水 SO₄²⁻ 在 >130 °C 发生逆向溶解沉淀形成硬石膏烟囱初始壳层；低温及弧后系统多发育重晶石。参考：German & Von Damm (2014)。" },
-  { name: "文石与方解石", formula: "CaCO₃", env: "低温强碱蛇纹石化喷口（40–116 °C，pH 9–12）", rock: "Lost City 型超基性岩", note: "碱性富 Ca²⁺ 流体与海水 HCO₃⁻ 混合沉淀为大型碳酸盐烟囱，几乎不含金属硫化物。参考：Kelley et al. (2001, 2005)。" },
-  { name: "水镁石", formula: "Mg(OH)₂", env: "低温碱性蛇纹石化与烟囱内壁", rock: "超基性橄榄岩蚀变", note: "橄榄石水化早期特征矿物，在 Lost City 活动烟囱内壁与文石共生并缓冲流体高 pH。参考：Bach et al. (2006)；Schrenk et al. (2013)。" },
-  { name: "利蛇纹石 / 纤蛇纹石", formula: "Mg₃Si₂O₅(OH)₄", env: "地幔橄榄岩水化主矿相（<350 °C）", rock: "超基性岩基底（IODP 357）", note: "蛇纹石化主体层状硅酸盐，全岩烧失量（LOI 10–14%）直接指示岩石水化程度。参考：IODP Expedition 357；Evans et al. (2013)。" },
-  { name: "磁铁矿", formula: "Fe₃O₄", env: "橄榄石 Fe²⁺ 氧化产氢伴生矿相", rock: "超基性蛇纹岩", note: "水还原产 H₂ 的典型氧化产物（3Fe²⁺ + 4H₂O → Fe₃O₄ + H₂ + 6H⁺），亦是费托型非生物合成反应的潜在催化表面。参考：Klein et al. (2013)。" },
-  { name: "铁镍合金（Awaruite）", formula: "Ni₃Fe", env: "强还原、高 H₂ 活度蛇纹岩微环境", rock: "超基性橄榄岩", note: "极低氧逸度下由橄榄石释放的 Ni、Fe 还原形成零价天然合金，实验证实可在温和热液条件下催化 H₂ + CO₂ 生成甲酸、乙酸与甲烷。参考：Preiner et al. (2020)。" },
-  { name: "马基诺矿 / 胶黄铁矿", formula: "FeS / Fe₃S₄", env: "低温还原混合界面", rock: "碱性–酸性流体接触带", note: "晶体结构与现代金属酶铁硫簇活性中心高度类比，是热液无机催化与 LUCA 早期代谢演化的核心参照矿相。参考：Russell & Martin (2004)。" },
+  { name: "黄铜矿", formula: "CuFeS₂", env: "高温酸性黑烟囱内壁（300–400 °C）", rock: "超基性岩 / 基性岩", note: "高温流体通道内壁常见富铜硫化物；在 Cu–Fe–Zn 质量归一化组成图中位于 Cu 53.23%、Fe 46.77%、Zn 0%（并非纯 Cu 顶点）。参考：Hannington et al. (2005)。" },
+  { name: "黄铁矿 / 白铁矿", formula: "FeS₂", env: "中高温至低温硫化物丘主体（150–350 °C）", rock: "各构造带普遍发育", note: "块状硫化物矿丘主体骨架矿相；仅凭 Cu–Fe–Zn 元素比例无法将其与磁黄铁矿区分，需结合 XRD/拉曼/显微判相。存在铁硫矿物本身并不直接证明前生命固碳。参考：USGS SMS。" },
+  { name: "磁黄铁矿", formula: "Fe₁₋ₓS", env: "强还原、低氧逸度高温热液（300–380 °C）", rock: "超基性岩 / 沉积物覆盖", note: "低 fO₂、低 fS₂ 还原体系（如 Rainbow、Guaymas Basin）典型铁硫矿物。参考：曾志刚 (2011) 第 5 章。" },
+  { name: "闪锌矿", formula: "ZnS", env: "中低温烟囱外壁或白烟囱（150–280 °C）", rock: "弧后盆地 / 长英质富集", note: "冷却混合阶段沉淀，天然闪锌矿常含少量固溶体 Fe；弧后长英质矿床常相对富集 Zn–Pb–Ag。参考：Hannington et al. (2011)。" },
+  { name: "硬石膏与重晶石", formula: "CaSO₄ / BaSO₄", env: "热液—冷海水混合初始界面", rock: "烟囱初期外壁结构", note: "海水 SO₄²⁻ 在 >130 °C 逆向溶解沉淀形成硬石膏壳层；低温及弧后系统多见重晶石。参考：German & Von Damm (2014)。" },
+  { name: "文石与方解石", formula: "CaCO₃", env: "低温强碱蛇纹石化喷口（40–116 °C，pH 9–12）", rock: "Lost City 型超基性岩", note: "Aquino et al. (2024, 10.1029/2023GC011011) 证实活动烟囱高温内带可直接沉淀原生方解石与水镁石，而外壁海水混合带以文石为主。参考：Kelley et al. (2005)；Aquino et al. (2024)。" },
+  { name: "水镁石", formula: "Mg(OH)₂", env: "低温碱性蛇纹石化与烟囱流体通道内壁", rock: "超基性橄榄岩蚀变", note: "在 Lost City 活动烟囱通道内壁与方解石共生；Aquino et al. (2024, 10.1029/2023GC011010) 报道其主要经非生物混合沉淀，局部见微生物丝体成核与有机荧光富集。" },
+  { name: "利蛇纹石 / 纤蛇纹石", formula: "Mg₃Si₂O₅(OH)₄", env: "地幔橄榄岩水化主矿相（<350 °C）", rock: "超基性岩基底（IODP 357）", note: "蛇纹石化主体层状硅酸盐。注意：全岩烧失量（LOI）同时受碳酸盐及其他挥发分影响，不可简单等同于纯蛇纹石化程度。参考：IODP 357；Evans et al. (2013, 2024)。" },
+  { name: "磁铁矿", formula: "Fe₃O₄", env: "橄榄石 Fe²⁺ 氧化产氢伴生矿相", rock: "超基性蛇纹岩", note: "水还原产 H₂ 的典型氧化产物之一，亦在实验体系中被研究为 CO₂ 还原催化表面；但仅检测到高 H₂ 或磁铁矿不足以单独判定非生物有机合成机制。参考：Klein et al. (2013)。" },
+  { name: "铁镍合金（Awaruite）", formula: "Ni₃Fe", env: "强还原、高 H₂ 活度蛇纹岩微环境", rock: "超基性橄榄岩", note: "极低氧逸度下还原生成的天然零价合金；实验室催化实验（Preiner et al., 2020）测试了其 100 °C 催化 H₂+CO₂ 还原路径，属前生命化学实验层级。参考：Klein & Bach (2009)；Preiner et al. (2020)。" },
+  { name: "马基诺矿 / 胶黄铁矿", formula: "FeS / Fe₃S₄", env: "低温还原铁硫混合界面", rock: "模拟早太古代热液界面", note: "Helmbrecht et al. (2025, 10.1038/s41559-025-02676-w) 在 80 °C、pH 5.5 铁硫化学花园中观察到 FeS→Fe₃S₄ 转化释放非生物 H₂ 并支持嗜热产甲烷菌生长；天然样品存在铁硫矿物本身不直接等同前生命固碳证据。" },
 ];
 
 const METABOLIC_PATHWAYS = [
   {
     name: "氢营养型产甲烷作用（Hydrogenotrophic Methanogenesis）",
-    eq: "CO₂ + 4 H₂ → CH₄ + 2 H₂O   (ΔG°' ≈ −131 kJ/mol)",
-    microbe: "产甲烷古菌（Lost City 碳酸盐烟囱优势类群 Methanosarcinales / Methanococcales）",
-    desc: "利用蛇纹石化持续供给的溶解 H₂ 还原 CO₂ 或甲酸合成甲烷并偶联能量守恒。参考：Schrenk et al. (2004)；Brazelton et al. (2006)。",
+    tier: "现代热液生态 / 原始代谢对照",
+    eq: "CO₂(aq) + 4 H₂(aq) → CH₄(aq) + 2 H₂O   [25°C 生化标准态 ΔG°' ≈ −131 kJ/mol；原位 ΔG_r 随 T、P、pH 与组分活度变化]",
+    microbe: "产甲烷古菌（Lost City 烟囱优势古菌为 Methanosarcinales / LCMS）",
+    desc: "注意：Lang et al. (2018, 10.1038/s41598-017-19002-5) 结合 ¹⁴C 与宏基因组指出，Lost City 优势古菌 LCMS 似乎无法直接利用甲酸产甲烷，而是依赖共生/邻近微生物释放的 CO₂；高浓度 CH₄ 亦不能单独证明生物或非生物来源，需结合 δ¹³C、δD、¹⁴C 与 C₁/C₂+ 综合判别。",
   },
   {
-    name: "乙酰辅酶 A 固碳途径（Wood–Ljungdahl / 还原性乙酰辅酶 A 途径）",
-    eq: "2 CO₂ + 4 H₂ → CH₃COOH + 2 H₂O   (ΔG°' ≈ −95 kJ/mol)",
-    microbe: "产乙酸菌与古老古菌（系统发育重建指向 LUCA 核心碳固定代谢）",
-    desc: "已知唯一兼具 CO₂ 固定与产能的线性途径，依赖 Fe–S 簇与 Ni–Fe 金属酶催化中心，与蛇纹石化矿物铁镍合金催化过程形成对应。参考：Martin et al. (2008)；Weiss et al. (2016)。",
+    name: "还原性乙酰辅酶 A 途径（Wood–Ljungdahl Pathway）",
+    tier: "LUCA 祖先重建 / 原始代谢演化",
+    eq: "2 CO₂ + 4 H₂ → CH₃COOH + 2 H₂O   [25°C 生化标准态 ΔG°' ≈ −95 kJ/mol；原位自由能强烈依赖 pH、CO₂/HCO₃⁻ 分配与 H₂ 活度]",
+    microbe: "产乙酸菌与古老古菌（Moody et al., 2024 系统发育重建指向 LUCA 核心代谢特征）",
+    desc: "线性固碳与能量偶联途径，关键酶依赖 Fe–S 与 Ni–Fe 金属簇。注意严格区分：LUCA（现存生命最后共同祖先）已具备较复杂的细胞与遗传系统，不等同于非生物前生命化学起源瞬间。参考：Moody et al. (2024, 10.1038/s41559-024-02461-1)。",
+  },
+  {
+    name: "异化硫酸盐还原作用（Dissimilatory Sulfate Reduction, DSR）",
+    tier: "现代热液生态（SO₄²⁻ 还原）",
+    eq: "SO₄²⁻ + 4 H₂ + H⁺ → HS⁻ + 4 H₂O   [25°C 生化标准态 ΔG°' ≈ −152 kJ/mol]",
+    microbe: "硫酸盐还原古菌（Archaeoglobus）与细菌（Lost City 烟囱类 Desulfotomaculum 菌群）",
+    desc: "利用海水或端元残余 SO₄²⁻ 与 H₂ 或甲酸反应生成 H₂S。Lang et al. (2018, 10.1038/s41598-017-19002-5) 发现 Lost City 烟囱中含 fdhA/dsrA 基因的类 Desulfotomaculum 硫酸盐还原菌很可能是深源非生物甲酸的主要消费者。",
+  },
+  {
+    name: "单质硫 / 硫代硫酸盐 / 亚硫酸盐还原（Sulfur / Thiosulfate / Sulfite Reduction）",
+    tier: "现代热液生态（非硫酸盐还原 · v6.0 勘误校正）",
+    eq: "S⁰ + H₂ → H₂S  /  S₂O₃²⁻ + 4 H₂ + 2 H⁺ → 2 H₂S + 3 H₂O   [不含 SO₄²⁻ 还原]",
+    microbe: "Desulfurobacterium thermolithotrophum（严格厌氧嗜热化能自养菌）",
+    desc: "重要纠错（L'Haridon et al., 1998, PMID: 9734024）：模式种 Desulfurobacterium thermolithotrophum 以 H₂ 为电子供体还原单质硫（S⁰）、硫代硫酸盐（S₂O₃²⁻）与亚硫酸盐（SO₃²⁻），但不能还原硫酸盐（SO₄²⁻），必须与异化硫酸盐还原菌（如 Archaeoglobus、Desulfotomaculum）严格区分。",
   },
   {
     name: "硫化氢氧化化能自养（Sulfide Oxidation）",
-    eq: "H₂S + 2 O₂ → SO₄²⁻ + 2 H⁺   (ΔG°' ≈ −798 kJ/mol)",
+    tier: "现代热液生态（好氧/微好氧界面）",
+    eq: "H₂S + 2 O₂ → SO₄²⁻ + 2 H⁺   [25°C 生化标准态 ΔG°' ≈ −798 kJ/mol]",
     microbe: "ε-/γ-变形菌（管虫、深海贻贝、热液盲虾共生菌及 Beggiatoa 微生物席）",
-    desc: "高温黑烟囱周边化能合成生态系统的主要初级生产力路径，氧化 H₂S 驱动卡尔文循环或还原性三羧酸循环固碳。参考：Sievert & Vetriani (2012)。",
-  },
-  {
-    name: "异化硫酸盐还原作用（Dissimilatory Sulfate Reduction）",
-    eq: "SO₄²⁻ + 4 H₂ + H⁺ → HS⁻ + 4 H₂O   (ΔG°' ≈ −152 kJ/mol)",
-    microbe: "硫酸盐还原菌与古菌（Desulfurobacterium / Archaeoglobus）",
-    desc: "利用背景海水硫酸根与热液 H₂/短链有机酸反应生成 H₂S，在高温烟囱壁与亚表层蛇纹岩裂隙中驱动硫循环。参考：Früh-Green et al. (2018)。",
+    desc: "高温酸性黑烟囱周边化能自养生态系统的主要初级生产力路径；原位化学能产出受热液–海水混合比、溶解氧及还原态硫物种控制。参考：Sievert & Vetriani (2012)。",
   },
 ];
 
-/* ============================== 标签页 · 矿床与矿物 ============================== */
+const ORIGIN_LIFE_TIERS = [
+  {
+    tier: "层次 ① · 前生命化学（Prebiotic Chemistry）",
+    badge: "非生物合成 / 矿物催化",
+    scope: "无酶条件下的非生物有机分子合成、浓缩与矿物表面催化（如 Fe–Ni 合金/磁铁矿催化 H₂+CO₂ 合成甲酸与乙酸）。",
+    caveat: "高浓度 H₂ 或 CH₄、或存在 Fe–S 矿物本身均不能直接充当前生命碳固定或非生物来源的充分证据，须区分催化空白对照与 ¹³C 同位素追踪。",
+    refs: "McCollom & Seewald (2007) Chem. Rev.; Preiner et al. (2020) 10.1038/s41559-020-1125-6",
+  },
+  {
+    tier: "层次 ② · 原始代谢演化与实验模拟（Primordial Metabolism）",
+    badge: "能量耦合 / 实验室模拟",
+    scope: "检验地质产氢、跨界 pH 梯度与铁硫矿物界面如何向早期还原性乙酰辅酶 A 等代谢网络供能。",
+    caveat: "实验条件（温度、压力、底物浓度、空白对照）与天然海底热液存在差异；例如 Helmbrecht et al. (2025) 证实 FeS→Fe₃S₄ 产氢可支持现代产甲烷古菌生长，属微生物–矿物耦合模拟而非无生命自发起源。",
+    refs: "Helmbrecht et al. (2025) 10.1038/s41559-025-02676-w; Evans et al. (2024) 10.1016/j.gca.2024.08.020",
+  },
+  {
+    tier: "层次 ③ · LUCA 祖先重建（Last Universal Common Ancestor）",
+    badge: "系统发育 / 祖先基因组",
+    scope: "通过现代细菌与古菌比较基因组与分子钟重建最后共同祖先（约 4.2 Ga）的代谢、遗传与生态特征。",
+    caveat: "LUCA 是现存生命的最后共同祖先，而非生命起源的第一步——它很可能已经拥有相当复杂的细胞膜、核糖体、ATP 合酶与免疫/代谢网络，不可将 LUCA 与“生命起源”直接划等号。",
+    refs: "Moody et al. (2024) Nature Ecology & Evolution 10.1038/s41559-024-02461-1",
+  },
+  {
+    tier: "层次 ④ · 现代热液微生物生态与同位素观测（Modern Ecology）",
+    badge: "现生群落 / ¹³C·¹⁴C 观测",
+    scope: "现代海底喷口烟囱（如 Lost City、Rainbow）和周边深钻蛇纹岩（IODP 357）中的原位微生物代谢、碳氮硫循环与生物矿化。",
+    caveat: "现代海水富氧、富 SO₄²⁻ 且含现代 ¹⁴C 溶解无机碳，与太古代无氧富铁海洋截然不同；如 Lost City 烟囱中甲酸优先驱动硫酸盐还原菌（类 Desulfotomaculum），而 LCMS 古菌群落受现代混合微环境制约。",
+    refs: "Lang et al. (2018) Sci. Rep. 10.1038/s41598-017-19002-5; Früh-Green et al. (2018); InterRidge v3.4",
+  },
+];
+
+/* ============================== 标签页 · 矿床与矿物（v6.0 动态三维统计 + 三元组成图 + 选中区上下文） ============================== */
 const DepositsView = {
   rockFilter: "",
+  statMode: "both", // 'sample' | 'vent' | 'both'
 
   render(container) {
     const dep = state.db.deposits_summary;
     const smsAll = state.db.sulfides || [];
+    const lcShow = state.db.lost_city_showcase;
     if (!dep) return;
+
+    const selVent = state.selectedVentId ? state.indexes.ventsById.get(state.selectedVentId) : null;
+    const selSms = selVent ? smsAll.filter(r => r.vent_id === selVent.id) : [];
+
+    // 1. Selected-vent context & coverage banner (especially crucial for VF-411 Lost City!)
+    let selBanner = null;
+    if (selVent) {
+      const sc = selVent.sample_counts || {};
+      const lp = selVent.lithology_profile || {};
+      const isZeroSms = selSms.length === 0;
+      selBanner = el("div", { class: "card", style: "border-color:rgba(106,241,200,0.45)" },
+        el("div", { class: "card-head", style: "margin-bottom:6px" },
+          el("h3", null, `当前选中热液区上下文：${selVent.name} `, el("code", { style: "color:var(--accent-bright)" }, selVent.id)),
+          el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+            el("span", { class: "badge badge-teal" }, `MARHYS 流体 ${sc.total || 0} 条（HF ${sc.HF || 0} · EM ${sc.EM || 0} · SW ${sc.SW || 0}）`),
+            el("span", { class: isZeroSms ? "badge badge-warn" : "badge badge-purple" }, `USGS 块状硫化物 ${selSms.length} 条`),
+            lp.lithology_conflict ? el("span", { class: "badge badge-warn" }, "跨库岩性冲突待核") : null
+          )
+        ),
+        isZeroSms ? el("div", { class: "notice-box", style: "margin:0 0 6px" },
+          el("strong", null, `本库暂无「${selVent.name}」的 USGS 块状硫化物样品（0 条）。`),
+          "下方 Cu–Fe–Zn 三元组成图与 Co–Ni 图显示的是明确标注的",
+          el("strong", null, "全球 USGS 块状硫化物背景分布（共 1,968 条）"),
+          "，并非该热液区实测矿石数据。",
+          selVent.id === "VF-411"
+            ? "Lost City 为低温碱性碳酸盐–水镁石烟囱体系（非金属硫化物矿床）；下方已补充 PANGAEA 744519 烟囱固相同位素实采记录（8 件），并严格与周边 IODP 357 钻孔隔离。"
+            : ""
+        ) : el("p", { class: "card-sub", style: "margin:0" },
+          `当前视图已在下图中高亮 ${selVent.name} 的 ${selSms.length} 条 USGS 矿石样品（其中名称匹配 ${selVent.sms_count_strict || 0} 条，近邻待核 ${selVent.sms_count_proximity || 0} 条）。${lp.lithology_conflict_note ? " " + lp.lithology_conflict_note : ""}`
+        )
+      );
+    }
 
     const filteredSms = this.rockFilter ? smsAll.filter(r => r.host_rock_zh === this.rockFilter) : smsAll;
     const rocks = [...new Set(smsAll.map(r => r.host_rock_zh))].sort();
     const smsVentPool = (state.db.vents || []).filter(v => v.sms_count > 0).sort((a, b) => b.sms_count - a.sms_count);
 
     const compareBar = buildVentCompareBar({
-      label: "矿床多热液区高亮对比：",
+      label: "全球背景图多热液区高亮对比：",
       selectedIds: state.depCompareVents,
       ventPool: smsVentPool,
       presets: [
         { label: "超基性 vs 玄武岩", names: ["Rainbow", "Logatchev-1", "TAG", "Lucky Strike"] },
-        { label: "超基性全对比", names: ["Rainbow", "Logatchev-1", "Ashadze-1", "Kairei Field", "Semenov-2"] },
+        { label: "争议区对照 (Snake Pit / Beebe)", names: ["Rainbow", "Logatchev-1", "Snake Pit", "Beebe"] },
         { label: "洋脊 vs 弧后长英质", names: ["Rainbow", "TAG", "PACMANUS", "Brothers"] },
       ],
       onChange: () => this.render(container),
@@ -5298,7 +5409,7 @@ const DepositsView = {
 
     const headerCard = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, "海底热液块状硫化物矿床与矿物专题（USGS SMS-MetalML v1.1 · 1,968 条实测样品）"),
+        el("h3", null, `海底热液矿床与固相产物专题（USGS SMS v1.1 · ${dep.total_sms.toLocaleString("zh-CN")} 条 · 已隔离跨洋冲突 ${dep.conflict_isolated_sms || 0} 条）`),
         el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
           el("select", {
             class: "ctrl-select",
@@ -5308,26 +5419,24 @@ const DepositsView = {
             class: "ctrl-btn",
             onClick: () => Dialogs.openTableDialog({
               title: `全球海底块状硫化物实测样品表（${filteredSms.length} 条）`,
-              note: "来源：USGS SMS-MetalML v1.1（DOI: 10.5066/P13PYBJL，Public Domain）。已清洗原表 -9999 为 null。",
-              headers: ["样品ID", "热液区", "宿主岩(USGS)", "构造背景", "形态", "矿物组合", "Cu(wt%)", "Fe(wt%)", "Zn(wt%)", "S(wt%)", "Au(ppb)", "Co(ppm)", "Ni(ppm)", "文献"],
-              rows: filteredSms.map(r => [r.sample_id, r.vent_name || r.vf_raw, r.host_rock_zh, r.tectonic_zh, r.sample_type_zh, r.mineralogy, fmtNum(r.metals.Cu, 2), fmtNum(r.metals.Fe, 2), fmtNum(r.metals.Zn, 2), fmtNum(r.metals.S, 2), fmtNum(r.metals.Au, 1), fmtNum(r.metals.Co, 1), fmtNum(r.metals.Ni, 1), r.reference]),
-              filename: "usgs_seafloor_massive_sulfides.csv",
-              filterColIdx: 2, filterLabel: "宿主岩",
+              note: "来源：USGS SMS-MetalML v1.1（DOI: 10.5066/P13PYBJL，Public Domain）。已清洗 -9999 为 null；SMS-0083 跨洋冲突已隔离为 conflict_isolated；部分疑似 BDL(1e-6) 已单独标记。",
+              headers: ["内部ID", "原表行号", "样品ID", "热液区", "匹配档位", "宿主岩(USGS)", "构造背景", "形态", "Cu(wt%)", "Fe(wt%)", "Zn(wt%)", "Au(ppb)", "Co(ppm)", "Ni(ppm)", "疑似BDL", "文献"],
+              rows: filteredSms.map(r => [r.id, r.source_row || "", r.sample_id, r.vent_name || r.vf_raw, r.match_tier_zh, r.host_rock_zh, r.tectonic_zh, r.sample_type_zh, fmtNum(r.metals.Cu, 2), fmtNum(r.metals.Fe, 2), fmtNum(r.metals.Zn, 2), fmtNum(r.metals.Au, 1), fmtNum(r.metals.Co, 1), fmtNum(r.metals.Ni, 1), (r.bdl_suspected || []).join("/"), r.reference]),
+              filename: "usgs_seafloor_massive_sulfides_v6.csv",
+              filterColIdx: 5, filterLabel: "宿主岩",
             }),
-          }, `打开全部 ${filteredSms.length} 条矿床数据表 / 导出 CSV`)
+          }, `打开全部 ${filteredSms.length} 条矿床表 / 导出 CSV`)
         )
       ),
-      el("div", { class: "human-summary" },
-        el("strong", null, "矿床地球化学分异特征："),
-        "高温酸性热液淋滤围岩金属并在海底快速沉淀形成块状硫化物矿体。统计表明：",
-        el("strong", { style: "color:var(--accent-bright)" }, "超基性岩宿主矿床（Rainbow、Logatchev 等）显著富集 Cu、Co、Ni 与 Au"),
-        "；弧后盆地及岛弧长英质矿床相对富集 Zn、Pb、Ag；低温碱性 Lost City 系统贫金属硫化物，以文石/方解石与水镁石碳酸盐烟囱为主。"
+      el("div", { class: "notice-box", style: "margin:0 0 10px" },
+        el("strong", null, "动态统计口径与岩性敏感性提醒（已移除静态“显著富集”断言）："),
+        dep.scientific_caveat
       ),
-      el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(160px,1fr))" },
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "实测硫化物样品"), el("span", { class: "kpi-mini-val" }, `${dep.total_sms.toLocaleString("zh-CN")} 条`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "覆盖全球热液区"), el("span", { class: "kpi-mini-val" }, `${dep.distinct_vents} 个`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "超基性岩宿主矿床"), el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `${dep.ultramafic_sms} 条`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "核心矿物相参考"), el("span", { class: "kpi-mini-val" }, `${TYPICAL_MINERALS.length} 类矿相`))
+      el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(165px,1fr))" },
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "USGS 硫化物总样 / 名称匹配"), el("span", { class: "kpi-mini-val" }, `${dep.total_sms} / ${dep.strict_matched_sms} 条`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "覆盖热液区（全量 / 名称匹配）"), el("span", { class: "kpi-mini-val" }, `${dep.distinct_vents} / ${dep.distinct_vents_strict} 个`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "USGS 超基性组 / 争议区占比"), el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, `${dep.ultramafic_sms} 条（冲突占 ${dep.ultramafic_disputed_pct}%）`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "Lost City 非硫化物烟囱固相"), el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `${(lcShow && lcShow.pangaea_744519_solids || []).length} 件 (PANGAEA 744519)`))
       ),
       compareBar
     );
@@ -5336,68 +5445,132 @@ const DepositsView = {
     const coni = buildSulfidesCoNiSVG({ sulfides: filteredSms, highlightVentId: state.selectedVentId, compareVentIds: state.depCompareVents });
     const charts = el("div", { class: "chart-grid-two" },
       wrapChartCard(
-        "硫化物矿床 Cu – Fe – Zn 三元相图（支持多区对比与无级缩放）",
-        "Cu 端指示高温黄铜矿主导（洋脊/超基性黑烟囱），Zn 端指示中低温闪锌矿主导（弧后/长英质系统）",
+        `硫化物矿床 Cu – Fe – Zn 三元组成图（全球背景 · 质量归一化 · 含理想矿物参考点）`,
+        "按 Cu+Fe+Zn 质量之和归一化；黄铜矿 CuFeS₂ 理论坐标位于 Cu 53.2%、Fe 46.8%、Zn 0%（菱形标注），非纯 Cu 顶点，图上不可直接判相",
         tern.svg,
-        ["样品ID", "热液区", "宿主岩", "Fe(wt%)", "Cu(wt%)", "Zn(wt%)", "文献"],
-        tern.pts.map(p => [p.r.sample_id, p.r.vent_name || p.r.vf_raw, p.r.host_rock_zh, p.fe, p.cu, p.zn, p.r.reference]),
-        "sulfides_Cu_Fe_Zn_ternary"
+        ["样品ID", "热液区", "匹配档位", "宿主岩(USGS)", "Fe(wt%)", "Cu(wt%)", "Zn(wt%)", "文献"],
+        tern.pts.map(p => [p.r.sample_id, p.r.vent_name || p.r.vf_raw, p.r.match_tier_zh, p.r.host_rock_zh, p.fe, p.cu, p.zn, p.r.reference]),
+        "sulfides_Cu_Fe_Zn_composition"
       ),
       wrapChartCard(
-        "矿床 Co – Ni 超基性岩富集指纹图（对数轴 · 支持多区对比）",
-        "地幔橄榄岩高 Co–Ni 本底导致超基性岩宿主硫化物整体偏向右上方高 Co–Ni 区间",
+        "矿床 Co – Ni 分布对照图（全球背景 · 对数轴 · 注意争议岩性权重）",
+        "展示同时检出正值 Co、Ni 的全球硫化物样品；可对比 Rainbow/Logatchev 与跨库争议区 Snake Pit/Beebe 的分布差异",
         coni.svg,
-        ["样品ID", "热液区", "宿主岩", "Co(ppm)", "Ni(ppm)", "文献"],
-        coni.pts.map(p => [p.r.sample_id, p.r.vent_name || p.r.vf_raw, p.r.host_rock_zh, p.co, p.ni, p.r.reference]),
+        ["样品ID", "热液区", "匹配档位", "宿主岩(USGS)", "Co(ppm)", "Ni(ppm)", "文献"],
+        coni.pts.map(p => [p.r.sample_id, p.r.vent_name || p.r.vf_raw, p.r.match_tier_zh, p.r.host_rock_zh, p.co, p.ni, p.r.reference]),
         "sulfides_Co_Ni"
       )
     );
 
-    // Selected-vent metal median comparison rows
-    const med = arr => {
-      const a = arr.filter(x => x !== undefined && x !== null && !Number.isNaN(x)).sort((x, y) => x - y);
-      return a.length ? a[Math.floor(a.length / 2)] : null;
+    // 2. Three-way dynamic statistical comparison table (Sample-weighted vs Vent-equal-weighted + 95% CI + Sensitivity + Mann-Whitney U)
+    const fmtP = p => (p === null || p === undefined) ? "—" : (p < 0.0001 ? "< 1e-4" : p < 0.01 ? p.toExponential(2) : p.toFixed(3));
+    const fmtStatCell = (obj, d = 1) => {
+      if (!obj || obj.median === null || obj.median === undefined) return "—";
+      const ci = obj.ci95 && obj.ci95[0] !== null ? ` [${fmtNum(obj.ci95[0], d)}, ${fmtNum(obj.ci95[1], d)}]` : "";
+      const nLbl = obj.n_valid !== undefined ? `n=${obj.n_valid}` : `区=${obj.n_vents}`;
+      return `${fmtNum(obj.median, d)}${ci} (${nLbl})`;
     };
-    const cmpRows = state.depCompareVents.map((vid, idx) => {
-      const v = state.indexes.ventsById.get(vid);
-      const sub = smsAll.filter(r => r.vent_id === vid);
-      if (!sub.length) return null;
-      const col = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
-      return el("tr", null,
-        el("td", null, el("span", { class: "compare-chip-dot", style: `display:inline-block;background:${col};margin-right:6px` }), el("strong", null, v ? v.name : vid), el("span", { style: "color:var(--text-muted);font-size:.8rem" }, ` (${v ? v.host_rock_zh : ""})`)),
-        el("td", null, sub.length),
-        ...["Cu", "Fe", "Zn", "S", "Au", "Ag", "Co", "Ni"].map(m => el("td", null, fmtNum(med(sub.map(r => r.metals[m])), m === "Au" || m === "Co" || m === "Ni" ? 0 : 2)))
-      );
-    }).filter(Boolean);
 
-    const metalTbl = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:8px" }, "宿主岩类别与自选热液区硫化物金属丰度中位数对照（USGS 实测）"),
-      el("div", { class: "data-table-wrap" },
-        el("table", { class: "dark-table" },
-          el("thead", null, el("tr", null, ...["分组 / 对比热液区", "样品数", "Cu (wt%)", "Fe (wt%)", "Zn (wt%)", "S (wt%)", "Au (ppb)", "Ag (ppm)", "Co (ppm)", "Ni (ppm)"].map(h => el("th", null, h)))),
-          el("tbody", null,
-            ...cmpRows,
-            ...dep.rock_metal_stats.map(r =>
-              el("tr", null,
-                el("td", null, el("strong", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright)" : "" }, `[类别] ${r.host_rock_zh}`)),
-                el("td", null, r.n),
-                el("td", null, fmtNum(r.Cu, 2)),
-                el("td", null, fmtNum(r.Fe, 2)),
-                el("td", null, fmtNum(r.Zn, 2)),
-                el("td", null, fmtNum(r.S, 2)),
-                el("td", null, fmtNum(r.Au, 0)),
-                el("td", null, fmtNum(r.Ag, 1)),
-                el("td", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright);font-weight:600" : "" }, fmtNum(r.Co, 0)),
-                el("td", { style: r.host_rock_zh.includes("超基性") ? "color:var(--accent-bright);font-weight:600" : "" }, fmtNum(r.Ni, 0))
-              )
-            )
+    const threeWayCard = el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, "三维动态统计对照：样品加权 vs 按热液区等权（2,000 次区重采样 95% CI）vs 争议岩性敏感性"),
+        el("div", { style: "display:flex;gap:6px" },
+          ...[["both", "全部口径"], ["sample", "仅样品加权"], ["vent", "仅按区等权"]].map(([k, lbl]) =>
+            el("button", { class: `ctrl-btn${this.statMode === k ? " active" : ""}`, style: "padding:3px 9px;font-size:.8rem", onClick: () => { this.statMode = k; this.render(container); } }, lbl)
           )
+        )
+      ),
+      el("p", { class: "card-sub" }, "所有中位数仅对各元素严格正值样品计算（各元素有效分母不同，括号内明确标出）；按区等权仅纳入名称匹配（exact/alias）记录，先取各热液区中位数再等权汇总。"),
+      el("div", { class: "data-table-wrap", style: "margin-bottom:12px" },
+        el("table", { class: "dark-table", style: "font-size:.82rem" },
+          el("thead", null, el("tr", null, ...["分组（USGS 原始岩性）", "统计口径", "样/区", "Cu (wt%)", "Co (ppm)", "Ni (ppm)", "Au (ppb)", "Zn (wt%)"].map(h => el("th", null, h)))),
+          el("tbody", null, ...(dep.three_way_groups || []).flatMap(g => {
+            const rows = [];
+            if (this.statMode !== "vent") {
+              rows.push(el("tr", null,
+                el("td", { style: "text-align:left;white-space:normal;max-width:210px" }, el("strong", { style: g.group_label.includes("敏感性") ? "color:var(--accent-bright)" : "" }, g.group_label)),
+                el("td", null, el("span", { class: "badge" }, "样品加权")),
+                el("td", null, `${g.n_samples_all} 样 / ${g.n_vents_all} 区`),
+                el("td", null, fmtStatCell(g.sample_weighted.Cu, 2)),
+                el("td", null, fmtStatCell(g.sample_weighted.Co, 0)),
+                el("td", null, fmtStatCell(g.sample_weighted.Ni, 1)),
+                el("td", null, fmtStatCell(g.sample_weighted.Au, 0)),
+                el("td", null, fmtStatCell(g.sample_weighted.Zn, 2))
+              ));
+            }
+            if (this.statMode !== "sample") {
+              rows.push(el("tr", { style: "background:rgba(106,241,200,0.03)" },
+                el("td", { style: "text-align:left;white-space:normal;max-width:210px;color:var(--text-secondary)" }, this.statMode === "vent" ? g.group_label : "↳ 同组按热液区等权（exact/alias）"),
+                el("td", null, el("span", { class: "badge badge-teal" }, "按区等权")),
+                el("td", null, `${g.n_samples_strict} 样 / ${g.n_vents_strict} 区`),
+                el("td", null, fmtStatCell(g.vent_equal_weighted.Cu, 2)),
+                el("td", null, fmtStatCell(g.vent_equal_weighted.Co, 0)),
+                el("td", null, fmtStatCell(g.vent_equal_weighted.Ni, 1)),
+                el("td", null, fmtStatCell(g.vent_equal_weighted.Au, 0)),
+                el("td", null, fmtStatCell(g.vent_equal_weighted.Zn, 2))
+              ));
+            }
+            return rows;
+          }))
+        )
+      ),
+      el("h4", { style: "font-size:.9rem;margin:0 0 6px;color:var(--text-secondary)" }, "非参数双侧 Mann–Whitney U 检验（超基性岩组 vs 洋中脊玄武岩 MORB 组）"),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table", style: "font-size:.82rem" },
+          el("thead", null, el("tr", null, ...["元素 (单位)", "MORB 样品中位", "超基性全集样品中位 (p值)", "超基性暂排冲突样品中位 (p值)", "MORB 区等权中位 (区数)", "超基性全集区等权 (p值)", "超基性暂排冲突区等权 (p值)"].map(h => el("th", null, h)))),
+          el("tbody", null, ...(dep.mann_whitney_um_vs_morb || []).map(r =>
+            el("tr", null,
+              el("td", null, el("strong", null, `${r.metal} (${r.unit})`)),
+              el("td", null, fmtNum(r.sample_morb_med, 2)),
+              el("td", null, `${fmtNum(r.sample_um_all_med, 2)} (p=${fmtP(r.sample_um_all_p)})`),
+              el("td", { style: "color:var(--accent-bright)" }, `${fmtNum(r.sample_um_nodisp_med, 2)} (p=${fmtP(r.sample_um_nodisp_p)})`),
+              el("td", null, `${fmtNum(r.vent_morb_med, 2)} (${r.vent_morb_n}区)`),
+              el("td", null, `${fmtNum(r.vent_um_all_med, 2)} (${r.vent_um_all_n}区, p=${fmtP(r.vent_um_all_p)})`),
+              el("td", { style: "color:var(--accent-bright)" }, `${fmtNum(r.vent_um_nodisp_med, 2)} (${r.vent_um_nodisp_n}区, p=${fmtP(r.vent_um_nodisp_p)})`)
+            )
+          ))
         )
       )
     );
 
+    // 3. Non-sulfide carbonate-brucite solid phase records (Lost City PANGAEA 744519, separated from IODP 357)
+    let nonSulfideCard = null;
+    if (lcShow && lcShow.pangaea_744519_solids && lcShow.pangaea_744519_solids.length) {
+      nonSulfideCard = el("div", { class: "card" },
+        el("div", { class: "card-head" },
+          el("h3", null, "非硫化物热液固相记录：Lost City（VF-411）碳酸盐–水镁石烟囱同位素（PANGAEA 744519 · CC-BY-3.0）"),
+          el("button", {
+            class: "ctrl-btn",
+            onClick: () => exportCSV("lost_city_pangaea_744519_solids.csv",
+              ["航次事件", "样品号", "固相分层", "87Sr/86Sr", "误差±", "δ13C_carb(‰PDB)", "δ18O_carb(‰PDB)", "δ18O_bulk(‰SMOW)", "δ18O_brucite(‰SMOW)", "来源DOI", "关联等级"],
+              lcShow.pangaea_744519_solids.map(r => [r.event, r.sample_id, r.phase_class, r.sr87_86, r.sr87_86_err, r.d13C_carb_PDB, r.d18O_carb_PDB, r.d18O_bulk_SMOW, r.d18O_brucite_SMOW ?? "", r.source_doi, r.linkage_level])
+            ),
+          }, "导出 8 件烟囱固相 CSV")
+        ),
+        el("p", { class: "card-sub" }, "来源：Dubinina et al. (2007), PANGAEA DOI: 10.1594/PANGAEA.744519（MIR-1/MIR-2 载人潜器 AMK49 航次）。本表严格标注为「热液区内实采碳酸盐–水镁石固相」，与周边 IODP 357 钻孔（M0068–M0076 蛇纹岩）分层隔离，绝不将钻孔自动配给喷口。"),
+        el("div", { class: "data-table-wrap" },
+          el("table", { class: "dark-table", style: "font-size:.82rem" },
+            el("thead", null, el("tr", null, ...["采样事件", "样品编号", "固相分类", "⁸⁷Sr/⁸⁶Sr ± 误差", "δ¹³C_carb (‰PDB)", "δ¹⁸O_carb (‰PDB)", "δ¹⁸O_bulk (‰SMOW)", "δ¹⁸O_brucite (‰SMOW)", "关联范围"].map(h => el("th", null, h)))),
+            el("tbody", null, ...lcShow.pangaea_744519_solids.map(r =>
+              el("tr", null,
+                el("td", null, r.event),
+                el("td", null, el("code", { style: "color:var(--accent-bright)" }, r.sample_id)),
+                el("td", null, r.phase_class),
+                el("td", null, `${r.sr87_86.toFixed(6)} ± ${r.sr87_86_err.toFixed(6)}`),
+                el("td", null, fmtNum(r.d13C_carb_PDB, 2)),
+                el("td", null, fmtNum(r.d18O_carb_PDB, 2)),
+                el("td", null, fmtNum(r.d18O_bulk_SMOW, 2)),
+                el("td", null, r.d18O_brucite_SMOW !== null ? fmtNum(r.d18O_brucite_SMOW, 1) : "—"),
+                el("td", { style: "white-space:normal;max-width:220px;font-size:.78rem;color:var(--text-secondary)" }, r.linkage_level)
+              )
+            ))
+          )
+        )
+      );
+    }
+
     const minCards = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:10px" }, "海底热液与蛇纹石化核心矿物相及化学式参考"),
+      el("h3", { style: "margin-bottom:10px" }, "海底热液与蛇纹石化核心矿物相及理想组成参考"),
       el("div", { class: "glossary-grid" }, ...TYPICAL_MINERALS.map(m =>
         el("article", { class: "term-card" },
           el("h4", null, m.name, " ", el("code", { style: "color:var(--cat-warn);font-size:.86rem" }, m.formula)),
@@ -5407,11 +5580,11 @@ const DepositsView = {
       ))
     );
 
-    container.replaceChildren(headerCard, charts, metalTbl, minCards);
+    container.replaceChildren(...[selBanner, headerCard, charts, threeWayCard, nonSulfideCard, minCards].filter(Boolean));
   },
 };
 
-/* ============================== 标签页 · 热液微生物与生物作用 ============================== */
+/* ============================== 标签页 · 热液微生物与生物作用（v6.0 四层生命谱 + 硫代谢纠错） ============================== */
 const BiologyView = {
   q: "",
   rockFilter: "",
@@ -5426,32 +5599,48 @@ const BiologyView = {
 
     const headCard = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, "海底热液微生物、化能自养代谢与群落分布专题"),
+        el("h3", null, "海底热液微生物生态、代谢路径与生命演化四层谱系"),
         el("button", {
           class: "ctrl-btn",
           onClick: () => exportCSV("hydrothermal_biology_records.csv",
             ["热液区ID", "热液区名称", "大洋", "宿主岩", "构造背景", "识别出的生物类群", "InterRidge原始生物注记"],
             bio.vent_records.map(r => [r.vent_id, r.vent_name, r.ocean_zh, r.host_rock_zh, r.tectonic_zh, r.taxa_zh.join("、"), r.raw_note])
           ),
-        }, "导出 328 区生物记录 CSV")
+        }, `导出 ${bio.total_vents_with_bio_notes} 区生物记录 CSV`)
       ),
       el("div", { class: "human-summary" },
-        el("strong", null, "化能自养生态与蛇纹石化耦合："),
-        "深海热液生态系统由",
-        el("strong", { style: "color:var(--accent-bright)" }, "化能无机自养微生物"),
-        "驱动，氧化热液流体中的 H₂、H₂S、CH₄ 与 Fe²⁺ 以固定无机碳。高温酸性黑烟囱周边以依赖硫氧化共生菌的大型管虫、盲虾与深海贻贝为主；低温强碱 Lost City 蛇纹石化烟囱则以单一优势产甲烷古菌生物膜（Methanosarcinales）为主导，并与地下蛇纹岩裂隙深部生物圈相连。"
+        el("strong", null, "严格分层原则："),
+        "本专题将",
+        el("strong", { style: "color:var(--accent-bright)" }, "前生命化学、原始代谢实验模拟、LUCA 祖先基因组重建、现代热液微生物生态"),
+        "四类不同证据层级分开展示。现代热液生态受富氧、富 SO₄²⁻ 现代海水控制；高浓度 H₂/CH₄ 或铁硫矿物存在本身不构成非生物来源或生命起源的充分证明。"
       ),
       el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(165px,1fr))" },
         el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "官方生物记录热液区"), el("span", { class: "kpi-mini-val" }, `${bio.total_vents_with_bio_notes} 个 (InterRidge v3.4)`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "超基性岩/蛇纹石化区"), el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `${bio.ultramafic_vents_with_bio} 个热液区`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "IODP 357 蛇纹岩内微生物"), el("span", { class: "kpi-mini-val" }, `${(iodp.microbiology || []).length} 条钻芯细胞丰度`)),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "强相关微生物/LUCA 文献"), el("span", { class: "kpi-mini-val" }, `${(state.db.literature_screened || []).filter(x => x.pillar === "微生物与生命起源作用").length} 篇已审论文`))
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "超基性岩/蛇纹石化区"), el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `${bio.ultramafic_bio_vents || bio.ultramafic_vents_with_bio || 0} 个热液区`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "IODP 357 周边钻孔微生物"), el("span", { class: "kpi-mini-val" }, `${(iodp.microbiology || []).length} 条钻芯细胞丰度`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "微生物/LUCA 文献库"), el("span", { class: "kpi-mini-val" }, `${(state.db.literature_screened || []).filter(x => x.pillar === "微生物与生命起源作用").length} 篇已审论文`))
       )
+    );
+
+    // 4-tier origin of life & ecology framework card
+    const tierCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:10px" }, "四层次生命与热液证据框架（避免混同 LUCA、生命起源与现代生态）"),
+      el("div", { class: "glossary-grid" }, ...ORIGIN_LIFE_TIERS.map(t =>
+        el("article", { class: "term-card" },
+          el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px" },
+            el("h4", { style: "margin:0" }, t.tier),
+            el("span", { class: "badge badge-purple" }, t.badge)
+          ),
+          el("p", { style: "margin:4px 0 6px" }, t.scope),
+          el("div", { style: "font-size:.82rem;color:var(--cat-warn);background:rgba(255,194,122,0.08);padding:6px 8px;border-radius:6px;margin-bottom:6px" }, `证据边界：${t.caveat}`),
+          el("div", { class: "term-src" }, t.refs)
+        )
+      ))
     );
 
     const barSvg = buildBioTaxaBarSVG(bio.taxa_stats);
     const taxaCard = wrapChartCard(
-      "全球海底热液区主要生物类群分布统计（可滚轮缩放）",
+      "全球海底热液区主要生物类群分布统计（InterRidge v3.4 现代生态观测）",
       "直接解析自 InterRidge v3.4 官方生物注记字段（Notes.Relevant.to.Biology）；青绿段表示超基性岩热液区占比",
       barSvg,
       ["生物类群", "全球热液区提及数", "超基性岩热液区数", "基性岩热液区数"],
@@ -5460,11 +5649,15 @@ const BiologyView = {
     );
 
     const metaCard = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:10px" }, "热液与蛇纹石化核心化能自养代谢途径（化学反应与自由能）"),
+      el("h3", { style: "margin-bottom:6px" }, "热液化能自养代谢途径（已区分单质硫/亚硫酸盐还原与硫酸盐还原，并注明标准态 ΔG°' 与原位差异）"),
+      el("p", { class: "card-sub" }, "注意：下列方程给出的 ΔG°' 均为 25 °C、pH 7、1 M 生化标准态参考值；真实海底高温高压喷口原位自由能 ΔG_r(T, P, aᵢ) 强烈依赖于温度、原位 pH、组分活度及热液—海水混合比例。"),
       el("div", { class: "glossary-grid" }, ...METABOLIC_PATHWAYS.map(p =>
         el("article", { class: "term-card" },
-          el("h4", null, p.name),
-          el("div", { style: "font-family:var(--font-mono);font-size:.82rem;color:var(--accent-bright);background:rgba(10,18,36,.8);padding:5px 8px;border-radius:5px;margin:6px 0;border:1px solid var(--border-subtle)" }, p.eq),
+          el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px" },
+            el("h4", { style: "margin:0" }, p.name),
+            el("span", { class: "badge badge-teal" }, p.tier)
+          ),
+          el("div", { style: "font-family:var(--font-mono);font-size:.8rem;color:var(--accent-bright);background:rgba(10,18,36,.8);padding:5px 8px;border-radius:5px;margin:6px 0;border:1px solid var(--border-subtle)" }, p.eq),
           el("span", { class: "term-en" }, p.microbe),
           el("p", null, p.desc)
         )
@@ -5492,7 +5685,7 @@ const BiologyView = {
     const drawBioTable = () => {
       const ql = this.q.toLowerCase();
       const rows = (bio.vent_records || []).filter(r => {
-        if (this.onlySerp && !r.is_serp) return false;
+        if (this.onlySerp && !(r.serp_tier || r.is_serp || r.host_rock_cat === "ultramafic")) return false;
         if (this.rockFilter && r.host_rock_zh !== this.rockFilter) return false;
         if (ql && !`${r.vent_name} ${r.ocean_zh} ${r.taxa_zh.join(" ")} ${r.raw_note}`.toLowerCase().includes(ql)) return false;
         return true;
@@ -5514,13 +5707,13 @@ const BiologyView = {
     };
 
     const bioTableCard = el("div", { class: "card" },
-      el("div", { class: "card-head" }, el("h3", null, "全球 328 个热液区官方生物群落记录表（点击可跳转地图定位）"), statEl),
+      el("div", { class: "card-head" }, el("h3", null, `全球 ${bio.total_vents_with_bio_notes} 个热液区官方生物群落记录表（点击可跳转地图定位）`), statEl),
       el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px" }, qIn, rkSel, serpChk),
       tblWrap
     );
     drawBioTable();
 
-    container.replaceChildren(headCard, taxaCard, metaCard, bioTableCard);
+    container.replaceChildren(headCard, tierCard, taxaCard, metaCard, bioTableCard);
   },
 };
 
@@ -5580,11 +5773,12 @@ const MLView = {
 
     const tabs = [
       ["overview", "① 概览与交互预测器"],
-      ["task_a", "② 任务 A · 蛇纹石化潜势筛查"],
-      ["task_b", "③ 任务 B · H₂ 与 CH₄ 回归"],
-      ["task_c", "④ 任务 C · 宿主岩探索分类"],
-      ["task_d", "⑤ 任务 D · 缺失机制与多重插补"],
-      ["task_e", "⑥ 任务 E · CLR 流体聚类"],
+      ["coverage", "② 数据覆盖矩阵与质量审计"],
+      ["task_a", "③ 任务 A · 蛇纹石化潜势排序"],
+      ["task_b", "④ 任务 B · H₂/CH₄ 回归与消融"],
+      ["task_c", "⑤ 任务 C · 宿主岩探索分类"],
+      ["task_d", "⑥ 任务 D · 缺失机制与插补"],
+      ["task_e", "⑦ 任务 E · CLR 流体聚类"],
     ];
 
     const navBar = el("div", { class: "card", style: "padding:12px 16px" },
@@ -5608,6 +5802,7 @@ const MLView = {
 
     const body = el("div", null);
     if (this.subTab === "overview") this.renderOverviewAndPredictor(body, ml);
+    else if (this.subTab === "coverage") this.renderCoverageMatrix(body, ml);
     else if (this.subTab === "task_a") this.renderTaskA(body, ml);
     else if (this.subTab === "task_b") this.renderTaskB(body, ml);
     else if (this.subTab === "task_c") this.renderTaskC(body, ml);
@@ -5679,36 +5874,39 @@ const MLView = {
     const td = ml.task_d_missingness_and_mice;
     const te = ml.task_e_fluid_clustering;
 
+    const taMain = ta.pu_logreg_full_7pos || ta.pu_logreg_full_8pos;
+    const nPosA = taMain.n_positives;
+
     const kpiCard = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:10px" }, "五大分析任务核心结论速览"),
+      el("h3", { style: "margin-bottom:10px" }, "五大分析任务核心结论速览（v6.0 审计复算版）"),
       el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(205px,1fr))" },
         el("div", { class: "kpi-mini" },
-          el("span", { class: "kpi-mini-label" }, "任务 A · 蛇纹石化潜势（721区 / 8阳性）"),
-          el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `AUROC ${ta.pu_logreg_full_8pos.auroc.toFixed(3)} · AUPRC ${ta.pu_logreg_full_8pos.auprc.toFixed(3)}`),
-          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `随机基线 11.4× · 盲测二级区 Top-100 命中 ${ta.pu_logreg_full_8pos.blind_tier2_in_top100}`)
+          el("span", { class: "kpi-mini-label" }, `任务 A · 蛇纹石化排序（721区 / ${nPosA}确认阳性）`),
+          el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `AUROC ${taMain.auroc.toFixed(3)} · AUPRC ${taMain.auprc.toFixed(3)}`),
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `已暂停 VF-666 近邻阳性；仅作待查优先级排序`)
         ),
         el("div", { class: "kpi-mini" },
-          el("span", { class: "kpi-mini-label" }, "任务 B · H₂ 回归（396条 / 48区 LOVO）"),
+          el("span", { class: "kpi-mini-label" }, `任务 B · H₂ 回归（${tbH2.strict_n_samples}条 / ${tbH2.strict_n_vents}区 LOVO）`),
           el("span", { class: "kpi-mini-val" }, `无岩性 R²=${tbH2.without_host_rock.ridge.r2_sample.toFixed(2)} → 含岩性 ${tbH2.with_host_rock.ridge.r2_sample.toFixed(2)}`),
-          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `含岩性 Spearman ρ=${tbH2.with_host_rock.ridge.spearman_sample.toFixed(3)}；围岩是一级控制项`)
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `含剔除 Lost City 消融、简版基线与跨构造区验证`)
         ),
         el("div", { class: "kpi-mini" },
-          el("span", { class: "kpi-mini-label" }, "任务 B · CH₄ 回归（420条 / 51区 LOVO）"),
+          el("span", { class: "kpi-mini-label" }, `任务 B · CH₄ 回归（${tbCH4.strict_n_samples}条 / ${tbCH4.strict_n_vents}区 LOVO）`),
           el("span", { class: "kpi-mini-val", style: "color:var(--accent-bright)" }, `无岩性 GBDT R²=${tbCH4.without_host_rock.gbdt.r2_sample.toFixed(3)}`),
           el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `Spearman ρ=${tbCH4.without_host_rock.gbdt.spearman_sample.toFixed(3)}；pH、水深与扩张速率主导`)
         ),
         el("div", { class: "kpi-mini" },
-          el("span", { class: "kpi-mini-label" }, "任务 C · 岩性探索（49区：5超基性 vs 44基性）"),
-          el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, `AUROC ${tc.logreg_with_gas.auroc.toFixed(3)}（仅 5 正例·探索）`),
-          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `去气体仍达 ${tc.logreg_no_gas.auroc.toFixed(3)}；提示 Nibelungen / Loki's Castle`)
+          el("span", { class: "kpi-mini-label" }, `任务 C · 岩性探索（${tc.logreg_with_gas.n_vents}区：${tc.logreg_with_gas.n_ultramafic}超基性 vs ${tc.logreg_with_gas.n_mafic}基性）`),
+          el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, `AUROC ${tc.logreg_with_gas.auroc.toFixed(3)}（极小正例·仅探索）`),
+          el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, `去气体 ${tc.logreg_no_gas.auroc.toFixed(3)}；混淆矩阵总和严格=${tc.logreg_with_gas.n_vents}`)
         ),
         el("div", { class: "kpi-mini" },
-          el("span", { class: "kpi-mini-label" }, "任务 D · 缺失机制（1,302端元 / 71区）"),
+          el("span", { class: "kpi-mini-label" }, `任务 D · 缺失机制（${td.missingness_h2.n_samples}端元 / ${td.missingness_h2.n_vents}区）`),
           el("span", { class: "kpi-mini-val" }, `H₂ 实测率 ${(td.missingness_h2.measured_rate * 100).toFixed(1)}% · AUROC ${td.missingness_h2.gbdt_groupcv_auroc.toFixed(3)}`),
           el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, "证实非随机缺失（年代断层 + 超基性采样偏倚）")
         ),
         el("div", { class: "kpi-mini" },
-          el("span", { class: "kpi-mini-label" }, "任务 E · CLR 流体聚类（54区）"),
+          el("span", { class: "kpi-mini-label" }, `任务 E · CLR 流体聚类（${te.n_vents_clustered}区）`),
           el("span", { class: "kpi-mini-val" }, `Ward k=${te.selected_k} · Silhouette ${te.k_selection_table[0].ward_silhouette.toFixed(3)}`),
           el("span", { style: "display:block;margin-top:3px;font-size:.76rem;color:var(--text-muted)" }, "Lost City 独立成类；高温超基性主量离子与黑烟囱重叠")
         )
@@ -5928,10 +6126,97 @@ const MLView = {
     return svg;
   },
 
-  /* ==================== 子页 ②：任务 A 蛇纹石化潜势筛查 ==================== */
+  /* ==================== 子页 ②：数据覆盖矩阵与质量审计（v6.0 核心新增） ==================== */
+  renderCoverageMatrix(host, ml) {
+    const cov = state.db.coverage_matrix;
+    if (!cov) {
+      host.replaceChildren(el("div", { class: "card" }, el("p", null, "暂未载入 coverage_matrix.json。")));
+      return;
+    }
+    const emA = cov.em_mg_audit || {};
+    const lkA = cov.linkage_audit || {};
+    const rawT = cov.rawdata_censored_tokens || {};
+
+    const wfCard = el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, "流体 × 固相联合建模数据覆盖瀑布（严禁按热液区多对多展开）"),
+        el("button", {
+          class: "ctrl-btn",
+          onClick: () => exportCSV("luca_v6_coverage_matrix.csv",
+            ["热液区ID", "热液区", "大洋", "流体岩性", "矿床岩性", "跨库冲突", "名称匹配流体", "端元EM", "端元H2", "端元CH4", "Fe", "Ni", "Co", "甲酸", "δ13C-CH4", "名称匹配SMS", "同件Co&Ni>0", "含疑似BDL", "关联范围"],
+            (cov.per_vent_matrix || []).map(r => [r.vent_id, r.vent_name, r.ocean_zh, r.fluid_rock_zh, r.sms_rock_zh, r.lithology_conflict ? "是" : "否", r.fluid_strict_n, r.em_strict_n, r.em_h2_n, r.em_ch4_n, r.fluid_fe_n, r.fluid_ni_n, r.fluid_co_n, r.fluid_formate_n, r.fluid_d13c_ch4_n, r.sms_strict_n, r.sms_coni_pos_n, r.sms_coni_bdl_n, r.linkage_level])
+          ),
+        }, "导出覆盖矩阵 CSV")
+      ),
+      el("div", { class: "notice-box", style: "margin:0 0 10px" },
+        el("strong", null, "为什么不能直接拿全库总行数做流体×成矿联合机器学习？"),
+        "严格限定名称匹配（exact/alias）后，同时具有端元 H₂ 与同件矿样 Co & Ni 均为正的独立热液区仅 ",
+        el("strong", { style: "color:var(--accent-bright)" }, `${(cov.joint_20_vent_ids || []).length} 个`),
+        "，其中流体主岩性为超基性岩的仅有 ",
+        el("strong", { style: "color:var(--cat-warn)" }, `${(cov.joint_ultramafic_3_vents || []).join("、")}（3 个）`),
+        "，且仅证明同热液区、尚未证明同喷口或同采样期。绝不能用插补扩大独立区域数或做热液区级多对多笛卡尔组合。"
+      ),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table", style: "font-size:.82rem" },
+          el("thead", null, el("tr", null, el("th", null, "筛选层级"), el("th", null, "独立热液区数"), el("th", null, "对应记录数"), el("th", null, "损失原因与口径说明"))),
+          el("tbody", null, ...(cov.waterfall || []).map(w =>
+            el("tr", null,
+              el("td", { style: "text-align:left" }, el("strong", null, w.step)),
+              el("td", { style: "color:var(--accent-bright);font-weight:700" }, `${w.vents}${w.vents_with_prox ? ` (含近邻 ${w.vents_with_prox})` : ""}`),
+              el("td", null, w.rows !== null && w.rows !== undefined ? w.rows.toLocaleString("zh-CN") : "—"),
+              el("td", { style: "text-align:left;white-space:normal;color:var(--text-secondary)" }, w.loss_reason)
+            )
+          ))
+        )
+      )
+    );
+
+    const auditCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:8px" }, "EM 端元 Mg 状态审计 · 跨库匹配异常隔离 · Rawdata 删失标记分列"),
+      el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(195px,1fr));margin-bottom:10px" },
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, `全部 ${emA.total_em || 1600} 条 EM 实际 Mg 分布`), el("span", { class: "kpi-mini-val" }, `Mg=0: ${(emA.mg_state_counts || {})["Mg=0 记录"] || 0} · 缺失: ${(emA.mg_state_counts || {})["Mg 缺失"] || 0} · Mg>0: ${(emA.mg_state_counts || {})["Mg > 0"] || 0}`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "跨洋冲突隔离（USGS）"), el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, `${(lkA.usgs_conflict_isolated_ids || []).join(", ") || "无"}（已隔离）`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "Lost City 坐标 >10 km 待核"), el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, `${lkA.lost_city_coord_review_over10km || 0} 条（已标待核）`)),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "Rawdata 检出限与零值分列"), el("span", { class: "kpi-mini-val" }, `<LOD:${rawT.below_lod_lt_cells} · bdl:${rawT.bd_or_bdl_cells} · n.d.:${rawT.nd_tokens_cells} · 0:${rawT.measured_zero_cells}`))
+      ),
+      el("p", { class: "card-sub", style: "margin:0" }, rawT.rule_note || "")
+    );
+
+    const matCard = el("div", { class: "card" },
+      el("h3", { style: "margin-bottom:8px" }, `重点热液区多维数据覆盖矩阵（含可联合研究 20 区及经典超基性区 · 共 ${(cov.per_vent_matrix || []).length} 区）`),
+      el("div", { class: "data-table-wrap", style: "max-height:460px" },
+        el("table", { class: "dark-table", style: "font-size:.8rem" },
+          el("thead", null, el("tr", null, ...["热液区", "流体 / 矿床岩性", "名称匹配流体 (EM)", "EM H₂ / CH₄", "流体 Fe / Ni / Co", "甲酸 / δ¹³C-CH₄", "名称匹配 SMS (Co&Ni>0)", "关联层级声明"].map(h => el("th", null, h)))),
+          el("tbody", null, ...(cov.per_vent_matrix || []).map(r =>
+            el("tr", { class: "clickable", style: r.lithology_conflict ? "background:rgba(255,194,122,0.07)" : "", onClick: () => { state.tab = "map"; Router.syncToURL(); App.renderActiveTab(); App.selectVent(r.vent_id, true); } },
+              el("td", null, el("strong", { style: r.in_20_joint_fields ? "color:var(--accent-bright)" : "" }, r.vent_name), r.lithology_conflict ? el("span", { class: "badge badge-warn", style: "margin-left:5px" }, "冲突") : null),
+              el("td", null, `${r.fluid_rock_zh} / ${r.sms_rock_zh}`),
+              el("td", null, `${r.fluid_strict_n} (${r.em_strict_n})`),
+              el("td", null, `${r.em_h2_n} / ${r.em_ch4_n}`),
+              el("td", null, `${r.fluid_fe_n} / ${r.fluid_ni_n} / ${r.fluid_co_n}`),
+              el("td", null, `${r.fluid_formate_n} / ${r.fluid_d13c_ch4_n}`),
+              el("td", null, `${r.sms_strict_n} (${r.sms_coni_pos_n}${r.sms_coni_bdl_n ? `, BDL:${r.sms_coni_bdl_n}` : ""})`),
+              el("td", { style: "white-space:normal;min-width:190px;max-width:260px;text-align:left;font-size:.76rem;color:var(--text-secondary)" }, r.linkage_level)
+            )
+          ))
+        )
+      )
+    );
+
+    host.replaceChildren(wfCard, auditCard, matCard);
+  },
+
+  /* ==================== 子页 ③：任务 A 蛇纹石化潜势排序 ==================== */
   renderTaskA(host, ml) {
     const ta = ml.task_a_serpentinization_screening;
-    const modelNames = [
+    const is7 = Boolean(ta.models.pu_logreg_full_7pos);
+    const modelNames = is7 ? [
+      ["pu_logreg_full_7pos", "PU-Bagging L2 逻辑回归（全特征 · 7 确认阳性主模型）"],
+      ["balanced_logreg_full_7pos", "Balanced L2 逻辑回归（全特征 · 7 确认阳性）"],
+      ["pu_gbdt_full_7pos", "PU-Bagging 浅层梯度提升 GBDT（全特征 · 7 确认阳性）"],
+      ["pu_logreg_phys_only_7pos", "PU-Bagging 逻辑回归（去大洋/纬度 · 纯物理）"],
+      ["sensitivity_pu_logreg_5em_pos", "敏感性对照：仅 5 个经典端元阳性"],
+    ] : [
       ["pu_logreg_full_8pos", "PU-Bagging L2 逻辑回归（全特征 · 主模型）"],
       ["balanced_logreg_full_8pos", "Balanced L2 逻辑回归（全特征）"],
       ["pu_gbdt_full_8pos", "PU-Bagging 浅层梯度提升 GBDT（全特征）"],
@@ -5941,9 +6226,10 @@ const MLView = {
 
     const tbl = el("div", { class: "card" },
       el("h3", { style: "margin-bottom:8px" }, "任务 A 模型评估（精确 721 折留一交叉验证 + 2,000 次热液区分层自助法 95% CI）"),
+      ta.positive_set_note ? el("div", { class: "notice-box", style: "margin:0 0 10px" }, el("strong", null, "v6.0 阳性集与排序口径声明："), ta.positive_set_note) : null,
       el("div", { class: "data-table-wrap" },
         el("table", { class: "dark-table" },
-          el("thead", null, el("tr", null, ...["模型配置", "阳性/总区", "AUROC (95% CI)", "AUPRC (95% CI)", "随机 AUPRC", "阳性 Top-50", "阳性 Top-100", "盲测二级区 Top-100"].map(h => el("th", null, h)))),
+          el("thead", null, el("tr", null, ...["模型配置", "阳性/总区", "AUROC (95% CI)", "AUPRC (95% CI)", "随机 AUPRC", "阳性 Top-50", "阳性 Top-100", "参考对照：二级区 Top-100"].map(h => el("th", null, h)))),
           el("tbody", null, ...modelNames.map(([k, lbl]) => {
             const m = ta.models[k];
             return el("tr", null,
@@ -6014,6 +6300,7 @@ const MLView = {
 
     const mkRegRows = (gas, obj) => [
       [gas, "均值基线", "—", obj.without_host_rock.mean_baseline],
+      ...(obj.without_host_rock.simple_geochem_baseline ? [[gas, "简版地球化学基线", "Ridge (T+pH+Si)", obj.without_host_rock.simple_geochem_baseline]] : []),
       [gas, "不含宿主岩", "Ridge 岭回归", obj.without_host_rock.ridge],
       [gas, "不含宿主岩", "浅层随机森林 RF", obj.without_host_rock.rf],
       [gas, "不含宿主岩", "浅层梯度提升 GBDT", obj.without_host_rock.gbdt],
@@ -6024,25 +6311,85 @@ const MLView = {
     const allRows = [...mkRegRows(`H₂ (${h2.strict_n_samples}条/${h2.strict_n_vents}区)`, h2), ...mkRegRows(`CH₄ (${ch4.strict_n_samples}条/${ch4.strict_n_vents}区)`, ch4)];
 
     const perfCard = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:8px" }, "任务 B 留一热液区交叉验证指标（log10 µmol/kg）"),
+      el("h3", { style: "margin-bottom:8px" }, "任务 B 留一热液区交叉验证指标（log10 µmol/kg · 含简版地球化学基线与区等权 95% CI）"),
       el("div", { class: "data-table-wrap" },
         el("table", { class: "dark-table" },
-          el("thead", null, el("tr", null, ...["目标气体 (样本/区)", "特征组", "模型", "样本 R²", "RMSE (log10)", "约倍差 (10^RMSE)", "Spearman ρ", "区中位 Spearman"].map(h => el("th", null, h)))),
-          el("tbody", null, ...allRows.map(([g, grp, mk, m]) =>
-            el("tr", null,
+          el("thead", null, el("tr", null, ...["目标气体 (样本/区)", "特征组", "模型", "样本 R²", "RMSE (log10)", "约倍差", "区等权 RMSE [95% CI]", "Spearman ρ / 区中位 ρ"].map(h => el("th", null, h)))),
+          el("tbody", null, ...allRows.map(([g, grp, mk, m]) => {
+            const vci = m.rmse_vent_ci95 ? ` [${m.rmse_vent_ci95[0].toFixed(2)}, ${m.rmse_vent_ci95[1].toFixed(2)}]` : "";
+            return el("tr", null,
               el("td", null, el("strong", null, g)),
               el("td", null, grp),
               el("td", null, mk),
               el("td", { style: m.r2_sample >= 0.3 ? "color:var(--accent-bright);font-weight:600" : "" }, m.r2_sample.toFixed(3)),
               el("td", null, m.rmse_log10.toFixed(3)),
               el("td", null, `${m.approx_fold_error.toFixed(1)}×`),
-              el("td", { style: m.spearman_sample >= 0.55 ? "color:var(--accent-bright)" : "" }, m.spearman_sample.toFixed(3)),
-              el("td", null, m.spearman_vent_median.toFixed(3))
-            )
-          ))
+              el("td", null, `${m.rmse_vent_median.toFixed(3)}${vci}`),
+              el("td", { style: m.spearman_sample >= 0.55 ? "color:var(--accent-bright)" : "" }, `${m.spearman_sample.toFixed(3)} / ${m.spearman_vent_median.toFixed(3)}`)
+            );
+          }))
         )
       )
     );
+
+    // v6.0 Ablation (Excl. Lost City) + Cross-Region & Cross-Paper Generalization + First-Order Thermo ΔG Card
+    let sensCard = null;
+    if (h2.ablation_excl_lost_city_no_rock) {
+      const abNo = h2.ablation_excl_lost_city_no_rock;
+      const abWith = h2.ablation_excl_lost_city_with_rock;
+      const regNo = h2.cross_region_cv_no_rock;
+      const regWith = h2.cross_region_cv_with_rock;
+      const papNo = h2.cross_paper_cv_no_rock;
+      const sensRows = [
+        ["H₂ 剔除 Lost City 消融（不含岩性）", `${abNo.ridge.n_samples}条 / ${abNo.ridge.n_vents}区`, abNo.ridge, abNo.gbdt],
+        ["H₂ 剔除 Lost City 消融（含岩性）", `${abWith.ridge.n_samples}条 / ${abWith.ridge.n_vents}区`, abWith.ridge, abWith.gbdt],
+        ["H₂ 按构造区/洋脊段分组留出（不含岩性）", `${regNo.ridge.n_samples}条 / ${regNo.ridge.n_vents}区`, regNo.ridge, regNo.gbdt],
+        ["H₂ 按构造区/洋脊段分组留出（含岩性）", `${regWith.ridge.n_samples}条 / ${regWith.ridge.n_vents}区`, regWith.ridge, regWith.gbdt],
+        ["H₂ 按来源论文分组留出（不含岩性）", `${papNo.ridge.n_samples}条 / ${papNo.ridge.n_vents}区`, papNo.ridge, papNo.gbdt],
+      ];
+      sensCard = el("div", { class: "card" },
+        el("h3", { style: "margin-bottom:6px" }, "v6.0 稳健性消融：剔除 Lost City（占超基性 H₂ 59%）+ 跨构造区 / 跨论文泛化验证"),
+        el("div", { class: "data-table-wrap" },
+          el("table", { class: "dark-table", style: "font-size:.82rem" },
+            el("thead", null, el("tr", null, ...["敏感性 / 泛化方案", "样本/区", "Ridge 样本 R² (区 RMSE / ρ)", "GBDT 样本 R² (区 RMSE / ρ)"].map(h => el("th", null, h)))),
+            el("tbody", null, ...sensRows.map(([lbl, cnt, mr, mg]) =>
+              el("tr", null,
+                el("td", { style: "text-align:left" }, el("strong", null, lbl)),
+                el("td", null, cnt),
+                el("td", null, `${mr.r2_sample.toFixed(3)} (RMSE ${mr.rmse_vent_median.toFixed(3)} · ρ=${mr.spearman_vent_median.toFixed(3)})`),
+                el("td", null, `${mg.r2_sample.toFixed(3)} (RMSE ${mg.rmse_vent_median.toFixed(3)} · ρ=${mg.spearman_vent_median.toFixed(3)})`)
+              )
+            ))
+          )
+        )
+      );
+    }
+
+    // Analytical Thermodynamic Reference ΔG_r(T) card (strictly marked as calculated estimates!)
+    const th = ml.task_b_gas_regression.thermodynamics_methanogenesis;
+    let thermoCard = null;
+    if (th && th.by_rock && th.by_rock.length) {
+      thermoCard = el("div", { class: "card" },
+        el("h3", { style: "margin-bottom:6px" }, `原位反应自由能一级热力学参考：${th.reaction}（计算值 · 非实测）`),
+        el("p", { class: "card-sub", style: "margin-bottom:6px" }, `${th.thermo_data}。${th.assumptions}`),
+        el("div", { class: "data-table-wrap" },
+          el("table", { class: "dark-table", style: "font-size:.82rem" },
+            el("thead", null, el("tr", null, ...["宿主岩类别", "有效端元样", "独立区数", "样品中位 ΔG_r (kJ/mol)", "按区等权中位 ΔG_r", "IQR (Q25–Q75)", "放能比例 (ΔG_r < 0)"].map(h => el("th", null, h)))),
+            el("tbody", null, ...th.by_rock.map(r =>
+              el("tr", null,
+                el("td", null, el("strong", { style: r.rock_cat === "ultramafic" ? "color:var(--accent-bright)" : "" }, r.rock_cat)),
+                el("td", null, r.n_samples),
+                el("td", null, r.n_vents),
+                el("td", null, fmtNum(r.median_dGr_kJ_mol, 1)),
+                el("td", { style: "color:var(--accent-bright);font-weight:600" }, fmtNum(r.vent_median_dGr_kJ_mol, 1)),
+                el("td", null, `${fmtNum(r.q25_kJ_mol, 1)} 至 ${fmtNum(r.q75_kJ_mol, 1)}`),
+                el("td", null, `${r.exergonic_pct}%`)
+              )
+            ))
+          )
+        )
+      );
+    }
 
     // Rainbow & Lost City Holdout Spotlight
     const spotMap = new Map();
@@ -6084,7 +6431,7 @@ const MLView = {
       wrapChartCard("酸碱度 pH 部分依赖图 (PDP)", "高 pH 区间伴随 CH₄ 显著抬升（对应碱性蛇纹石化与沉积物缓冲体系）", pdpPhSvg, ["pH", "H2_mean_log10", "CH4_mean_log10"], h2.pdp_T_pH.pH.grid.map((g, i) => [g, h2.pdp_T_pH.pH.mean_log10[i], ch4.pdp_T_pH.pH.mean_log10[i]]), "task_b_pdp_pH")
     );
 
-    host.replaceChildren(perfCard, spotCard, grid);
+    host.replaceChildren(...[perfCard, sensCard, spotCard, thermoCard, grid].filter(Boolean));
   },
 
   buildPdpSVG(d1, d2, xLabel, title, width = 620, height = 340) {
@@ -6129,8 +6476,8 @@ const MLView = {
     ];
 
     const warn = el("div", { class: "card" },
-      el("h3", { style: "margin-bottom:6px;color:var(--cat-warn)" }, "任务 C｜宿主岩二分类（超基性岩 vs 基性岩 · 严格探索性分析）"),
-      el("div", { class: "notice-box" }, el("strong", null, "样本量局限提示："), tc.caveat),
+      el("h3", { style: "margin-bottom:6px;color:var(--cat-warn)" }, `任务 C｜宿主岩二分类（超基性岩 vs 基性岩 · ${tc.validation}）`),
+      el("div", { class: "notice-box" }, el("strong", null, "样本量局限与一致核验："), tc.caveat),
       el("div", { class: "data-table-wrap" },
         el("table", { class: "dark-table" },
           el("thead", null, el("tr", null, ...["模型配置", "独立热液区 (超基性/基性)", "AUROC", "Balanced Acc", "Macro-F1", "超基性 F1", "混淆矩阵 [[TN,FP],[FN,TP]]"].map(h => el("th", null, h)))),
@@ -6356,11 +6703,14 @@ const DossierPanel = {
     }
 
     const r = v.ranges || {};
+    const lp = v.lithology_profile || {};
     const badges = [
       el("span", { class: "badge badge-teal" }, v.host_rock_zh),
       el("span", { class: "badge" }, v.tectonic_zh),
       el("span", { class: "badge" }, v.activity_zh),
       v.serp_evidence_tier ? el("span", { class: "badge badge-accent" }, v.serp_evidence_tier.split("·")[0]) : null,
+      lp.lithology_conflict ? el("span", { class: "badge badge-warn" }, "跨库岩性冲突") : null,
+      v.sample_counts && v.sample_counts.coord_review_total ? el("span", { class: "badge badge-warn" }, `坐标>10km待核 ${v.sample_counts.coord_review_total}`) : null,
       v.qc_flags && v.qc_flags.length ? el("span", { class: "badge badge-warn" }, `质检提醒 ${v.qc_flags.length}`) : null,
     ].filter(Boolean);
 
@@ -6424,6 +6774,8 @@ const DossierPanel = {
       el("div", { class: "dossier-subtitle" }, v.aliases && v.aliases.length ? `别名：${v.aliases.join(" / ")}` : `${v.ocean_zh} · ${v.region}`),
       el("div", { class: "dossier-badges" }, badges),
       el("div", { class: "human-summary" }, humanPortrait),
+      lp.lithology_conflict_note ? el("div", { class: "notice-box", style: "margin:0 0 8px;padding:7px 10px;font-size:.82rem" }, el("strong", null, "跨库岩性冲突："), lp.lithology_conflict_note) : null,
+      v.proximity_ultramafic_note ? el("div", { class: "notice-box", style: "margin:0 0 8px;padding:7px 10px;font-size:.82rem" }, el("strong", null, "近邻线索隔离提示："), v.proximity_ultramafic_note) : null,
       v.serp_type_hint ? el("div", { class: "notice-box info", style: "margin:0 0 10px;padding:7px 10px;font-size:.84rem" }, el("strong", null, "蛇纹石化分型："), v.serp_type_hint) : null,
       kpis,
       el("div", { class: "dossier-section-title" }, "空间与地质元数据"),
@@ -6614,9 +6966,10 @@ const IndexView = {
     const sms = state.indexes.sulfidesByVent.get(v.id) || [];
     const refs = state.indexes.refsByVent.get(v.id) || [];
 
+    const lp = v.lithology_profile || {};
     const infoCard = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, `${v.name} `, el("code", { style: "color:var(--text-muted)" }, v.id)),
+        el("h3", null, `${v.name} `, el("code", { style: "color:var(--text-muted)" }, v.id), v.source_row ? el("span", { style: "font-size:.78rem;color:var(--text-muted);margin-left:8px" }, `(InterRidge 行 ${v.source_row})`) : null),
         el("div", { class: "chart-actions" },
           el("button", { onClick: () => { state.tab = "map"; Router.syncToURL(); App.renderActiveTab(); setTimeout(() => MapView.focusVent(v.id, 8), 40); } }, "在地图定位"),
           samples.length ? el("button", { onClick: () => Dialogs.openUnmergedDialog(v.id) }, "查看未合并记录") : null,
@@ -6624,12 +6977,27 @@ const IndexView = {
         )
       ),
       el("div", { class: "dossier-badges" },
-        el("span", { class: "badge badge-teal" }, `MARHYS宿主岩：${v.host_rock_zh}`),
-        v.usgs_host_rock_zh ? el("span", { class: "badge badge-purple" }, `USGS矿床岩性：${v.usgs_host_rock_zh}`) : null,
+        el("span", { class: "badge badge-teal" }, `MARHYS 名称匹配岩性：${v.host_rock_zh}`),
+        v.usgs_host_rock_zh ? el("span", { class: "badge badge-purple" }, `USGS 矿床岩性：${v.usgs_host_rock_zh}`) : null,
         el("span", { class: "badge" }, `${v.ocean_zh} · ${v.region}`),
         el("span", { class: "badge" }, `${v.tectonic_zh} · ${v.activity_zh}`),
-        v.serp_evidence_tier ? el("span", { class: "badge badge-accent" }, v.serp_evidence_tier) : null
+        v.serp_evidence_tier ? el("span", { class: "badge badge-accent" }, v.serp_evidence_tier) : null,
+        lp.evidence_confidence ? el("span", { class: lp.lithology_conflict ? "badge badge-warn" : "badge" }, `证据可信度：${lp.evidence_confidence}`) : null
       ),
+      lp.lithology_conflict_note ? el("div", { class: "notice-box", style: "margin:6px 0 8px" }, lp.lithology_conflict_note) : null,
+      v.proximity_ultramafic_note ? el("div", { class: "notice-box", style: "margin:6px 0 8px" }, v.proximity_ultramafic_note) : null,
+      lp.exposed_lithology ? el("div", { class: "data-table-wrap", style: "margin:8px 0" },
+        el("table", { class: "dark-table", style: "font-size:.81rem" },
+          el("thead", null, el("tr", null, el("th", null, "出露岩性 (exposed)"), el("th", null, "深部基底 (basement)"), el("th", null, "反应围岩 (MARHYS)"), el("th", null, "矿床围岩 (USGS)"), el("th", null, "蛇纹石化证据状态"))),
+          el("tbody", null, el("tr", null,
+            el("td", { style: "white-space:normal;text-align:left" }, lp.exposed_lithology),
+            el("td", null, lp.basement_lithology || "未知"),
+            el("td", null, lp.reaction_zone_lithology || "未知"),
+            el("td", null, lp.deposit_host_lithology || "无"),
+            el("td", { style: "white-space:normal;text-align:left" }, lp.serpentinization_evidence_state || "未知")
+          ))
+        )
+      ) : null,
       v.host_rock_raw_terms.length ? el("p", { class: "card-sub" }, el("strong", null, "宿主岩原始依据："), v.host_rock_raw_terms.join("；")) : null,
       v.description ? el("p", { class: "card-sub", style: "margin-bottom:6px" }, el("strong", null, "InterRidge 地质描述（原文溯源）："), v.description) : null,
       v.biology ? el("p", { class: "card-sub", style: "margin-bottom:0" }, el("strong", null, "生物群落注记（原文）："), v.biology) : null
@@ -6947,11 +7315,159 @@ const SerpView = {
           el("dt", null, "温度范围"), el("dd", null, "350 – 382 °C（高温黑烟囱）"),
           el("dt", null, "酸碱度 pH"), el("dd", null, "2.4 – 3.5（强酸性，受金属络合与高温水岩平衡控制）"),
           el("dt", null, "特征气体"), el("dd", null, "极高 H₂（16–25 mmol/kg）、高 CH₄、高 CO₂"),
-          el("dt", null, "热液产物"), el("dd", null, "富 Cu–Fe–Co–Ni–Au 海底块状硫化物烟囱"),
-          el("dt", null, "对照价值"), el("dd", null, "与玄武岩黑烟囱对照，可解耦「温度/岩浆」与「超基性围岩」对 H₂/CH₄ 的贡献")
+          el("dt", null, "热液产物"), el("dd", null, "富 Cu–Fe–Co–Ni–Au 海底块状硫化物烟囱（注意统计对争议区岩性标签敏感）"),
+          el("dt", null, "对照价值"), el("dd", null, "与同等高温玄武岩黑烟囱对照时，仍需同时控制压力、盐度、相分离与混合程度")
         )
       )
     );
+
+    // 1b. v6.0 Lost City Traceable Entity-Event-Sample-Aliquot Showcase (Evans 2024 + PANGAEA 744519 + Lang 2018 + Experiments)
+    const lcShow = state.db.lost_city_showcase;
+    let lcShowcaseCard = null;
+    if (lcShow) {
+      const lcTab = this.lcSub || "evans";
+      const lcTabs = [
+        ["evans", `① Evans 2024 过渡金属对照 (${(lcShow.evans_2024_natural || []).length}样)`],
+        ["solids", `② 烟囱固相 PANGAEA 744519 (${(lcShow.pangaea_744519_solids || []).length}件) & Aquino 2024`],
+        ["carbon", `③ Lang 2018 碳同位素 ¹³C/¹⁴C (${(lcShow.lang_2018_carbon || []).length}项)`],
+        ["exp", `④ 水岩与前生命模拟实验 (${(lcShow.experiments || []).length}组 · 与天然样隔离)`],
+        ["schema", "⑤ 七级可追溯实体模型"],
+      ];
+      const lcNav = el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px" },
+        ...lcTabs.map(([k, lbl]) => el("button", {
+          class: `ctrl-btn${lcTab === k ? " active" : ""}`, style: "padding:4px 9px;font-size:.8rem",
+          onClick: () => { this.lcSub = k; this.render(container); },
+        }, lbl))
+      );
+
+      let lcBody = null;
+      if (lcTab === "evans") {
+        const prov = lcShow.evans_2024_provenance || {};
+        const sw = lcShow.evans_2024_seawater || {};
+        lcBody = el("div", null,
+          el("div", { class: "notice-box info", style: "margin:0 0 8px;font-size:.82rem" },
+            el("strong", null, `来源：${prov.lit_id} (DOI: ${prov.doi}) · 航次 ${prov.cruise}`), " — ", prov.preservation, " ",
+            el("strong", { style: "color:var(--cat-warn)" }, prov.dual_fe_note)
+          ),
+          el("div", { style: "margin-bottom:8px" },
+            el("button", {
+              class: "ctrl-btn", style: "font-size:.8rem",
+              onClick: () => exportCSV("lost_city_evans2024_crosswalk.csv",
+                ["Evans2024样品号", "站内MARHYS候选号", "站内i", "关联等级", "烟囱", "T(°C)", "pH(25°C)", "站内旧H2(µmol/kg)", "站内旧Fe(µmol/kg)", "Evans表3实测Fe(µmol/kg)", "表3实测Ni(nmol/kg)", "表3实测Co(nmol/kg)", "表3实测Cu(nmol/kg)", "表3实测Zn(nmol/kg)", "表3实测Mo(nmol/kg)", "表3实测W(nmol/kg)", "表4端元Fe(µmol/kg)", "表4端元Ni(nmol/kg)", "表4端元Co(nmol/kg)"],
+                lcShow.evans_2024_natural.map(r => [r.sample_id, r.marhys_candidate, r.marhys_i ?? "", r.link_level, r.chimney, r.T_C, r.pH_25C, r.marhys_H2_umol ?? "", r.marhys_Fe_umol ?? "", `${r.t3_meas.Fe_umol}±${r.t3_meas.Fe_err}`, `${r.t3_meas.Ni_nmol}±${r.t3_meas.Ni_err}`, `${r.t3_meas.Co_nmol}±${r.t3_meas.Co_err}`, `${r.t3_meas.Cu_nmol}±${r.t3_meas.Cu_err}`, `${r.t3_meas.Zn_nmol}±${r.t3_meas.Zn_err}`, `${r.t3_meas.Mo_nmol}±${r.t3_meas.Mo_err}`, r.t3_meas.W_nmol, r.t4_em.Fe_umol, r.t4_em.Ni_nmol, r.t4_em.Co_nmol])
+              ),
+            }, "导出 Evans 2024 表 3 / 表 4 与 MARHYS 编号对照 CSV")
+          ),
+          el("div", { class: "data-table-wrap", style: "max-height:360px" },
+            el("table", { class: "dark-table", style: "font-size:.8rem" },
+              el("thead", null, el("tr", null, ...["Evans2024 样品号", "站内 MARHYS 候选", "烟囱 / T / pH", "站内旧 Fe (µmol/kg)", "表3 实测 Fe (µmol/kg)", "表3 实测 Ni / Co (nmol/kg)", "表3 Cu / Zn / Mo / W (nmol/kg)", "表4 端元 Fe / Ni / Co", "关联审核说明"].map(h => el("th", null, h)))),
+              el("tbody", null,
+                ...(lcShow.evans_2024_natural || []).map(r =>
+                  el("tr", { style: r.sample_id === "J2-361-CGTWu" ? "background:rgba(255,194,122,0.08)" : "" },
+                    el("td", null, el("code", { style: "color:var(--accent-bright)" }, r.sample_id)),
+                    el("td", null, r.marhys_i !== null ? el("a", { href: "javascript:void(0)", onClick: () => Dialogs.openSampleDetail(r.marhys_i) }, `${r.marhys_candidate} (#${r.marhys_i})`) : r.marhys_candidate),
+                    el("td", null, `${r.chimney.split(" ")[0]} · ${r.T_C}°C · pH ${r.pH_25C}`),
+                    el("td", { style: r.marhys_Fe_umol !== null ? "color:var(--cat-warn);font-weight:600" : "color:var(--text-muted)" }, r.marhys_Fe_umol !== null ? `${r.marhys_Fe_umol}` : "原库缺失"),
+                    el("td", { style: "color:var(--accent-bright);font-weight:600" }, `${r.t3_meas.Fe_umol} ± ${r.t3_meas.Fe_err}`),
+                    el("td", null, `Ni ${r.t3_meas.Ni_nmol}±${r.t3_meas.Ni_err} · Co ${r.t3_meas.Co_nmol}±${r.t3_meas.Co_err}`),
+                    el("td", null, `${r.t3_meas.Cu_nmol} / ${r.t3_meas.Zn_nmol} / ${r.t3_meas.Mo_nmol} / ${r.t3_meas.W_nmol}`),
+                    el("td", null, `${r.t4_em.Fe_umol} µM / ${r.t4_em.Ni_nmol} / ${r.t4_em.Co_nmol} nM`),
+                    el("td", { style: "white-space:normal;min-width:190px;max-width:260px;text-align:left;font-size:.76rem;color:var(--text-secondary)" }, r.link_level)
+                  )
+                ),
+                el("tr", { style: "background:rgba(135,185,241,0.06)" },
+                  el("td", null, el("strong", null, sw.sample_id)),
+                  el("td", null, "海水参照（单列）"),
+                  el("td", null, `${sw.T_C}°C · pH ${sw.pH_25C}`),
+                  el("td", null, "—"),
+                  el("td", null, sw.Fe_umol),
+                  el("td", null, `Ni ${sw.Ni_nmol} · Co ${sw.Co_nmol}`),
+                  el("td", null, `${sw.Cu_nmol} / ${sw.Zn_nmol} / ${sw.Mo_nmol} / ${sw.W_nmol}`),
+                  el("td", null, "—"),
+                  el("td", { style: "white-space:normal;font-size:.76rem" }, sw.note)
+                )
+              )
+            )
+          )
+        );
+      } else if (lcTab === "solids") {
+        lcBody = el("div", null,
+          el("div", { class: "data-table-wrap", style: "margin-bottom:10px" },
+            el("table", { class: "dark-table", style: "font-size:.8rem" },
+              el("thead", null, el("tr", null, ...["航次事件", "样品编号", "固相分层", "⁸⁷Sr/⁸⁶Sr ± e", "δ¹³C_carb", "δ¹⁸O_carb", "δ¹⁸O_bulk(SMOW)", "δ¹⁸O_brucite(SMOW)"].map(h => el("th", null, h)))),
+              el("tbody", null, ...(lcShow.pangaea_744519_solids || []).map(r =>
+                el("tr", null,
+                  el("td", null, r.event),
+                  el("td", null, el("code", { style: "color:var(--accent-bright)" }, r.sample_id)),
+                  el("td", null, r.phase_class),
+                  el("td", null, `${r.sr87_86.toFixed(6)} ± ${r.sr87_86_err.toFixed(6)}`),
+                  el("td", null, fmtNum(r.d13C_carb_PDB, 2)),
+                  el("td", null, fmtNum(r.d18O_carb_PDB, 2)),
+                  el("td", null, fmtNum(r.d18O_bulk_SMOW, 2)),
+                  el("td", null, r.d18O_brucite_SMOW !== null ? fmtNum(r.d18O_brucite_SMOW, 1) : "—")
+                )
+              ))
+            )
+          ),
+          ...(lcShow.aquino_2024_notes || []).map(a =>
+            el("div", { class: "notice-box", style: "margin:0 0 8px;font-size:.82rem" },
+              el("strong", null, `${a.lit_id} · ${a.title} (DOI: ${a.doi})：`), a.verified_findings,
+              el("div", { style: "color:var(--cat-warn);margin-top:4px" }, `待补缺口：${a.extraction_gap}`)
+            )
+          )
+        );
+      } else if (lcTab === "carbon") {
+        lcBody = el("div", { class: "data-table-wrap" },
+          el("table", { class: "dark-table", style: "font-size:.8rem" },
+            el("thead", null, el("tr", null, ...["碳组分", "所在介质", "浓度范围", "δ¹³C (‰VPDB)", "放射性碳 F¹⁴C", "科学解读与备选说明 (Lang et al., 2018 Table 1)"].map(h => el("th", null, h)))),
+            el("tbody", null, ...(lcShow.lang_2018_carbon || []).map(r =>
+              el("tr", null,
+                el("td", null, el("strong", { style: "color:var(--accent-bright)" }, r.species)),
+                el("td", null, r.domain),
+                el("td", null, r.conc),
+                el("td", null, r.d13C_VPDB),
+                el("td", null, r.F14C),
+                el("td", { style: "white-space:normal;min-width:220px;text-align:left;font-size:.78rem;color:var(--text-secondary)" }, r.note)
+              )
+            ))
+          )
+        );
+      } else if (lcTab === "exp") {
+        lcBody = el("div", { class: "data-table-wrap" },
+          el("table", { class: "dark-table", style: "font-size:.8rem" },
+            el("thead", null, el("tr", null, ...["实验编号 / 文献", "类型", "固相反应物", "T / P / 时长 / pH", "H₂ (mmol/kg) · Fe / Ni / Co", "对照与产物矿相"].map(h => el("th", null, h)))),
+            el("tbody", null, ...(lcShow.experiments || []).map(r =>
+              el("tr", null,
+                el("td", { style: "white-space:normal;text-align:left" }, el("code", { style: "color:var(--cat-relation)" }, r.exp_id), el("div", { style: "font-size:.75rem;color:var(--text-muted)" }, `${r.paper} (${r.doi})`)),
+                el("td", { style: "white-space:normal;max-width:130px;text-align:left" }, r.category),
+                el("td", { style: "white-space:normal;max-width:190px;text-align:left" }, r.solid_reactant),
+                el("td", null, `${r.T_C}°C · ${r.P_bar} bar · ${r.duration}${r.pH_25C !== null ? ` · pH ${r.pH_25C}` : ""}`),
+                el("td", null, r.H2_mmol !== null ? `H₂=${r.H2_mmol} · Fe ${r.Fe_umol} µM · Ni ${r.Ni_nmol} nM · Co ${r.Co_nmol} nM` : "见原文（未补录数值列留空）"),
+                el("td", { style: "white-space:normal;min-width:210px;text-align:left;font-size:.77rem;color:var(--text-secondary)" }, `${r.alteration_phase}；${r.control_blank}`)
+              )
+            ))
+          )
+        );
+      } else {
+        lcBody = el("div", { class: "data-table-wrap" },
+          el("table", { class: "dark-table", style: "font-size:.82rem" },
+            el("thead", null, el("tr", null, el("th", null, "实体层级"), el("th", null, "Lost City (VF-411) 可追溯样例"))),
+            el("tbody", null, ...(lcShow.entity_schema || []).map(s =>
+              el("tr", null, el("td", null, el("strong", { style: "color:var(--accent-bright)" }, s.level)), el("td", { style: "white-space:normal;text-align:left" }, s.example))
+            ))
+          )
+        );
+      }
+
+      lcShowcaseCard = el("div", { class: "card", style: "border-color:rgba(106,241,200,0.4)" },
+        el("div", { class: "card-head" },
+          el("h3", null, "Lost City（VF-411）可追溯实体–采样–分样–重测–固相示范库（v6.0）"),
+          el("span", { class: "badge badge-accent" }, "原始值 / 重测值 / 端元 / 实验严格分列")
+        ),
+        lcNav,
+        lcBody
+      );
+    }
 
     const cmpBarCard = el("div", { class: "card", style: "padding:12px 16px" },
       el("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px" },
@@ -7113,13 +7629,13 @@ const SerpView = {
           el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, tabGeo, tabMic, expIodp)
         ),
         el("p", { class: "card-sub" },
-          "直接取自 PANGAEA 官方开放仓储（", iodp.license, "），展示 Lost City 正下方亚特兰蒂斯地块海底钻孔（M0068–M0076）的蛇纹岩/橄榄岩全岩化学（烧失量 LOI 直接反映蛇纹石化水化程度）及岩石内部微生物细胞丰度。"
+          "直接取自 PANGAEA 官方开放仓储（", iodp.license, "），属 Lost City 周边亚特兰蒂斯地块深钻岩心（M0068–M0076，与热液区内烟囱实采严格分层，绝不自动配给喷口）。注意：全岩烧失量（LOI）受碳酸盐及其他挥发分共同影响，不可简单等同于纯蛇纹石化程度。"
         ),
         el("div", { class: "data-table-wrap", style: "max-height:380px" }, tbl)
       );
     }
 
-    container.replaceChildren(duo, cmpBarCard, chartsGrid, censusCard, iodpCard);
+    container.replaceChildren(...[duo, lcShowcaseCard, cmpBarCard, chartsGrid, censusCard, iodpCard].filter(Boolean));
   },
 };
 
@@ -7607,13 +8123,13 @@ const GlossaryView = {
       src: "Charlou et al. (2002) Chemical Geology; Douville et al. (2002) Chemical Geology; Seyfried et al. (2011) GCA; MARHYS 4.0",
     },
     {
-      cat: "热液环境与流体化学", zh: "端元流体与 Mg=0 外推", en: "End-member Fluid (EM) & Mg=0 Extrapolation",
-      text: "扣除采样过程中混入的冷背景海水后推算出的纯热液流体组成。由于高温水岩反应几乎完全消耗海水中的 Mg²⁺（纯端元 Mg ≈ 0），而背景海水 Mg ≈ 53 mmol/kg，常规做法是对同一喷口多瓶样品作组分–Mg 线性回归并外推至 Mg=0。",
-      detail: "需注意：低温强碱系统（如 Lost City）或次表层发生 Mg 硅酸盐沉淀/溶解时，Mg=0 线性外推可能引入偏差；不同文献外推模型亦存在差异。本库在图表与数据表中均严格区分 EM（端元）与 HF（原位实测）。",
+      cat: "热液环境与流体化学", zh: "端元流体与 Mg=0 外推", en: "End-member Fluid (EM) & Mg Extrapolation",
+      text: "扣除采样过程中混入的冷背景海水后推算出的纯热液流体组成。传统高温黑烟囱常按 Mg=0 线性回归外推，但全库 1,600 条 MARHYS EM 记录中实际 Mg=0 为 1,252 条、Mg 缺失 324 条、Mg>0 有 24 条，表明并非所有文献均采用统一外推口径。",
+      detail: "对于 Lost City 这类低温碱性热液，Mg 去除、海水混合与水镁石沉淀均需单独考虑（Aquino et al., 2022）；端元温度（Tsample/Tmax/Tcalc）与 pH（25°C 常压 vs 原位计算）也需分列核查。本库严格区分 EM 与 HF，并保留每条记录的实际 Mg 状态。",
       eq: "C_EM = (C_sample − f_sw · C_sw) / (1 − f_sw),  f_sw = Mg_sample / Mg_sw",
       related: ["检出限标记（BDL）", "相分离（沸腾与超临界分相）", "宿主岩类型"],
       vents: ["Lost City", "Rainbow", "TAG", "Lucky Strike"],
-      src: "Von Damm et al. (1985) GCA; German & Von Damm (2014) Treatise on Geochemistry; Diehl & Bach (2020) G-Cubed",
+      src: "Von Damm et al. (1985) GCA; Aquino et al. (2022) GCA; German & Von Damm (2014); Diehl & Bach (2020) G-Cubed",
     },
     {
       cat: "热液环境与流体化学", zh: "相分离（沸腾与超临界分相）", en: "Phase Separation (Subcritical Boiling & Supercritical Condensation)",
@@ -7655,7 +8171,7 @@ const GlossaryView = {
     {
       cat: "矿床与矿物产物", zh: "海底块状硫化物（SMS）", en: "Seafloor Massive Sulfides",
       text: "高温酸性热液流体喷出海底遇冷海水急剧混合冷却，溶解的 Fe、Cu、Zn、Co、Ni、Au、Ag 与 H₂S 快速过饱和沉淀形成的金属硫化物烟囱与矿丘集合体。USGS SMS-MetalML v1.1 收录全球 1,968 条实测样品。",
-      detail: "超基性岩宿主块状硫化物矿床（如 Rainbow、Logatchev、Ashadze）较玄武岩宿主矿床显著富集 Cu、Co、Ni 与 Au，具有鲜明的地幔围岩地球化学印记。",
+      detail: "跨岩性金属富集统计高度依赖岩性标签与采样权重：在 USGS 原始超基性组（246 条）中，跨库冲突的 Snake Pit 与 Beebe 占 54.5%，样品级 Co 中位数（140 ppm）反而低于 MORB（169 ppm）；暂排冲突区或改按热液区等权后 Co/Ni 才明显上升。须结合三维动态统计审慎解读。",
       eq: null,
       related: ["黄铜矿与黄铁矿", "硫化物堆积丘与区带精炼", "Rainbow 型热液系统"],
       vents: ["Rainbow", "Logatchev-1", "TAG", "Lucky Strike", "Ashadze-1"],
@@ -7672,9 +8188,9 @@ const GlossaryView = {
     },
     {
       cat: "矿床与矿物产物", zh: "黄铜矿与黄铁矿", en: "Chalcopyrite (CuFeS₂) & Pyrite (FeS₂)",
-      text: "海底块状硫化物矿体最核心的两种金属硫化物。黄铜矿主要在 300–380 °C 高温烟囱内壁定向结晶，指示高温中心流体通道；黄铁矿与白铁矿构成矿丘外围与主体骨架。",
-      detail: "在矿丘长期演化过程中，后期高温流体自下而上淋滤交代低温闪锌矿并重新沉淀高温黄铜矿，导致矿体内部呈现核部富铜、外部富锌的典型矿物分带。",
-      eq: "Cu⁺ + Fe²⁺ + 2 H₂S → CuFeS₂ + 3 H⁺ + e⁻",
+      text: "海底块状硫化物矿体最核心的两种金属硫化物。黄铜矿（CuFeS₂）在 Cu–Fe–Zn 元素质量归一化三元组成图中理论坐标为 Cu 53.23%、Fe 46.77%、Zn 0%（位于 Cu–Fe 边中段而非纯 Cu 顶点）；黄铁矿与白铁矿构成矿丘主体骨架。",
+      detail: "仅靠 Cu、Fe、Zn 元素含量无法直接区分黄铁矿、磁黄铁矿与白铁矿，必须结合 XRD、拉曼光谱或电子探针显微判相；Cu–Fe–Zn 三元图应称为元素三元组成图而非热力学相图。",
+      eq: "CuFeS₂ 质量归一化：w(Cu) = 53.23%, w(Fe) = 46.77%, w(Zn) = 0%",
       related: ["海底块状硫化物（SMS）", "硫化物堆积丘与区带精炼", "闪锌矿与硬石膏 / 重晶石"],
       vents: ["Rainbow", "Logatchev-1", "TAG", "Snake Pit"],
       src: "Tivey (1995, 2007) AGU Monograph 91 / Oceanography; Hannington et al. (2005); USGS SMS-MetalML",
@@ -7762,13 +8278,13 @@ const GlossaryView = {
       src: "Früh-Green et al. (2018) Nature Communications; Brazelton et al. (2022) PNAS; PANGAEA IODP Exp 357",
     },
     {
-      cat: "微生物与生命起源作用", zh: "LUCA 与碱性热液起源假说", en: "LUCA & Alkaline Hydrothermal Vent Origin",
-      text: "最后共同祖先（LUCA）的比较基因组学分析提示早期生命可能为嗜热/中温厌氧、依赖 H₂/CO₂ 反应、Fe–S 金属簇催化与跨膜质子梯度的化能自养生物。Lost City 型碱性蛇纹石化喷口天然提供持续 H₂ 源、与原始偏酸性海洋间的 ΔpH 梯度及无机微孔沉淀壁，是前生命化学与早期代谢演化的核心地质模型之一。",
-      detail: "需保持审慎的科学评估视角：碱性热液假说在碳固定与能量耦联方面优势突出，但针对原始脂质膜稳定性、高盐条件下核酸聚合浓缩等问题，仍需与浅海干湿循环及深部裂隙热泳浓缩模型综合检验。",
-      eq: "天然跨界质子势：ΔpH = pH_vent (9–11) − pH_ocean (5–6) ≈ 3–5",
+      cat: "微生物与生命起源作用", zh: "LUCA 与生命起源分层框架", en: "LUCA vs Origin of Life (4-Tier Framework)",
+      text: "LUCA（最后共同祖先）是现存细菌与古菌的共同祖先，根据 Moody et al. (2024) 比较基因组重建，它生活在约 4.2 Ga 并已具备相当复杂的细胞代谢、核糖体与防御系统，绝不等同于非生物前生命化学的“生命起源起点”。",
+      detail: "本库严格将相关研究划分为四个独立层次：① 前生命化学（非生物有机合成与矿物催化）→ ② 原始代谢演化与实验模拟 → ③ LUCA 祖先基因组重建 → ④ 现代热液生态观测（Lang et al., 2018）。高浓度 H₂/CH₄ 或存在 Fe–S 矿物本身均不能直接证明非生物成因或生命起源。",
+      eq: "前生命化学 ≠ 原始代谢模拟 ≠ LUCA 祖先重建 ≠ 现代热液生态",
       related: ["Lost City 型热液系统", "产甲烷古菌与乙酰辅酶 A 途径", "铁镍合金（Awaruite）", "非生物有机合成（FTT）"],
-      vents: ["Lost City", "Old City", "Prony Bay"],
-      src: "Martin et al. (2008) Nature Reviews Microbiology; Russell et al. (2014) Astrobiology; Sojo et al. (2016) Astrobiology; Moody et al. (2024) Nat. Ecol. Evol.",
+      vents: ["Lost City", "Rainbow", "Prony Bay"],
+      src: "Moody et al. (2024) Nat. Ecol. Evol. 10.1038/s41559-024-02461-1; Lang et al. (2018) Sci. Rep. 10.1038/s41598-017-19002-5; Helmbrecht et al. (2025)",
     },
   ],
 
