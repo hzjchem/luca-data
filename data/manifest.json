@@ -2,8 +2,8 @@
   "site_name": "guasstasp's LUCA data",
   "built_at": "2026-12-23",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1652258,
-  "all_total_bytes": 4133356,
+  "boot_total_bytes": 1762387,
+  "all_total_bytes": 4252167,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -148,14 +148,14 @@
     "sources": {
       "tier": "boot",
       "desc": "数据来源、版本与许可证清单",
-      "raw_bytes": 17812,
-      "gz_bytes": 6997,
-      "gz_sha256": "99ccc5fcaa4e49bdff38b080e7b2fc6596a8577735a48eeb55e0dc0f5b8aad55",
+      "raw_bytes": 32965,
+      "gz_bytes": 12025,
+      "gz_sha256": "6d4fb090976b54faa21d3ed5b9de65ed92fa0e122ee8c4a48c479f99ccd87f8a",
       "parts": [
         {
           "file": "data/sources.json.gz.part0",
-          "bytes": 6997,
-          "sha256": "99ccc5fcaa4e49bdff38b080e7b2fc6596a8577735a48eeb55e0dc0f5b8aad55"
+          "bytes": 12025,
+          "sha256": "6d4fb090976b54faa21d3ed5b9de65ed92fa0e122ee8c4a48c479f99ccd87f8a"
         }
       ]
     },
@@ -218,14 +218,14 @@
     "literature_screened": {
       "tier": "boot",
       "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
-      "raw_bytes": 722214,
-      "gz_bytes": 188404,
-      "gz_sha256": "2e35abee34b308144d0b35a0c98747e2248ed14e59df0f293d6a3e036b63200b",
+      "raw_bytes": 1009419,
+      "gz_bytes": 271888,
+      "gz_sha256": "b8d2c5d8f86b185c8fd4a74783c080229d7f03a2f9ed91b126148ae10a19eb5e",
       "parts": [
         {
           "file": "data/literature_screened.json.gz.part0",
-          "bytes": 188404,
-          "sha256": "2e35abee34b308144d0b35a0c98747e2248ed14e59df0f293d6a3e036b63200b"
+          "bytes": 271888,
+          "sha256": "b8d2c5d8f86b185c8fd4a74783c080229d7f03a2f9ed91b126148ae10a19eb5e"
         }
       ]
     },
@@ -288,14 +288,14 @@
     "coverage_matrix": {
       "tier": "boot",
       "desc": "全球热液区×流体×固相×同位素数据覆盖矩阵（32区聚焦 + 104区全并集 + H₂×金属共现）",
-      "raw_bytes": 110675,
-      "gz_bytes": 7407,
-      "gz_sha256": "910e759c6c7ae83d808a7383160477244b34e5d4405a71d5ada6c1405e48b022",
+      "raw_bytes": 111038,
+      "gz_bytes": 7503,
+      "gz_sha256": "04391c0140851da03a3510b378c849955df79eb77a3dac0c33d185e1e19d0263",
       "parts": [
         {
           "file": "data/coverage_matrix.json.gz.part0",
-          "bytes": 7407,
-          "sha256": "910e759c6c7ae83d808a7383160477244b34e5d4405a71d5ada6c1405e48b022"
+          "bytes": 7503,
+          "sha256": "04391c0140851da03a3510b378c849955df79eb77a3dac0c33d185e1e19d0263"
         }
       ]
     },
@@ -316,14 +316,14 @@
     "coupling_module": {
       "tier": "boot",
       "desc": "水岩反应与金属迁移耦合层（Mozgova 2005 微区 + Sevgen 2025 Zenodo + PL-06-G2 谱系 + 氧化还原相图）",
-      "raw_bytes": 125140,
-      "gz_bytes": 22170,
-      "gz_sha256": "60124dac3114f5b792883442de0a9dab5dccf7013550a95fa192496ef964e269",
+      "raw_bytes": 310414,
+      "gz_bytes": 43691,
+      "gz_sha256": "c11e00d5a6badd2f5fd89ee8f673f0e6440456c3bdbb3db760fe04bef5d539dd",
       "parts": [
         {
           "file": "data/coupling_module.json.gz.part0",
-          "bytes": 22170,
-          "sha256": "60124dac3114f5b792883442de0a9dab5dccf7013550a95fa192496ef964e269"
+          "bytes": 43691,
+          "sha256": "c11e00d5a6badd2f5fd89ee8f673f0e6440456c3bdbb3db760fe04bef5d539dd"
         }
       ]
     },
@@ -366,6 +366,20 @@
           "file": "data/fe_coupling_ml.json.gz.part0",
           "bytes": 8299,
           "sha256": "edf36f95bbb5f3a2b0c9b5e4c9eb4be4e2ee53c15ef98a8da0bec6ba7abd166f"
+        }
+      ]
+    },
+    "external_scale_ml": {
+      "tier": "lazy",
+      "desc": "大规模多库整合与万级跨产区分组 ML 基准（Barnes 2022 橄榄石 27,893 条 + 蛇纹岩 + 天然氢 + 羽流 pFe/H₂）",
+      "raw_bytes": 37743,
+      "gz_bytes": 8682,
+      "gz_sha256": "54e9c4c28d568ae3b03d8f97b56f435889688d93f02b262426812cb9fc49fd43",
+      "parts": [
+        {
+          "file": "data/external_scale_ml.json.gz.part0",
+          "bytes": 8682,
+          "sha256": "54e9c4c28d568ae3b03d8f97b56f435889688d93f02b262426812cb9fc49fd43"
         }
       ]
     },

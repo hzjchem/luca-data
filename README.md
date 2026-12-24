@@ -17,7 +17,8 @@
 | Zenodo · Sevgen et al. | 2025 | Rainbow / Broken Spur / Lost City 流体观测表 + PyGCC 混合模拟对照曲线 | CC-BY-4.0 | `10.5281/zenodo.15099258` |
 | GPlates MERDITH2021 Full-Plate Model | 2021 (13 地质时期) | 0–1000 Ma 古海岸线、古洋中脊/俯冲带板块边界 + 20 处蛇纹石化/蛇绿岩/太古宙绿岩带迁移轨迹 | CC-BY-4.0 | `10.1016/j.earscirev.2020.103477` |
 | PANGAEA · IODP Expedition 357 | 2016–2017 (11 钻孔) | Lost City 基底亚特兰蒂斯地块 19 条全岩主微量化学 + 19 条地下微生物细胞丰度 | CC-BY-3.0 | `10.14379/iodp.pr.357.2016` |
-| OpenAlex 全球学术文献强相关库 | 2026-12 | 726 篇强相关核心论文（含多热液区角色关联及水岩–金属耦合核心文献） | CC0 1.0 | `api.openalex.org` |
+| OpenAlex 全球学术文献强相关库 | 2026-12 | 975 篇强相关核心论文（含多热液区角色关联、蛇纹石化实验与水岩–金属耦合核心文献） | CC0 1.0 | `api.openalex.org` |
+| 大规模多源外部开放数据库（本轮新增） | 2009–2026 (11 套) | Barnes 2022 全球橄榄石 (27,893) + 区域天然氢 (3,225) + 阿曼莫霍面 LA-ICP-MS (2,279) + Cutts 蛇纹岩 (452) + USGS MINER (163) + 洋底/ODP209 蛇纹岩 (358) + Lang24 Cayman HOG (86) + Klevenz11 颗粒态 (47) + PlumeRaiders pFe–H₂ (22) + Schwarzenbach21 微区 (251) + Sánchez Mora22 MOR/LS (802) + 阿曼强碱泉/IODP357 团簇 (544) | CC-BY-4.0 / CC-BY-3.0 / Public Domain | Zenodo / PANGAEA / USGS ScienceBase |
 | 公开专利文献强相关库 | 2026-12 | 42 项核验公开专利（蛇纹石化产氢固碳、地质氢、深海气密采样器、高压生物反应器与 SMS 矿床） | 公共领域政府专利文献 | `patents.google.com` |
 | Peter Bird PB2002 Plate Boundaries | 2003 (`fraxen/tectonicplates`) | 1,687 条洋中脊 / 海沟 / 转换断层矢量线 | ODC-By 1.0 | `10.1029/2001GC000252` |
 | Natural Earth Land & Bathymetry | 50m / 10m | 陆地海岸线 + 200m / 2000m / 6000m / 8000m 深海等深线 | Public Domain | `naturalearthdata.com` |
