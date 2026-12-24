@@ -1,22 +1,21 @@
 {
   "site_name": "guasstasp's LUCA data",
-  "version": "6.0.0",
   "built_at": "2026-12-23",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1615653,
-  "all_total_bytes": 4088452,
+  "boot_total_bytes": 1652258,
+  "all_total_bytes": 4133356,
   "datasets": {
     "vents": {
       "tier": "boot",
       "desc": "表 A · 721 个全球热液区主表",
-      "raw_bytes": 2239504,
-      "gz_bytes": 340022,
-      "gz_sha256": "86187f4b80ca706fef0246ffc5f73034699b53f77b5aab90687cc0b52d3e302b",
+      "raw_bytes": 2279014,
+      "gz_bytes": 343134,
+      "gz_sha256": "610dded112fd73d1a152024a051bd2d44ffb1475dc4c2196ec723b7c3f9acf6f",
       "parts": [
         {
           "file": "data/vents.json.gz.part0",
-          "bytes": 340022,
-          "sha256": "86187f4b80ca706fef0246ffc5f73034699b53f77b5aab90687cc0b52d3e302b"
+          "bytes": 343134,
+          "sha256": "610dded112fd73d1a152024a051bd2d44ffb1475dc4c2196ec723b7c3f9acf6f"
         }
       ]
     },
@@ -65,14 +64,14 @@
     "census": {
       "tier": "boot",
       "desc": "全球蛇纹石化热液区普查表",
-      "raw_bytes": 25051,
-      "gz_bytes": 3001,
-      "gz_sha256": "6e7ccabca3eafad7449857411b2bb67f48a1adec3c21c963a5bae7049ecf0047",
+      "raw_bytes": 25454,
+      "gz_bytes": 3147,
+      "gz_sha256": "b4ed53ed4f9ce6bf2079b4562bd31f5ba29a2493c3400abdfea5a4bc7460baa6",
       "parts": [
         {
           "file": "data/census.json.gz.part0",
-          "bytes": 3001,
-          "sha256": "6e7ccabca3eafad7449857411b2bb67f48a1adec3c21c963a5bae7049ecf0047"
+          "bytes": 3147,
+          "sha256": "b4ed53ed4f9ce6bf2079b4562bd31f5ba29a2493c3400abdfea5a4bc7460baa6"
         }
       ]
     },
@@ -149,14 +148,14 @@
     "sources": {
       "tier": "boot",
       "desc": "数据来源、版本与许可证清单",
-      "raw_bytes": 14724,
-      "gz_bytes": 5905,
-      "gz_sha256": "230bfebe8bd02a5ccc213e7540c8267cc4ff250866dbc286e9e67b0e78615ce4",
+      "raw_bytes": 17812,
+      "gz_bytes": 6997,
+      "gz_sha256": "99ccc5fcaa4e49bdff38b080e7b2fc6596a8577735a48eeb55e0dc0f5b8aad55",
       "parts": [
         {
           "file": "data/sources.json.gz.part0",
-          "bytes": 5905,
-          "sha256": "230bfebe8bd02a5ccc213e7540c8267cc4ff250866dbc286e9e67b0e78615ce4"
+          "bytes": 6997,
+          "sha256": "99ccc5fcaa4e49bdff38b080e7b2fc6596a8577735a48eeb55e0dc0f5b8aad55"
         }
       ]
     },
@@ -219,14 +218,14 @@
     "literature_screened": {
       "tier": "boot",
       "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
-      "raw_bytes": 711624,
-      "gz_bytes": 184315,
-      "gz_sha256": "24556ff24e62c54c5020a9b103b071dacdcfb79cf14afaecaa9d31e53712add5",
+      "raw_bytes": 722214,
+      "gz_bytes": 188404,
+      "gz_sha256": "2e35abee34b308144d0b35a0c98747e2248ed14e59df0f293d6a3e036b63200b",
       "parts": [
         {
           "file": "data/literature_screened.json.gz.part0",
-          "bytes": 184315,
-          "sha256": "24556ff24e62c54c5020a9b103b071dacdcfb79cf14afaecaa9d31e53712add5"
+          "bytes": 188404,
+          "sha256": "2e35abee34b308144d0b35a0c98747e2248ed14e59df0f293d6a3e036b63200b"
         }
       ]
     },
@@ -275,42 +274,56 @@
     "deposits_summary": {
       "tier": "boot",
       "desc": "全球海底块状硫化物矿床三维动态统计与理想矿物参考（USGS SMS）",
-      "raw_bytes": 15507,
-      "gz_bytes": 4495,
-      "gz_sha256": "05b062b8755fc043c170dbdaf53a6c4399bcb639d13ff2ce64e4f49e8cc8df96",
+      "raw_bytes": 15484,
+      "gz_bytes": 4479,
+      "gz_sha256": "32b726f7de93dc1e9fb449cd0eee643ae6b888cb3400fe5a00218e6b1762293e",
       "parts": [
         {
           "file": "data/deposits_summary.json.gz.part0",
-          "bytes": 4495,
-          "sha256": "05b062b8755fc043c170dbdaf53a6c4399bcb639d13ff2ce64e4f49e8cc8df96"
+          "bytes": 4479,
+          "sha256": "32b726f7de93dc1e9fb449cd0eee643ae6b888cb3400fe5a00218e6b1762293e"
         }
       ]
     },
     "coverage_matrix": {
       "tier": "boot",
-      "desc": "全球热液区×流体×固相×同位素数据覆盖矩阵与 EM/LOD 审计（v6.0）",
-      "raw_bytes": 18976,
-      "gz_bytes": 3171,
-      "gz_sha256": "7a6cd675932642cc3a78776398f4c2bc005c87c7c24f52fef8f409e7942d2f1d",
+      "desc": "全球热液区×流体×固相×同位素数据覆盖矩阵（32区聚焦 + 104区全并集 + H₂×金属共现）",
+      "raw_bytes": 110675,
+      "gz_bytes": 7407,
+      "gz_sha256": "910e759c6c7ae83d808a7383160477244b34e5d4405a71d5ada6c1405e48b022",
       "parts": [
         {
           "file": "data/coverage_matrix.json.gz.part0",
-          "bytes": 3171,
-          "sha256": "7a6cd675932642cc3a78776398f4c2bc005c87c7c24f52fef8f409e7942d2f1d"
+          "bytes": 7407,
+          "sha256": "910e759c6c7ae83d808a7383160477244b34e5d4405a71d5ada6c1405e48b022"
         }
       ]
     },
     "lost_city_showcase": {
       "tier": "boot",
       "desc": "Lost City 可追溯实体-采样-分样-重测样例（Evans 2024 + PANGAEA 744519 + Lang 2018 + 水岩实验）",
-      "raw_bytes": 22253,
-      "gz_bytes": 6919,
-      "gz_sha256": "204b23e3dad6ef3c681f320380d89ce6b3aad15c0473b6fbd0d926a0b44f4b4c",
+      "raw_bytes": 27504,
+      "gz_bytes": 8695,
+      "gz_sha256": "cfd1806fb71d3e9f07e3b8a38f3292e71158fc151ab648193154f5c70bae6ce2",
       "parts": [
         {
           "file": "data/lost_city_showcase.json.gz.part0",
-          "bytes": 6919,
-          "sha256": "204b23e3dad6ef3c681f320380d89ce6b3aad15c0473b6fbd0d926a0b44f4b4c"
+          "bytes": 8695,
+          "sha256": "cfd1806fb71d3e9f07e3b8a38f3292e71158fc151ab648193154f5c70bae6ce2"
+        }
+      ]
+    },
+    "coupling_module": {
+      "tier": "boot",
+      "desc": "水岩反应与金属迁移耦合层（Mozgova 2005 微区 + Sevgen 2025 Zenodo + PL-06-G2 谱系 + 氧化还原相图）",
+      "raw_bytes": 125140,
+      "gz_bytes": 22170,
+      "gz_sha256": "60124dac3114f5b792883442de0a9dab5dccf7013550a95fa192496ef964e269",
+      "parts": [
+        {
+          "file": "data/coupling_module.json.gz.part0",
+          "bytes": 22170,
+          "sha256": "60124dac3114f5b792883442de0a9dab5dccf7013550a95fa192496ef964e269"
         }
       ]
     },
@@ -339,6 +352,20 @@
           "file": "data/ml_results.json.gz.part0",
           "bytes": 26845,
           "sha256": "498a2333874b222b987daba1385fae1ced0391c9bac9325a1943c9861a2c04c7"
+        }
+      ]
+    },
+    "fe_coupling_ml": {
+      "tier": "lazy",
+      "desc": "独立探索试算：H₂→Fe 跨热液区耦合回归与保守混合残差 ΔFe",
+      "raw_bytes": 40394,
+      "gz_bytes": 8299,
+      "gz_sha256": "edf36f95bbb5f3a2b0c9b5e4c9eb4be4e2ee53c15ef98a8da0bec6ba7abd166f",
+      "parts": [
+        {
+          "file": "data/fe_coupling_ml.json.gz.part0",
+          "bytes": 8299,
+          "sha256": "edf36f95bbb5f3a2b0c9b5e4c9eb4be4e2ee53c15ef98a8da0bec6ba7abd166f"
         }
       ]
     },
