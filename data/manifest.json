@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-24",
-  "built_at_iso": "2026-12-24T06:52:48Z",
-  "build_sha256": "1dec733a6382bba9397c3ecc219db128a5d272540086c78f1f511e953a37f048",
+  "built_at_iso": "2026-12-24T09:36:51Z",
+  "build_sha256": "a776f993e92509d6dc260520bd251cf004478eb66194e741cba67f12756249f3",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 2030948,
-  "all_total_bytes": 4520728,
+  "boot_total_bytes": 2535446,
+  "all_total_bytes": 5025226,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -221,28 +221,28 @@
     "literature_screened": {
       "tier": "boot",
       "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
-      "raw_bytes": 1009419,
-      "gz_bytes": 271888,
-      "gz_sha256": "b8d2c5d8f86b185c8fd4a74783c080229d7f03a2f9ed91b126148ae10a19eb5e",
+      "raw_bytes": 1329424,
+      "gz_bytes": 333651,
+      "gz_sha256": "3f33db6866a9f070c1595fbb6dfcfa8d1e6d1915a756d3001fee1ebd5968bfa7",
       "parts": [
         {
           "file": "data/literature_screened.json.gz.part0",
-          "bytes": 271888,
-          "sha256": "b8d2c5d8f86b185c8fd4a74783c080229d7f03a2f9ed91b126148ae10a19eb5e"
+          "bytes": 333651,
+          "sha256": "3f33db6866a9f070c1595fbb6dfcfa8d1e6d1915a756d3001fee1ebd5968bfa7"
         }
       ]
     },
     "patents": {
       "tier": "boot",
       "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
-      "raw_bytes": 51657,
-      "gz_bytes": 10945,
-      "gz_sha256": "cbe0d3bbb8a7517c683d3af13bd6a81a74cf8ca8ed36ba1c44ab778c8bcbd054",
+      "raw_bytes": 75577,
+      "gz_bytes": 15860,
+      "gz_sha256": "e19e87663e8456a824190394d291f07471c143305e6bbb0824843c270a62ee73",
       "parts": [
         {
           "file": "data/patents.json.gz.part0",
-          "bytes": 10945,
-          "sha256": "cbe0d3bbb8a7517c683d3af13bd6a81a74cf8ca8ed36ba1c44ab778c8bcbd054"
+          "bytes": 15860,
+          "sha256": "e19e87663e8456a824190394d291f07471c143305e6bbb0824843c270a62ee73"
         }
       ]
     },
@@ -319,70 +319,70 @@
     "coupling_module": {
       "tier": "boot",
       "desc": "水岩反应与金属迁移耦合层（Mozgova 2005 微区 + Sevgen 2025 Zenodo + PL-06-G2 谱系 + 氧化还原相图）",
-      "raw_bytes": 310414,
-      "gz_bytes": 43691,
-      "gz_sha256": "c11e00d5a6badd2f5fd89ee8f673f0e6440456c3bdbb3db760fe04bef5d539dd",
+      "raw_bytes": 317350,
+      "gz_bytes": 45514,
+      "gz_sha256": "413bcc4f52da41e753734497eb0b981af35d144ba64726c367a6ec82c23e72e5",
       "parts": [
         {
           "file": "data/coupling_module.json.gz.part0",
-          "bytes": 43691,
-          "sha256": "c11e00d5a6badd2f5fd89ee8f673f0e6440456c3bdbb3db760fe04bef5d539dd"
+          "bytes": 45514,
+          "sha256": "413bcc4f52da41e753734497eb0b981af35d144ba64726c367a6ec82c23e72e5"
         }
       ]
     },
     "molecules_db": {
       "tier": "boot",
       "desc": "生命小分子长表、同一样品共测矩阵、Von Damm 甲酸–Mg 混合与候选关联表",
-      "raw_bytes": 1900818,
-      "gz_bytes": 168775,
-      "gz_sha256": "30e9b87aa437f747d7651838a73ef953775735262c4c7a21b5dd57b979461543",
+      "raw_bytes": 5345447,
+      "gz_bytes": 330144,
+      "gz_sha256": "91be9bd4b65b0119c947c92825c208a74945a15c408d17c0696a034b8b352120",
       "parts": [
         {
           "file": "data/molecules_db.json.gz.part0",
-          "bytes": 168775,
-          "sha256": "30e9b87aa437f747d7651838a73ef953775735262c4c7a21b5dd57b979461543"
+          "bytes": 330144,
+          "sha256": "91be9bd4b65b0119c947c92825c208a74945a15c408d17c0696a034b8b352120"
         }
       ]
     },
     "microbiology_matrix": {
       "tier": "boot",
       "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
-      "raw_bytes": 57612,
-      "gz_bytes": 11455,
-      "gz_sha256": "b9baa77a1ae28123599400c2982a156bb30de225f273304e08a48e632bc88fbd",
+      "raw_bytes": 99803,
+      "gz_bytes": 14011,
+      "gz_sha256": "6e66959d7ccf322d3faaa709d9e69c04927861428d87f15344f500f6ca6eb7da",
       "parts": [
         {
           "file": "data/microbiology_matrix.json.gz.part0",
-          "bytes": 11455,
-          "sha256": "b9baa77a1ae28123599400c2982a156bb30de225f273304e08a48e632bc88fbd"
+          "bytes": 14011,
+          "sha256": "6e66959d7ccf322d3faaa709d9e69c04927861428d87f15344f500f6ca6eb7da"
         }
       ]
     },
     "mantle_geoh2": {
       "tier": "boot",
       "desc": "地幔水化（IODP 399 U1601C 剖面）、法国土壤气删失审计、Bourakebougou 与地质氢证据表",
-      "raw_bytes": 81800,
-      "gz_bytes": 16719,
-      "gz_sha256": "cf6361016c548fbb57ddeed3839f259aa1c3d288ae91ae8eb3a983783c1853c6",
+      "raw_bytes": 90874,
+      "gz_bytes": 18963,
+      "gz_sha256": "6296aa76bf4768bf83b57706c34126824f490971561569514bd71d654eae3281",
       "parts": [
         {
           "file": "data/mantle_geoh2.json.gz.part0",
-          "bytes": 16719,
-          "sha256": "cf6361016c548fbb57ddeed3839f259aa1c3d288ae91ae8eb3a983783c1853c6"
+          "bytes": 18963,
+          "sha256": "6296aa76bf4768bf83b57706c34126824f490971561569514bd71d654eae3281"
         }
       ]
     },
     "review3_audit": {
       "tier": "boot",
       "desc": "文献 DOI 去重审计、跨对象库存口径、专利族汇总与版本日志",
-      "raw_bytes": 3224,
+      "raw_bytes": 3227,
       "gz_bytes": 2104,
-      "gz_sha256": "69db253e68f1aafad5f571fcd72cccaae4ab8ee1ad00bb364a803da56ed23cbb",
+      "gz_sha256": "9d333e7830c5b9468afba6c3dc63b93de4188facf0dd7bf427dcea802f3bbd8d",
       "parts": [
         {
           "file": "data/review3_audit.json.gz.part0",
           "bytes": 2104,
-          "sha256": "69db253e68f1aafad5f571fcd72cccaae4ab8ee1ad00bb364a803da56ed23cbb"
+          "sha256": "9d333e7830c5b9468afba6c3dc63b93de4188facf0dd7bf427dcea802f3bbd8d"
         }
       ]
     },
@@ -403,14 +403,28 @@
     "global_marine_terrestrial": {
       "tier": "boot",
       "desc": "全球海陆一体化大数据库（Gard 2019 海洋 3,298 + 陆地 22,813 超基性岩 + 溶解 Ni 产氢 + Galápagos Fe + 阿曼/亚平宁/USGS MINER + 跨区块海陆 ML 基准）",
-      "raw_bytes": 613869,
-      "gz_bytes": 48726,
-      "gz_sha256": "4ef40e5464e8f10e424009f74ae33e19cff0aeeb34d5f84a41da3290e30d53ae",
+      "raw_bytes": 436940,
+      "gz_bytes": 46526,
+      "gz_sha256": "219acb39fd5eca71acfeaa63d76cd2e6e8514794837ad4d6380b59d228f1eee2",
       "parts": [
         {
           "file": "data/global_marine_terrestrial.json.gz.part0",
-          "bytes": 48726,
-          "sha256": "4ef40e5464e8f10e424009f74ae33e19cff0aeeb34d5f84a41da3290e30d53ae"
+          "bytes": 46526,
+          "sha256": "219acb39fd5eca71acfeaa63d76cd2e6e8514794837ad4d6380b59d228f1eee2"
+        }
+      ]
+    },
+    "lit_extracted_tables": {
+      "tier": "boot",
+      "desc": "OA 原文献逐表实测数据抽取库（NCBI PMC OA XML + PANGAEA 原表，保留原表列名与原值写法）",
+      "raw_bytes": 3151949,
+      "gz_bytes": 272028,
+      "gz_sha256": "7aa9b11acea7e49eeb3633d49d2c290afd10e6979f3569a3278f9fb740c09aed",
+      "parts": [
+        {
+          "file": "data/lit_extracted_tables.json.gz.part0",
+          "bytes": 272028,
+          "sha256": "7aa9b11acea7e49eeb3633d49d2c290afd10e6979f3569a3278f9fb740c09aed"
         }
       ]
     },
