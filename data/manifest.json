@@ -2,20 +2,20 @@
   "site_name": "guasstasp's LUCA data",
   "built_at": "2026-12-23",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1762387,
-  "all_total_bytes": 4252167,
+  "boot_total_bytes": 1809545,
+  "all_total_bytes": 4299325,
   "datasets": {
     "vents": {
       "tier": "boot",
       "desc": "表 A · 721 个全球热液区主表",
-      "raw_bytes": 2279014,
-      "gz_bytes": 343134,
-      "gz_sha256": "610dded112fd73d1a152024a051bd2d44ffb1475dc4c2196ec723b7c3f9acf6f",
+      "raw_bytes": 2280240,
+      "gz_bytes": 343904,
+      "gz_sha256": "1ec8750a7bc2177395a1dee410599f62e026183e5a4288594cb97917328e6dc4",
       "parts": [
         {
           "file": "data/vents.json.gz.part0",
-          "bytes": 343134,
-          "sha256": "610dded112fd73d1a152024a051bd2d44ffb1475dc4c2196ec723b7c3f9acf6f"
+          "bytes": 343904,
+          "sha256": "1ec8750a7bc2177395a1dee410599f62e026183e5a4288594cb97917328e6dc4"
         }
       ]
     },
@@ -232,14 +232,14 @@
     "patents": {
       "tier": "boot",
       "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
-      "raw_bytes": 45576,
-      "gz_bytes": 9165,
-      "gz_sha256": "c73a3479d5eeeee82fbedc6860582c33bbb2956a2196837e91bb3da5b9f4cdfa",
+      "raw_bytes": 51657,
+      "gz_bytes": 10945,
+      "gz_sha256": "cbe0d3bbb8a7517c683d3af13bd6a81a74cf8ca8ed36ba1c44ab778c8bcbd054",
       "parts": [
         {
           "file": "data/patents.json.gz.part0",
-          "bytes": 9165,
-          "sha256": "c73a3479d5eeeee82fbedc6860582c33bbb2956a2196837e91bb3da5b9f4cdfa"
+          "bytes": 10945,
+          "sha256": "cbe0d3bbb8a7517c683d3af13bd6a81a74cf8ca8ed36ba1c44ab778c8bcbd054"
         }
       ]
     },
@@ -324,6 +324,62 @@
           "file": "data/coupling_module.json.gz.part0",
           "bytes": 43691,
           "sha256": "c11e00d5a6badd2f5fd89ee8f673f0e6440456c3bdbb3db760fe04bef5d539dd"
+        }
+      ]
+    },
+    "molecules_db": {
+      "tier": "boot",
+      "desc": "生命小分子长表、同一样品共测矩阵、Von Damm 甲酸–Mg 混合与候选关联表",
+      "raw_bytes": 283912,
+      "gz_bytes": 24364,
+      "gz_sha256": "8a8bbf988dcda471227601827e1efad3a5e1367807be24a506d407a26ad7b679",
+      "parts": [
+        {
+          "file": "data/molecules_db.json.gz.part0",
+          "bytes": 24364,
+          "sha256": "8a8bbf988dcda471227601827e1efad3a5e1367807be24a506d407a26ad7b679"
+        }
+      ]
+    },
+    "microbiology_matrix": {
+      "tier": "boot",
+      "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
+      "raw_bytes": 29947,
+      "gz_bytes": 9446,
+      "gz_sha256": "1f0b6fbb4fd53f56e1142734f1fdf751e03c686af6d0b176dd675c1efd472310",
+      "parts": [
+        {
+          "file": "data/microbiology_matrix.json.gz.part0",
+          "bytes": 9446,
+          "sha256": "1f0b6fbb4fd53f56e1142734f1fdf751e03c686af6d0b176dd675c1efd472310"
+        }
+      ]
+    },
+    "mantle_geoh2": {
+      "tier": "boot",
+      "desc": "地幔水化（IODP 399 U1601C 剖面）、法国土壤气删失审计、Bourakebougou 与地质氢证据表",
+      "raw_bytes": 17791,
+      "gz_bytes": 7684,
+      "gz_sha256": "40395710b13b029c2ce104357bb086f34b75d8f3315a376a062c2688b523a634",
+      "parts": [
+        {
+          "file": "data/mantle_geoh2.json.gz.part0",
+          "bytes": 7684,
+          "sha256": "40395710b13b029c2ce104357bb086f34b75d8f3315a376a062c2688b523a634"
+        }
+      ]
+    },
+    "review3_audit": {
+      "tier": "boot",
+      "desc": "文献 DOI 去重审计、跨对象库存口径、专利族汇总与版本日志",
+      "raw_bytes": 5577,
+      "gz_bytes": 3114,
+      "gz_sha256": "f60c78a2af6cb560f51b802f064b27584873a77d59a734747e03855dc400b3c8",
+      "parts": [
+        {
+          "file": "data/review3_audit.json.gz.part0",
+          "bytes": 3114,
+          "sha256": "f60c78a2af6cb560f51b802f064b27584873a77d59a734747e03855dc400b3c8"
         }
       ]
     },
