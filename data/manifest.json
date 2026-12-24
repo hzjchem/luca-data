@@ -2,8 +2,8 @@
   "site_name": "guasstasp's LUCA data",
   "built_at": "2026-12-23",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1809545,
-  "all_total_bytes": 4299325,
+  "boot_total_bytes": 1963990,
+  "all_total_bytes": 4453770,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -330,56 +330,56 @@
     "molecules_db": {
       "tier": "boot",
       "desc": "生命小分子长表、同一样品共测矩阵、Von Damm 甲酸–Mg 混合与候选关联表",
-      "raw_bytes": 283912,
-      "gz_bytes": 24364,
-      "gz_sha256": "8a8bbf988dcda471227601827e1efad3a5e1367807be24a506d407a26ad7b679",
+      "raw_bytes": 1900818,
+      "gz_bytes": 168775,
+      "gz_sha256": "30e9b87aa437f747d7651838a73ef953775735262c4c7a21b5dd57b979461543",
       "parts": [
         {
           "file": "data/molecules_db.json.gz.part0",
-          "bytes": 24364,
-          "sha256": "8a8bbf988dcda471227601827e1efad3a5e1367807be24a506d407a26ad7b679"
+          "bytes": 168775,
+          "sha256": "30e9b87aa437f747d7651838a73ef953775735262c4c7a21b5dd57b979461543"
         }
       ]
     },
     "microbiology_matrix": {
       "tier": "boot",
       "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
-      "raw_bytes": 29947,
-      "gz_bytes": 9446,
-      "gz_sha256": "1f0b6fbb4fd53f56e1142734f1fdf751e03c686af6d0b176dd675c1efd472310",
+      "raw_bytes": 57612,
+      "gz_bytes": 11455,
+      "gz_sha256": "b9baa77a1ae28123599400c2982a156bb30de225f273304e08a48e632bc88fbd",
       "parts": [
         {
           "file": "data/microbiology_matrix.json.gz.part0",
-          "bytes": 9446,
-          "sha256": "1f0b6fbb4fd53f56e1142734f1fdf751e03c686af6d0b176dd675c1efd472310"
+          "bytes": 11455,
+          "sha256": "b9baa77a1ae28123599400c2982a156bb30de225f273304e08a48e632bc88fbd"
         }
       ]
     },
     "mantle_geoh2": {
       "tier": "boot",
       "desc": "地幔水化（IODP 399 U1601C 剖面）、法国土壤气删失审计、Bourakebougou 与地质氢证据表",
-      "raw_bytes": 17791,
-      "gz_bytes": 7684,
-      "gz_sha256": "40395710b13b029c2ce104357bb086f34b75d8f3315a376a062c2688b523a634",
+      "raw_bytes": 81800,
+      "gz_bytes": 16719,
+      "gz_sha256": "cf6361016c548fbb57ddeed3839f259aa1c3d288ae91ae8eb3a983783c1853c6",
       "parts": [
         {
           "file": "data/mantle_geoh2.json.gz.part0",
-          "bytes": 7684,
-          "sha256": "40395710b13b029c2ce104357bb086f34b75d8f3315a376a062c2688b523a634"
+          "bytes": 16719,
+          "sha256": "cf6361016c548fbb57ddeed3839f259aa1c3d288ae91ae8eb3a983783c1853c6"
         }
       ]
     },
     "review3_audit": {
       "tier": "boot",
       "desc": "文献 DOI 去重审计、跨对象库存口径、专利族汇总与版本日志",
-      "raw_bytes": 5577,
-      "gz_bytes": 3114,
-      "gz_sha256": "f60c78a2af6cb560f51b802f064b27584873a77d59a734747e03855dc400b3c8",
+      "raw_bytes": 3224,
+      "gz_bytes": 2104,
+      "gz_sha256": "69db253e68f1aafad5f571fcd72cccaae4ab8ee1ad00bb364a803da56ed23cbb",
       "parts": [
         {
           "file": "data/review3_audit.json.gz.part0",
-          "bytes": 3114,
-          "sha256": "f60c78a2af6cb560f51b802f064b27584873a77d59a734747e03855dc400b3c8"
+          "bytes": 2104,
+          "sha256": "69db253e68f1aafad5f571fcd72cccaae4ab8ee1ad00bb364a803da56ed23cbb"
         }
       ]
     },
