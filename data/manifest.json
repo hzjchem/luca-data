@@ -1,9 +1,12 @@
 {
   "site_name": "guasstasp's LUCA data",
-  "built_at": "2026-12-23",
+  "build_version": "2026.12.R5",
+  "built_at": "2026-12-24",
+  "built_at_iso": "2026-12-24T06:52:48Z",
+  "build_sha256": "1dec733a6382bba9397c3ecc219db128a5d272540086c78f1f511e953a37f048",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1963990,
-  "all_total_bytes": 4453770,
+  "boot_total_bytes": 2030948,
+  "all_total_bytes": 4520728,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -380,6 +383,34 @@
           "file": "data/review3_audit.json.gz.part0",
           "bytes": 2104,
           "sha256": "69db253e68f1aafad5f571fcd72cccaae4ab8ee1ad00bb364a803da56ed23cbb"
+        }
+      ]
+    },
+    "cayman_research": {
+      "tier": "boot",
+      "desc": "中开曼 2012 左删失敏感性、Shrimp Hole 双参考残差、J2-619-IGT3 铁冲突、科学假设与镍黄铁矿交代事件层",
+      "raw_bytes": 117599,
+      "gz_bytes": 18232,
+      "gz_sha256": "1c5c24ee1320db6f2798b739060cb408b62d04cbc67e28da660b56c19732b42d",
+      "parts": [
+        {
+          "file": "data/cayman_research.json.gz.part0",
+          "bytes": 18232,
+          "sha256": "1c5c24ee1320db6f2798b739060cb408b62d04cbc67e28da660b56c19732b42d"
+        }
+      ]
+    },
+    "global_marine_terrestrial": {
+      "tier": "boot",
+      "desc": "全球海陆一体化大数据库（Gard 2019 海洋 3,298 + 陆地 22,813 超基性岩 + 溶解 Ni 产氢 + Galápagos Fe + 阿曼/亚平宁/USGS MINER + 跨区块海陆 ML 基准）",
+      "raw_bytes": 613869,
+      "gz_bytes": 48726,
+      "gz_sha256": "4ef40e5464e8f10e424009f74ae33e19cff0aeeb34d5f84a41da3290e30d53ae",
+      "parts": [
+        {
+          "file": "data/global_marine_terrestrial.json.gz.part0",
+          "bytes": 48726,
+          "sha256": "4ef40e5464e8f10e424009f74ae33e19cff0aeeb34d5f84a41da3290e30d53ae"
         }
       ]
     },
