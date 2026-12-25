@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-25",
-  "built_at_iso": "2026-12-25T08:54:21Z",
-  "build_sha256": "8958c5bb452ded7017249d6ba2ab6447ad926fb245b77b92fe8db18241a04ca7",
+  "built_at_iso": "2026-12-25T10:26:47Z",
+  "build_sha256": "d3a0cc47e3769fe6d4632280eab4960e1b9626c56495f7e403c8a5eeef5c014e",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 2558681,
-  "all_total_bytes": 5048461,
+  "boot_total_bytes": 2819480,
+  "all_total_bytes": 5309260,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球深部挥发分（H/F/N/C/S/P）、浙大杨燕课题组公开成果、P–T 实测表、独立位点字典与光谱库",
-      "raw_bytes": 100036,
-      "gz_bytes": 23235,
-      "gz_sha256": "2961e867454ee56aeb0c886e8390188bcbe6ab214726754500d87a32e0bea79a",
+      "raw_bytes": 1863831,
+      "gz_bytes": 284034,
+      "gz_sha256": "dc79568949dcc585764d7ebff7eec3a948b8951714d0907a10e5c9710de20abc",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 23235,
-          "sha256": "2961e867454ee56aeb0c886e8390188bcbe6ab214726754500d87a32e0bea79a"
+          "bytes": 284034,
+          "sha256": "dc79568949dcc585764d7ebff7eec3a948b8951714d0907a10e5c9710de20abc"
         }
       ]
     },
