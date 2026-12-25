@@ -11756,18 +11756,24 @@ const MantleGeoH2View = {
 
 // ===== MODULE: volatiles.js =====
 /* ============================================================================
-   volatiles.js — 地球深部挥发分公开数据库与机器学习拟合模块（#volatiles）
-   正式学术口径：汇总 H/H₂O、F/Cl、N、C、S、P 公开实验/天然实测表、跨文献 ML 拟合、
-   经典综述与综述引文网络、相关专利库及独立晶体位点/光谱字典。
+   volatiles.js — 地球深部挥发分与稳定同位素数据库（#volatiles）
+   支持按挥发分元素（H/F/N/C/S/P）、同位素体系（δD/δ13C/δ18O/δ34S/3He/4He/δ15N）、
+   矿物晶相与压力区间多维筛选，集成跨文献多模型 ML 拟合、热力学标度律反推与
+   地球 0–660 km 深部地幔储水剖面预测。
    ============================================================================ */
 
 const VolatilesView = {
-  sub: "data_table",     // "data_table" | "ml_fit" | "literature" | "patents" | "ref_dict"
-  selectedElem: "ALL",   // "ALL" | "H" | "F" | "N" | "C" | "S" | "P"
-  tableMode: "exp",      // "exp" (1,150 experimental & MI) | "melt" (5,695 global melts)
+  sub: "data_table",      // "data_table" | "ml_fit" | "isotopes" | "literature" | "patents" | "ref_dict"
+  selectedElem: "ALL",    // "ALL" | "H" | "F" | "N" | "C" | "S" | "P"
+  selectedPhase: "ALL",   // "ALL" | "olivine" | "wadsleyite" | "ringwoodite" | "pyroxene" | "dhms" | "silicate_glass"
+  selectedPBand: "ALL",   // "ALL" | "low" (<5) | "upper" (5-14) | "mtz" (14-24) | "lower" (>24)
+  tableMode: "exp",       // "exp" | "melt"
   tableSearch: "",
   tablePage: 0,
-  litSub: "reviews",     // "reviews" | "cited" | "core"
+  selectedIso: "ALL",     // "ALL" | "dD" | "d13C" | "d18O" | "d34S" | "3He4He" | "d15N"
+  isoSearch: "",
+  isoPage: 0,
+  litSub: "reviews",
   litSearch: "",
   patElem: "ALL",
   patSearch: "",
@@ -11783,11 +11789,12 @@ const VolatilesView = {
     const c = db.counts || {};
     const subBar = el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" },
       ...[
-        ["data_table", `① 实测汇总表（ML-Ready · ${(c.total_quantitative_records || 0).toLocaleString("zh-CN")} 条）`],
-        ["ml_fit", `② 机器学习拟合与交叉验证（NAMs n=${c.nams_ml_n || 0} · 熔体 n=${(c.melt_ml_n || 0).toLocaleString("zh-CN")}）`],
-        ["literature", `③ 经典综述与综述引文（${c.classic_reviews || 0} 综述 / ${c.total_unique_literature || 0} 文献）`],
-        ["patents", `④ 挥发分相关专利库（${c.patents || 0} 项）`],
-        ["ref_dict", `⑤ 晶体位点字典与光谱库（${c.spectroscopy_bands || 0} 谱带）`],
+        ["data_table", `① 实测汇总表（元素/晶相/压力筛选 · ${((c.experimental_pt_records || 0) + (c.mantle_melt_records || 0)).toLocaleString("zh-CN")} 条）`],
+        ["isotopes", `② 稳定同位素体系（6 类 · ${(c.isotope_records || 0).toLocaleString("zh-CN")} 条）`],
+        ["ml_fit", `③ 机器学习拟合、物理反推与 0–660 km 预测`],
+        ["literature", `④ 经典综述与引文网络（${c.classic_reviews || 0} 综述 / ${c.total_unique_literature || 0} 文献）`],
+        ["patents", `⑤ 相关专利库（${c.patents || 0} 项）`],
+        ["ref_dict", `⑥ 位点字典与光谱库（${c.spectroscopy_bands || 0} 谱带）`],
       ].map(([k, lbl]) =>
         el("button", {
           type: "button",
@@ -11801,13 +11808,14 @@ const VolatilesView = {
     setChildren(container, subBar, body);
 
     if (this.sub === "data_table") this.renderDataTable(body, db);
+    else if (this.sub === "isotopes") this.renderIsotopes(body, db);
     else if (this.sub === "ml_fit") this.renderMLFit(body, db);
     else if (this.sub === "literature") this.renderLiterature(body, db);
     else if (this.sub === "patents") this.renderPatents(body, db);
     else this.renderRefDict(body, db);
   },
 
-  /* ===================== ① ML-Ready 实测汇总大表 ===================== */
+  /* ===================== ① 实测汇总表（元素 × 晶相 × 压力带联动） ===================== */
   renderDataTable(host, db) {
     const elems = db.elements_overview || [];
     const byEl = (db.counts && db.counts.by_element) || {};
@@ -11815,7 +11823,6 @@ const VolatilesView = {
     const meltRows = db.mantle_melt_rows || [];
     const meltHdrs = db.mantle_melt_headers || [];
 
-    // 6 volatile element summary cards
     const elemGrid = el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px" },
       ...elems.map(em => {
         const active = this.selectedElem === em.id;
@@ -11848,10 +11855,30 @@ const VolatilesView = {
         )
       : null;
 
-    // Toolbar: switch between Experimental/MI table (1,150) & Global Mantle Melts (5,695) + Export CSV
+    const phaseSelect = el("select", {
+      class: "ctrl-select",
+      onChange: ev => { this.selectedPhase = ev.target.value; this.tablePage = 0; this.renderDataTable(host, db); },
+    },
+      ...[
+        ["ALL", "全部矿物相"], ["olivine", "橄榄石 Olivine"], ["wadsleyite", "瓦兹利石 Wadsleyite"],
+        ["ringwoodite", "林伍德石 Ringwoodite"], ["dhms", "高压含水相 DHMS"],
+        ["pyroxene", "辉石 Pyroxene"], ["silicate_glass", "硅酸盐熔体/包裹体"],
+      ].map(([v, l]) => el("option", { value: v, selected: this.selectedPhase === v }, l))
+    );
+
+    const pBandSelect = el("select", {
+      class: "ctrl-select",
+      onChange: ev => { this.selectedPBand = ev.target.value; this.tablePage = 0; this.renderDataTable(host, db); },
+    },
+      ...[
+        ["ALL", "全部压力带"], ["low", "< 5 GPa (岩石圈/壳幔)"], ["upper", "5–14 GPa (上地幔)"],
+        ["mtz", "14–24 GPa (过渡带 410–660 km)"], ["lower", "> 24 GPa (下地幔)"],
+      ].map(([v, l]) => el("option", { value: v, selected: this.selectedPBand === v }, l))
+    );
+
     const searchInput = el("input", {
-      type: "search", class: "ctrl-input", placeholder: "按矿物、来源、DOI 或样本号筛选…",
-      value: this.tableSearch, style: "min-width:220px",
+      type: "search", class: "ctrl-input", placeholder: "关键词（矿物/来源/DOI）…",
+      value: this.tableSearch, style: "min-width:190px",
       onInput: ev => { this.tableSearch = ev.target.value; this.tablePage = 0; this.renderDataTable(host, db); },
     });
 
@@ -11861,11 +11888,13 @@ const VolatilesView = {
           el("button", {
             type: "button", class: `ctrl-btn${this.tableMode === "exp" ? " active" : ""}`,
             onClick: () => { this.tableMode = "exp"; this.tablePage = 0; this.renderDataTable(host, db); },
-          }, `实验 P–T 与熔体包裹体表（${expRows.length.toLocaleString("zh-CN")} 条）`),
+          }, `实验 P–T 与熔体包裹体（${expRows.length.toLocaleString("zh-CN")}）`),
           el("button", {
             type: "button", class: `ctrl-btn${this.tableMode === "melt" ? " active" : ""}`,
             onClick: () => { this.tableMode = "melt"; this.tablePage = 0; this.renderDataTable(host, db); },
-          }, `全球地幔派生玄武岩与多挥发分熔体表（${meltRows.length.toLocaleString("zh-CN")} 条）`),
+          }, `全球地幔派生玄武岩大表（${meltRows.length.toLocaleString("zh-CN")}）`),
+          this.tableMode === "exp" ? phaseSelect : null,
+          this.tableMode === "exp" ? pBandSelect : null,
           searchInput
         ),
         el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
@@ -11876,11 +11905,11 @@ const VolatilesView = {
               ["id", "element", "domain", "mineral", "mineral_group", "P_GPa", "T_C", "value", "unit", "value_ppm", "Fe_num", "method", "phase_assemblage", "source_ref", "doi"],
               expRows.map(r => [r.id, r.element, r.domain, r.mineral, r.mineral_group, r.P_GPa ?? "", r.T_C ?? "", r.value ?? "", r.unit ?? "", r.value_ppm ?? "", r.Fe_num ?? "", r.method ?? "", r.phase_assemblage ?? "", r.source_ref ?? "", r.doi ?? ""])
             ),
-          }, `导出实验 ML CSV (${expRows.length})`),
+          }, `导出实验 ML CSV`),
           el("button", {
             type: "button", class: "ctrl-btn",
             onClick: () => exportCSV("earth_volatiles_mantle_melts_ml.csv", meltHdrs, meltRows),
-          }, `导出地幔熔体 ML CSV (${meltRows.length})`)
+          }, `导出地幔熔体 CSV (${meltRows.length})`)
         )
       )
     );
@@ -11892,6 +11921,15 @@ const VolatilesView = {
     if (this.tableMode === "exp") {
       const filt = expRows.filter(r => {
         if (this.selectedElem !== "ALL" && r.element !== this.selectedElem) return false;
+        if (this.selectedPhase !== "ALL" && r.mineral_group !== this.selectedPhase) return false;
+        if (this.selectedPBand !== "ALL") {
+          const p = r.P_GPa;
+          if (p === null || p === undefined) return false;
+          if (this.selectedPBand === "low" && !(p < 5)) return false;
+          if (this.selectedPBand === "upper" && !(p >= 5 && p < 14)) return false;
+          if (this.selectedPBand === "mtz" && !(p >= 14 && p <= 24)) return false;
+          if (this.selectedPBand === "lower" && !(p > 24)) return false;
+        }
         if (q) {
           const hay = `${r.id} ${r.mineral} ${r.element} ${r.method} ${r.source_ref} ${r.doi} ${r.phase_assemblage || ""}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -11904,18 +11942,18 @@ const VolatilesView = {
 
       tableCard = el("div", { class: "card" },
         el("div", { class: "card-head" },
-          el("h3", null, `实验温压与多挥发分实测汇总（匹配 ${filt.length.toLocaleString("zh-CN")} 条，第 ${p + 1}/${totalPages} 页）`),
-          el("div", { style: "display:flex;gap:6px;align-items:center" },
+          el("h3", null, `匹配 ${filt.length.toLocaleString("zh-CN")} 条实验与包裹体记录（第 ${p + 1}/${totalPages} 页）`),
+          el("div", { style: "display:flex;gap:6px" },
             el("button", { type: "button", class: "ctrl-btn", disabled: p <= 0, onClick: () => { this.tablePage = Math.max(0, p - 1); this.renderDataTable(host, db); } }, "上一页"),
             el("button", { type: "button", class: "ctrl-btn", disabled: p >= totalPages - 1, onClick: () => { this.tablePage = Math.min(totalPages - 1, p + 1); this.renderDataTable(host, db); } }, "下一页")
           )
         ),
-        el("div", { class: "data-table-wrap", style: "max-height:440px" },
+        el("div", { class: "data-table-wrap", style: "max-height:430px" },
           el("table", { class: "dark-table", style: "font-size:.77rem" },
             el("thead", null, el("tr", null,
               el("th", null, "记录 ID"), el("th", null, "元素"), el("th", null, "矿物相"),
               el("th", null, "P (GPa)"), el("th", null, "T (°C)"), el("th", null, "实测值与单位"),
-              el("th", null, "方法"), el("th", null, "共存相 / 备注"), el("th", null, "数据来源 DOI")
+              el("th", null, "方法"), el("th", null, "共存相 / 备注"), el("th", null, "来源 DOI")
             )),
             el("tbody", null, ...slice.map(r => el("tr", null,
               el("td", { style: "font-family:var(--font-mono);white-space:nowrap" }, r.id),
@@ -11936,23 +11974,20 @@ const VolatilesView = {
         )
       );
     } else {
-      const filt = meltRows.filter(row => {
-        if (!q) return true;
-        return `${row[0]} ${row[1]} ${row[2]}`.toLowerCase().includes(q);
-      });
+      const filt = meltRows.filter(row => !q || `${row[0]} ${row[1]} ${row[2]}`.toLowerCase().includes(q));
       const totalPages = Math.max(1, Math.ceil(filt.length / pageSize));
       const p = Math.min(this.tablePage, totalPages - 1);
       const slice = filt.slice(p * pageSize, (p + 1) * pageSize);
 
       tableCard = el("div", { class: "card" },
         el("div", { class: "card-head" },
-          el("h3", null, `全球地幔派生玄武岩与橄榄石熔体包裹体表（匹配 ${filt.length.toLocaleString("zh-CN")} 条，第 ${p + 1}/${totalPages} 页）`),
-          el("div", { style: "display:flex;gap:6px;align-items:center" },
+          el("h3", null, `全球地幔派生玄武岩与橄榄石熔体包裹体（匹配 ${filt.length.toLocaleString("zh-CN")} 条，第 ${p + 1}/${totalPages} 页）`),
+          el("div", { style: "display:flex;gap:6px" },
             el("button", { type: "button", class: "ctrl-btn", disabled: p <= 0, onClick: () => { this.tablePage = Math.max(0, p - 1); this.renderDataTable(host, db); } }, "上一页"),
             el("button", { type: "button", class: "ctrl-btn", disabled: p >= totalPages - 1, onClick: () => { this.tablePage = Math.min(totalPages - 1, p + 1); this.renderDataTable(host, db); } }, "下一页")
           )
         ),
-        el("div", { class: "data-table-wrap", style: "max-height:440px" },
+        el("div", { class: "data-table-wrap", style: "max-height:430px" },
           el("table", { class: "dark-table", style: "font-size:.75rem" },
             el("thead", null, el("tr", null,
               ...["样品", "构造/类型", "SiO₂", "TiO₂", "MgO", "FeO", "K₂O", "P₂O₅ (wt%)", "CO₂ ppm", "H₂O ppm", "F ppm", "S ppm", "DOI"].map(h => el("th", null, h))
@@ -11971,7 +12006,90 @@ const VolatilesView = {
     setChildren(host, elemGrid, elemStrip, toolbar, tableCard);
   },
 
-  /* ===================== ② 机器学习拟合与交叉验证 ===================== */
+  /* ===================== ② 稳定同位素多维筛选表 ===================== */
+  renderIsotopes(host, db) {
+    const systems = db.isotope_systems || [];
+    const byIso = (db.counts && db.counts.by_isotope) || {};
+    const rows = db.isotope_rows || [];
+    const hdrs = db.isotope_headers || [];
+
+    const isoCards = el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px" },
+      ...systems.map(sys => {
+        const active = this.selectedIso === sys.id;
+        return el("button", {
+          type: "button", class: "card",
+          style: `text-align:left;cursor:pointer;padding:9px 11px;margin:0;color:var(--text-primary);border-left:4px solid ${sys.color};${active ? `outline:2px solid ${sys.color};` : ""}`,
+          onClick: () => { this.selectedIso = active ? "ALL" : sys.id; this.isoPage = 0; this.renderIsotopes(host, db); },
+        },
+          el("div", { style: "display:flex;justify-content:space-between;align-items:center" },
+            el("strong", { style: `font-size:1.05rem;color:${sys.color}` }, sys.symbol),
+            el("span", { class: "badge", style: "font-size:.68rem" }, `${(byIso[sys.id] || 0).toLocaleString("zh-CN")} 条`)
+          ),
+          el("div", { style: "font-size:.76rem;margin-top:3px" }, sys.name_zh),
+          el("div", { style: "font-size:.70rem;color:var(--text-muted);margin-top:2px" }, `基准单位：${sys.unit}`)
+        );
+      })
+    );
+
+    const q = this.isoSearch.trim().toLowerCase();
+    const filt = rows.filter(r => {
+      if (this.selectedIso !== "ALL" && r[1] !== this.selectedIso) return false;
+      if (q && !`${r[0]} ${r[1]} ${r[3]} ${r[6]} ${r[8]} ${r[9]}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const pageSize = 60;
+    const totalPages = Math.max(1, Math.ceil(filt.length / pageSize));
+    const p = Math.min(this.isoPage, totalPages - 1);
+    const slice = filt.slice(p * pageSize, (p + 1) * pageSize);
+
+    const bar = el("div", { class: "card", style: "padding:10px 12px" },
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between" },
+        el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" },
+          el("button", { type: "button", class: `ctrl-btn${this.selectedIso === "ALL" ? " active" : ""}`, onClick: () => { this.selectedIso = "ALL"; this.isoPage = 0; this.renderIsotopes(host, db); } }, `全部同位素（${rows.length.toLocaleString("zh-CN")}）`),
+          el("input", {
+            type: "search", class: "ctrl-input", placeholder: "按热液区、物种、矿物或 DOI 筛选…",
+            value: this.isoSearch, style: "min-width:220px",
+            onInput: ev => { this.isoSearch = ev.target.value; this.isoPage = 0; this.renderIsotopes(host, db); },
+          })
+        ),
+        el("button", {
+          type: "button", class: "ctrl-btn",
+          onClick: () => exportCSV(`earth_volatiles_isotopes_${this.selectedIso}.csv`, hdrs, filt),
+        }, `导出当前 ${filt.length.toLocaleString("zh-CN")} 条同位素 CSV`)
+      )
+    );
+
+    const tbl = el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, `挥发分稳定同位素实测表（匹配 ${filt.length.toLocaleString("zh-CN")} 条，第 ${p + 1}/${totalPages} 页）`),
+        el("div", { style: "display:flex;gap:6px" },
+          el("button", { type: "button", class: "ctrl-btn", disabled: p <= 0, onClick: () => { this.isoPage = Math.max(0, p - 1); this.renderIsotopes(host, db); } }, "上一页"),
+          el("button", { type: "button", class: "ctrl-btn", disabled: p >= totalPages - 1, onClick: () => { this.isoPage = Math.min(totalPages - 1, p + 1); this.renderIsotopes(host, db); } }, "下一页")
+        )
+      ),
+      el("div", { class: "data-table-wrap", style: "max-height:430px" },
+        el("table", { class: "dark-table", style: "font-size:.77rem" },
+          el("thead", null, el("tr", null,
+            ...["样品 ID", "同位素", "物种/载体", "实测值", "单位", "地质背景/热液区", "T (°C)", "来源 DOI"].map(h => el("th", null, h))
+          )),
+          el("tbody", null, ...slice.map(r => el("tr", null,
+            el("td", { style: "font-family:var(--font-mono);white-space:nowrap" }, String(r[0] || "")),
+            el("td", null, el("span", { class: "badge badge-purple" }, String(r[1] || ""))),
+            el("td", { style: "white-space:nowrap" }, String(r[3] || "")),
+            el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, fmtNum(r[4], 2)),
+            el("td", { style: "white-space:nowrap;font-size:.72rem" }, String(r[5] || "")),
+            el("td", { style: "text-align:left;white-space:nowrap" }, String(r[6] || "")),
+            el("td", { style: "font-family:var(--font-mono)" }, r[7] !== null && r[7] !== undefined ? String(r[7]) : "—"),
+            el("td", null, el("a", { href: `https://doi.org/${r[9]}`, target: "_blank", rel: "noopener", style: "color:var(--link-color);font-size:.71rem" }, String(r[9] || "")))
+          )))
+        )
+      )
+    );
+
+    setChildren(host, isoCards, bar, tbl);
+  },
+
+  /* ===================== ③ 机器学习拟合、物理反推与地球 0–660 km 预测 ===================== */
   renderMLFit(host, db) {
     const ml = db.ml_benchmarks || {};
     const m1 = ml.nams_h2o;
@@ -11981,29 +12099,28 @@ const VolatilesView = {
       return;
     }
 
-    const buildTaskCard = (task, svgId, isNams) => {
-      const pal = themePalette();
-      const ns = "http://www.w3.org/2000/svg";
-      const mk = (tag, attrs, txt) => {
-        const n = document.createElementNS(ns, tag);
-        for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
-        if (txt !== undefined) n.textContent = txt;
-        return n;
-      };
+    const pal = themePalette();
+    const ns = "http://www.w3.org/2000/svg";
+    const mk = (tag, attrs, txt) => {
+      const n = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+      if (txt !== undefined) n.textContent = txt;
+      return n;
+    };
 
+    const buildTaskCard = (task, svgId, isNams) => {
       const pts = task.scatter || [];
       const obs = pts.map(p => p.obs_log10);
       const prd = pts.map(p => p.pred_log10);
       const lo = Math.floor(Math.min(...obs, ...prd) * 2) / 2 - 0.1;
       const hi = Math.ceil(Math.max(...obs, ...prd) * 2) / 2 + 0.1;
 
-      const W = 500, H = 330, padL = 56, padR = 22, padT = 28, padB = 46;
+      const W = 500, H = 320, padL = 56, padR = 22, padT = 28, padB = 46;
       const svg = mk("svg", { id: svgId, viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
       svg.appendChild(mk("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
       const sx = v => padL + ((v - lo) / (hi - lo)) * (W - padL - padR);
       const sy = v => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
 
-      // Grid
       const step = isNams ? 1.0 : 0.5;
       for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
         const xx = sx(v), yy = sy(v);
@@ -12012,7 +12129,6 @@ const VolatilesView = {
         svg.appendChild(mk("text", { x: xx, y: H - padB + 15, "text-anchor": "middle", fill: pal.textMuted, "font-size": 10 }, v.toFixed(1)));
         svg.appendChild(mk("text", { x: padL - 7, y: yy + 3.5, "text-anchor": "end", fill: pal.textMuted, "font-size": 10 }, v.toFixed(1)));
       }
-      // 1:1 line
       svg.appendChild(mk("line", { x1: sx(lo), y1: sy(lo), x2: sx(hi), y2: sy(hi), stroke: pal.axis, "stroke-width": 1.3, "stroke-dasharray": "5 3" }));
       svg.appendChild(mk("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: pal.axis }));
       svg.appendChild(mk("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: pal.axis }));
@@ -12023,10 +12139,7 @@ const VolatilesView = {
 
       pts.forEach(pt => {
         const col = groupCols[isNams ? pt.group : pt.setting] || pal.accent;
-        const c = mk("circle", {
-          cx: sx(pt.obs_log10), cy: sy(pt.pred_log10), r: isNams ? 3.8 : 2.6,
-          fill: col, "fill-opacity": isNams ? 0.78 : 0.62, stroke: pal.bg, "stroke-width": 0.4,
-        });
+        const c = mk("circle", { cx: sx(pt.obs_log10), cy: sy(pt.pred_log10), r: isNams ? 3.8 : 2.6, fill: col, "fill-opacity": isNams ? 0.78 : 0.62, stroke: pal.bg, "stroke-width": 0.4 });
         c.appendChild(mk("title", {}, isNams
           ? `${pt.id} (${pt.mineral}, ${pt.P} GPa, ${pt.T}°C, Ref:${pt.ref}) | obs=${pt.obs_log10}, pred=${pt.pred_log10}`
           : `${pt.sample} (${pt.setting}) | obs=${pt.obs_log10}, pred=${pt.pred_log10}`
@@ -12041,21 +12154,6 @@ const VolatilesView = {
       svg.appendChild(mk("text", { x: (padL + W - padR) / 2, y: H - 10, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `Observed ${task.target}`));
       svg.appendChild(mk("text", { x: 15, y: (padT + H - padB) / 2, transform: `rotate(-90 15 ${(padT + H - padB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `Predicted ${task.target}`));
 
-      // Feature importance bars
-      const fis = task.feature_importance || [];
-      const maxImp = Math.max(0.01, ...fis.map(f => f.importance));
-      const fiList = el("div", { style: "margin-top:8px" },
-        el("div", { style: "font-weight:700;font-size:.8rem;margin-bottom:5px" }, "置换特征重要性（Permutation Importance）"),
-        ...fis.slice(0, 6).map(f => el("div", { style: "display:grid;grid-template-columns:138px 1fr 50px;gap:6px;align-items:center;margin-bottom:4px;font-size:.75rem" },
-          el("span", { style: "color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" }, f.feature),
-          el("div", { style: "height:9px;background:var(--bg-card-elevated);border-radius:4px;overflow:hidden" },
-            el("div", { style: `height:100%;width:${Math.max(3, (f.importance / maxImp) * 100)}%;background:var(--cat-primary)` })
-          ),
-          el("span", { style: "font-family:var(--font-mono);text-align:right" }, f.importance.toFixed(3))
-        ))
-      );
-
-      // Legend chips
       const legBar = el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;font-size:.73rem;color:var(--text-muted);margin-top:5px" },
         ...Object.entries(groupCols).map(([k, col]) => el("span", null,
           el("span", { style: `display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:4px` }), k
@@ -12067,9 +12165,7 @@ const VolatilesView = {
           el("h3", null, task.title_zh),
           el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svg, `${svgId}.svg`) }, "导出 SVG")
         ),
-        el("div", { style: "font-size:.76rem;color:var(--text-muted);margin-bottom:8px" },
-          `${task.cv_scheme} · 数据源 DOI: ${task.dataset_doi}`
-        ),
+        el("div", { style: "font-size:.76rem;color:var(--text-muted);margin-bottom:8px" }, `${task.cv_scheme} · DOI: ${task.dataset_doi}`),
         svg,
         legBar,
         el("div", { class: "data-table-wrap", style: "margin-top:8px" },
@@ -12082,19 +12178,79 @@ const VolatilesView = {
               el("td", { style: "font-family:var(--font-mono)" }, m.spearman.toFixed(3))
             )))
           )
-        ),
-        fiList
+        )
       );
     };
+
+    // Earth 0-660 km Forward Water Storage Profile SVG + Inverted Physics Scaling Law Card
+    const prof = m1.earth_profile_0_660km || [];
+    const law = m1.physics_scaling_law || {};
+    const Wp = 560, Hp = 300, pL = 56, pR = 24, pT = 26, pB = 42;
+    const svgP = mk("svg", { id: "volatiles-earth-profile-svg", viewBox: `0 0 ${Wp} ${Hp}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
+    svgP.appendChild(mk("rect", { x: 0, y: 0, width: Wp, height: Hp, fill: pal.bg }));
+    const xP = logv => pL + ((logv - 1.0) / (4.6 - 1.0)) * (Wp - pL - pR);
+    const yD = d => pT + (d / 680.0) * (Hp - pT - pB);
+
+    // 410 km & 520 km phase boundaries
+    svgP.appendChild(mk("rect", { x: pL, y: yD(410), width: Wp - pL - pR, height: yD(660) - yD(410), fill: pal.isLight ? "rgba(13,148,136,0.08)" : "rgba(45,212,191,0.10)" }));
+    [410, 520, 660].forEach(d => {
+      svgP.appendChild(mk("line", { x1: pL, y1: yD(d), x2: Wp - pR, y2: yD(d), stroke: pal.grid, "stroke-dasharray": "4 3" }));
+      svgP.appendChild(mk("text", { x: pL - 7, y: yD(d) + 3.5, "text-anchor": "end", fill: pal.textMuted, "font-size": 9.8 }, `${d}`));
+    });
+    [100, 200, 300].forEach(d => {
+      svgP.appendChild(mk("text", { x: pL - 7, y: yD(d) + 3.5, "text-anchor": "end", fill: pal.textMuted, "font-size": 9.8 }, `${d}`));
+    });
+    [1, 2, 3, 4].forEach(lv => {
+      const xx = xP(lv);
+      svgP.appendChild(mk("line", { x1: xx, y1: pT, x2: xx, y2: Hp - pB, stroke: pal.grid, "stroke-dasharray": "3 3" }));
+      svgP.appendChild(mk("text", { x: xx, y: Hp - pB + 15, "text-anchor": "middle", fill: pal.textMuted, "font-size": 9.8 }, `10^${lv}`));
+    });
+    if (prof.length) {
+      const ambPts = prof.map(pt => `${xP(Math.log10(Math.max(10, pt.ambient_ppm)))},${yD(pt.depth_km)}`).join(" ");
+      const slabPts = prof.map(pt => `${xP(Math.log10(Math.max(10, pt.slab_ppm)))},${yD(pt.depth_km)}`).join(" ");
+      svgP.appendChild(mk("polyline", { points: ambPts, fill: "none", stroke: pal.orange, "stroke-width": 2.4 }));
+      svgP.appendChild(mk("polyline", { points: slabPts, fill: "none", stroke: pal.blue, "stroke-width": 2.2, "stroke-dasharray": "5 3" }));
+      prof.forEach(pt => {
+        svgP.appendChild(mk("circle", { cx: xP(Math.log10(Math.max(10, pt.ambient_ppm))), cy: yD(pt.depth_km), r: 3.3, fill: pal.orange }));
+      });
+    }
+    svgP.appendChild(mk("line", { x1: pL, y1: pT, x2: pL, y2: Hp - pB, stroke: pal.axis }));
+    svgP.appendChild(mk("line", { x1: pL, y1: Hp - pB, x2: Wp - pR, y2: Hp - pB, stroke: pal.axis }));
+    svgP.appendChild(mk("text", { x: Wp - pR - 6, y: yD(475), "text-anchor": "end", fill: pal.accent, "font-size": 9.5, "font-weight": 700 }, "地幔过渡带 (Wd / Rw 储水跃升)"));
+    svgP.appendChild(mk("text", { x: pL + 10, y: pT + 14, fill: pal.orange, "font-size": 9.8, "font-weight": 700 }, "— 正常地幔地温线 (Fe#=0.10)"));
+    svgP.appendChild(mk("text", { x: pL + 10, y: pT + 29, fill: pal.blue, "font-size": 9.8, "font-weight": 700 }, "-- 冷俯冲板片地温线 (−350 °C)"));
+    svgP.appendChild(mk("text", { x: (pL + Wp - pR) / 2, y: Hp - 8, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "ML 预测矿物储水容量 H₂O (wt ppm, 对数刻度)"));
+    svgP.appendChild(mk("text", { x: 14, y: (pT + Hp - pB) / 2, transform: `rotate(-90 14 ${(pT + Hp - pB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "深度 Depth (km)"));
+
+    const physCard = el("div", { class: "card", style: "margin-top:12px" },
+      el("div", { class: "card-head" },
+        el("h3", null, "从拟合函数反推物理机制与地球 0–660 km 深部储水剖面预测"),
+        el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svgP, "earth_mantle_water_0_660km.svg") }, "导出深部剖面 SVG")
+      ),
+      el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start" },
+        el("div", null, svgP),
+        el("div", null,
+          el("div", { class: "eq-box", style: "padding:10px 12px;border-radius:8px;font-family:var(--font-mono);font-size:.82rem;margin-bottom:10px" },
+            `log10(H₂O ppm) = ${law.intercept} + ${law.log10_P}·log10(P) + ${law.inv_T_1000K}·(1000/T_K) + ${law.Fe_num}·Fe# + ${law.I_wadsleyite}·I_Wd + ${law.I_ringwoodite}·I_Rw`
+          ),
+          el("ul", { style: "margin:0;padding-left:18px;font-size:.8rem;line-height:1.65;color:var(--text-secondary)" },
+            el("li", null, el("strong", null, "压力幂律（+1.24 log10 P）："), "静水压力升高驱动羟基缺陷稳定，与经典水逸度幂律一致。"),
+            el("li", null, el("strong", null, "负温度效应（+3.10 × 1000/T）："), "高压下冷俯冲板片（蓝色虚线）较高温正常地幔保留更高储水容量。"),
+            el("li", null, el("strong", null, "铁含量正效应（+1.40 Fe#）："), "Fe 替代通过价态/阳离子空位耦合提升晶格容水能力。"),
+            el("li", null, el("strong", null, "410 km 相变跃升（+1.00 / +0.82）："), "橄榄石转变为瓦兹利石/林伍德石带来近 1 个量级的本征晶格容水阶跃。")
+          )
+        )
+      )
+    );
 
     const grid = el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(390px,1fr));gap:12px" },
       buildTaskCard(m1, "volatiles-ml-nams-h2o", true),
       buildTaskCard(m2, "volatiles-ml-melt-p", false)
     );
-    setChildren(host, grid);
+    setChildren(host, grid, physCard);
   },
 
-  /* ===================== ③ 经典综述与综述引文网络 ===================== */
+  /* ===================== ④ 经典综述与综述引文网络 ===================== */
   renderLiterature(host, db) {
     const revs = db.classic_reviews || [];
     const cited = db.review_cited_papers || [];
@@ -12103,7 +12259,6 @@ const VolatilesView = {
     const q = this.litSearch.trim().toLowerCase();
     const matchElem = r => this.selectedElem === "ALL" || r.element === this.selectedElem || (r.elements || []).includes(this.selectedElem);
     const matchQ = r => !q || `${r.title} ${r.authors} ${r.journal} ${r.doi} ${(r.cited_by_reviews || []).join(" ")}`.toLowerCase().includes(q);
-
     const activeList = (this.litSub === "reviews" ? revs : (this.litSub === "cited" ? cited : core)).filter(r => matchElem(r) && matchQ(r));
 
     const bar = el("div", { class: "card", style: "padding:10px 12px" },
@@ -12117,7 +12272,7 @@ const VolatilesView = {
           ),
           el("input", {
             type: "search", class: "ctrl-input", placeholder: "检索标题、作者、期刊或 DOI…",
-            value: this.litSearch, style: "min-width:200px",
+            value: this.litSearch, style: "min-width:190px",
             onInput: ev => { this.litSearch = ev.target.value; this.renderLiterature(host, db); },
           })
         ),
@@ -12162,11 +12317,10 @@ const VolatilesView = {
         )
       )
     );
-
     setChildren(host, bar, tbl);
   },
 
-  /* ===================== ④ 挥发分相关专利库 ===================== */
+  /* ===================== ⑤ 挥发分相关专利库 ===================== */
   renderPatents(host, db) {
     const pats = db.patents || [];
     const q = this.patSearch.trim().toLowerCase();
@@ -12184,7 +12338,7 @@ const VolatilesView = {
           ),
           el("input", {
             type: "search", class: "ctrl-input", placeholder: "按专利号、权利人或关键词筛选…",
-            value: this.patSearch, style: "min-width:220px",
+            value: this.patSearch, style: "min-width:210px",
             onInput: ev => { this.patSearch = ev.target.value; this.renderPatents(host, db); },
           })
         ),
@@ -12224,7 +12378,7 @@ const VolatilesView = {
     setChildren(host, bar, tbl);
   },
 
-  /* ===================== ⑤ 独立晶体位点字典与光谱库 ===================== */
+  /* ===================== ⑥ 独立晶体位点字典与光谱库 ===================== */
   renderRefDict(host, db) {
     const sites = db.crystal_site_dictionaries || {};
     const bands = db.spectroscopy_bands || [];
@@ -12293,7 +12447,6 @@ const VolatilesView = {
         )
       )
     );
-
     setChildren(host, siteCard, specCard);
   },
 };
@@ -15595,10 +15748,10 @@ const App = {
     if (tab === "volatiles") {
       const vc = (state.db.earth_volatiles && state.db.earth_volatiles.counts) || {};
       setChildren(strip,
-        pill("实测记录", `${(vc.total_quantitative_records || 0).toLocaleString("zh-CN")} 条`, "highlight"),
-        pill("经典综述", `${vc.classic_reviews || 0} 篇`, "highlight"),
-        pill("核验文献", `${vc.total_unique_literature || 0} 篇`),
-        pill("相关专利", `${vc.patents || 0} 项`)
+        pill("总实测记录", `${(vc.total_quantitative_records || 0).toLocaleString("zh-CN")} 条`, "highlight"),
+        pill("稳定同位素", `${(vc.isotope_records || 0).toLocaleString("zh-CN")} 条 (6 类)`, "highlight"),
+        pill("综述/文献", `${vc.classic_reviews || 0} / ${vc.total_unique_literature || 0} 篇`),
+        pill("专利", `${vc.patents || 0} 项`)
       );
       return;
     }
