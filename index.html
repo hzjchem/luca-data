@@ -11802,7 +11802,7 @@ const VolatilesView = {
       ...[
         ["data_table", `① 地球挥发分实测表（${((c.experimental_pt_records || 0) + (c.mantle_melt_records || 0)).toLocaleString("zh-CN")} 条）`],
         ["planetary", `② 土卫二/冰卫星与行星电磁波光谱（${c.planetary_water_records || 0} 条 · 冰卫星 ${c.icy_ocean_world_records || 0} 条）`],
-        ["exoplanets", `③ 系外行星水世界库（NASA ${(c.exoplanet_water_world_records || 0).toLocaleString("zh-CN")} 颗）`],
+        ["exoplanets", `③ 系外行星复合参数库（NASA PSCompPars ${(c.exoplanet_water_world_records || 0).toLocaleString("zh-CN")} 颗）`],
         ["isotopes", `④ 稳定同位素体系（6 类 · ${(c.isotope_records || 0).toLocaleString("zh-CN")} 条）`],
         ["ml_fit", `⑤ 物理约束 ML 拟合、热力学反推与适用边界`],
         ["literature", `⑥ 经典综述与引文网络（${c.classic_reviews || 0} / ${c.total_unique_literature || 0}）`],
@@ -12659,7 +12659,7 @@ const VolatilesView = {
         stroke: isHZ ? "#10B981" : "none",
         "stroke-width": isHZ ? 1.1 : 0,
       });
-      dot.appendChild(mk("title", {}, `${r[0]} (${r[1]}) | R=${r[2]} R⊕, M=${r[3]} M⊕, ρ=${r[4]} g/cm³, Teq=${r[5] ?? "—"} K${isHZ ? " [宜居带 HZ]" : ""}`));
+      dot.appendChild(mk("title", {}, `${r[0]} (${r[1]}) | R=${r[2]} R⊕, M=${r[3]} M⊕, ρ=${r[4]} g/cm³, Teq=${r[5] ?? "—"} K${isHZ ? " [Teq 180–340 K]" : ""}`));
       svg.appendChild(dot);
     }
 
@@ -12668,20 +12668,27 @@ const VolatilesView = {
     svg.appendChild(mk("text", { x: sx(0) + 7, y: sy(1.0) + 3.5, fill: "#10B981", "font-size": 9.8, "font-weight": 700 }, "Earth (1 M⊕, 1 R⊕)"));
     svg.appendChild(mk("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: pal.axis }));
     svg.appendChild(mk("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: pal.axis }));
-    svg.appendChild(mk("text", { x: (padL + W - padR) / 2, y: H - 8, "text-anchor": "middle", fill: pal.text, "font-size": 10.8, "font-weight": 700 }, "行星质量 Mass (M⊕, 对数刻度) · NASA Exoplanet Archive (DOI: 10.26133/NEA12)"));
+    svg.appendChild(mk("text", { x: (padL + W - padR) / 2, y: H - 8, "text-anchor": "middle", fill: pal.text, "font-size": 10.8, "font-weight": 700 }, "行星质量 Mass (M⊕, 对数刻度) · NASA Exoplanet Archive PSCompPars (DOI: 10.26133/NEA12)"));
     svg.appendChild(mk("text", { x: 15, y: (padT + H - padB) / 2, transform: `rotate(-90 15 ${(padT + H - padB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 10.8, "font-weight": 700 }, "行星半径 Radius (R⊕)"));
 
     const chartCard = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, `系外行星质量–半径–密度星图（NASA 官方实测 ${rows.length.toLocaleString("zh-CN")} 颗 R ≤ 4 R⊕ 行星）`),
-        el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svg, "nasa_exoplanet_water_worlds.svg") }, "导出星图 SVG")
+        el("h3", null, `系外行星质量–半径–密度星图（NASA PSCompPars 复合参数汇编 ${rows.length.toLocaleString("zh-CN")} 颗 R ≤ 4 R⊕ 行星）`),
+        el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svg, "nasa_exoplanet_density_groups.svg") }, "导出星图 SVG")
+      ),
+      el("div", { class: "notice-box info", style: "margin-bottom:8px;font-size:.75rem;line-height:1.55" },
+        el("strong", null, "数据源与科学口径说明："),
+        "本表取自 NASA Exoplanet Archive ", el("strong", null, "Planetary Systems Composite Parameters (PSCompPars)"),
+        " 汇编表（部分质量、体密度与平衡温度来自经验关系或模型推算，并非全部为直接实测；详见 ",
+        el("a", { href: "https://exoplanet.ipac.caltech.edu/docs/pscp_about.html", target: "_blank", rel: "noopener", style: "color:var(--link-color);font-weight:700" }, "NASA 官方说明"),
+        "）。① 质量–半径–体密度存在内部结构简并，仅凭体密度不能唯一判定“水世界”或“富气壳”，故按体密度分为高/中/低三组（虚线仅为理论等组分参考线）；② 180–340 K 仅代表平衡温度（T_eq）筛选区间，不等同于宜居带（Habitable Zone）。"
       ),
       svg,
       el("div", { style: "display:flex;gap:12px;flex-wrap:wrap;font-size:.74rem;color:var(--text-muted);margin-top:6px" },
-        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#D97706;margin-right:4px" }), `类地岩石行星 (ρ ≥ 4.2 g/cm³: ${(brk.rocky || 0).toLocaleString("zh-CN")})`),
-        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#0EA5E9;margin-right:4px" }), `水世界候选体 (1.8 ≤ ρ < 4.2 g/cm³: ${(brk.water_world_cand || 0).toLocaleString("zh-CN")})`),
-        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#8B5CF6;margin-right:4px" }), `亚海王星富气壳 (ρ < 1.8 g/cm³: ${(brk.sub_neptune || 0).toLocaleString("zh-CN")})`),
-        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid #10B981;margin-right:4px" }), `绿环 = 温带宜居带 (180–340 K: ${brk.habitable_zone || 0} 颗)`)
+        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#D97706;margin-right:4px" }), `高密度组 (ρ ≥ 4.2 g/cm³: ${(brk.rocky || 0).toLocaleString("zh-CN")})`),
+        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#0EA5E9;margin-right:4px" }), `中密度组 (1.8 ≤ ρ < 4.2 g/cm³: ${(brk.water_world_cand || 0).toLocaleString("zh-CN")})`),
+        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#8B5CF6;margin-right:4px" }), `低密度组 (ρ < 1.8 g/cm³: ${(brk.sub_neptune || 0).toLocaleString("zh-CN")})`),
+        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid #10B981;margin-right:4px" }), `绿环 = 平衡温度筛选 (Teq 180–340 K: ${brk.habitable_zone || 0} 颗，非宜居带判定)`)
       )
     );
 
@@ -12690,9 +12697,9 @@ const VolatilesView = {
         el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" },
           ...[
             ["ALL", `全部（${rows.length.toLocaleString("zh-CN")}）`],
-            ["water_world_cand", `水世界候选体（${(brk.water_world_cand || 0).toLocaleString("zh-CN")}）`],
-            ["rocky", `类地岩石（${(brk.rocky || 0).toLocaleString("zh-CN")}）`],
-            ["sub_neptune", `亚海王星（${(brk.sub_neptune || 0).toLocaleString("zh-CN")}）`],
+            ["rocky", `高密度组 ρ≥4.2（${(brk.rocky || 0).toLocaleString("zh-CN")}）`],
+            ["water_world_cand", `中密度组 1.8–4.2（${(brk.water_world_cand || 0).toLocaleString("zh-CN")}）`],
+            ["sub_neptune", `低密度组 ρ<1.8（${(brk.sub_neptune || 0).toLocaleString("zh-CN")}）`],
           ].map(([k, l]) => el("button", {
             type: "button", class: `ctrl-btn${this.exoClass === k ? " active" : ""}`,
             onClick: () => { this.exoClass = k; this.exoPage = 0; this.renderExoplanets(host, db); },
@@ -12700,7 +12707,7 @@ const VolatilesView = {
           el("button", {
             type: "button", class: `ctrl-btn${this.exoOnlyHZ ? " active" : ""}`,
             onClick: () => { this.exoOnlyHZ = !this.exoOnlyHZ; this.exoPage = 0; this.renderExoplanets(host, db); },
-          }, `仅看温带宜居带 180–340 K（${brk.habitable_zone || 0}）`),
+          }, `仅看平衡温度 Teq 180–340 K（${brk.habitable_zone || 0}）`),
           el("input", {
             type: "search", class: "ctrl-input", placeholder: "检索行星名（如 TRAPPIST / K2-18 / TOI）…",
             value: this.exoSearch, style: "min-width:210px",
@@ -12709,7 +12716,7 @@ const VolatilesView = {
         ),
         el("button", {
           type: "button", class: "ctrl-btn",
-          onClick: () => exportCSV("nasa_exoplanets_water_worlds.csv", hdrs, filt),
+          onClick: () => exportCSV("nasa_exoplanets_pscomppars.csv", hdrs, filt),
         }, `导出当前 ${filt.length.toLocaleString("zh-CN")} 颗 CSV`)
       )
     );
@@ -12718,11 +12725,11 @@ const VolatilesView = {
     const totalPages = Math.max(1, Math.ceil(filt.length / pageSize));
     const p = Math.min(this.exoPage, totalPages - 1);
     const slice = filt.slice(p * pageSize, (p + 1) * pageSize);
-    const clsName = { rocky: "类地岩石", water_world_cand: "水世界候选", sub_neptune: "亚海王星" };
+    const clsName = { rocky: "高密度组 (≥4.2)", water_world_cand: "中密度组 (1.8–4.2)", sub_neptune: "低密度组 (<1.8)" };
 
     const tbl = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, `NASA 系外岩石与水世界明细表（匹配 ${filt.length.toLocaleString("zh-CN")} 颗，第 ${p + 1}/${totalPages} 页）`),
+        el("h3", null, `NASA PSCompPars 系外行星复合参数明细表（匹配 ${filt.length.toLocaleString("zh-CN")} 颗，第 ${p + 1}/${totalPages} 页）`),
         el("div", { style: "display:flex;gap:6px" },
           el("button", { type: "button", class: "ctrl-btn", disabled: p <= 0, onClick: () => { this.exoPage = Math.max(0, p - 1); this.renderExoplanets(host, db); } }, "上一页"),
           el("button", { type: "button", class: "ctrl-btn", disabled: p >= totalPages - 1, onClick: () => { this.exoPage = Math.min(totalPages - 1, p + 1); this.renderExoplanets(host, db); } }, "下一页")
@@ -12731,7 +12738,7 @@ const VolatilesView = {
       el("div", { class: "data-table-wrap", style: "max-height:420px" },
         el("table", { class: "dark-table", style: "font-size:.76rem" },
           el("thead", null, el("tr", null,
-            ...["行星名称", "母恒星", "半径 (R⊕)", "质量 (M⊕)", "体密度 (g/cm³)", "平衡温度 (K)", "辐照 (S⊕)", "内部结构分类", "宜居带", "发现年份", "探测方法"].map(h => el("th", null, h))
+            ...["行星名称", "母恒星", "半径 (R⊕)", "质量* (M⊕)", "体密度* (g/cm³)", "平衡温度* (K)", "辐照 (S⊕)", "体密度分组", "Teq 180–340 K", "发现年份", "探测方法"].map(h => el("th", null, h))
           )),
           el("tbody", null, ...slice.map(r => el("tr", null,
             el("td", { style: "font-family:var(--font-mono);font-weight:700;white-space:nowrap" }, r[0]),
@@ -12742,11 +12749,14 @@ const VolatilesView = {
             el("td", { style: "font-family:var(--font-mono)" }, r[5] !== null ? String(r[5]) : "—"),
             el("td", { style: "font-family:var(--font-mono)" }, r[6] !== null ? fmtNum(r[6], 2) : "—"),
             el("td", null, el("span", { class: r[7] === "water_world_cand" ? "badge badge-teal" : "badge" }, clsName[r[7]] || r[7])),
-            el("td", null, r[8] === 1 ? el("span", { class: "badge badge-teal" }, "HZ") : "—"),
+            el("td", null, r[8] === 1 ? el("span", { class: "badge badge-teal" }, "180–340 K") : "—"),
             el("td", { style: "font-family:var(--font-mono)" }, r[9] ? String(r[9]) : "—"),
             el("td", { style: "font-size:.72rem;white-space:nowrap" }, r[10] || "—")
           )))
         )
+      ),
+      el("div", { style: "font-size:.72rem;color:var(--text-muted);margin-top:6px" },
+        "* 注：PSCompPars 汇编表为跨文献复合参数集，部分质量、体密度与平衡温度为经验关系或模型推算值，仅作统计参考。"
       )
     );
 
@@ -16113,7 +16123,7 @@ const NAV_GROUPS = [
     id: "deeph2",
     label: "地球深部与行星挥发分",
     tabs: [
-      { id: "volatiles", label: "地球与行星挥发分 · 含水/光谱/水世界" },
+      { id: "volatiles", label: "地球与行星挥发分 · 含水/光谱/系外" },
       { id: "mantle", label: "地幔水化 · U1601C · 地质氢证据" },
     ],
   },
@@ -16264,9 +16274,9 @@ const App = {
     if (tab === "volatiles") {
       const vc = (state.db.earth_volatiles && state.db.earth_volatiles.counts) || {};
       setChildren(strip,
-        pill("总实测记录", `${(vc.total_quantitative_records || 0).toLocaleString("zh-CN")} 条`, "highlight"),
+        pill("总记录", `${(vc.total_quantitative_records || 0).toLocaleString("zh-CN")} 条`, "highlight"),
         pill("行星含水/光谱", `${vc.planetary_water_records || 0} 条 · ${((vc.crism_spectral_channels || 0)).toLocaleString("zh-CN")} 波段`, "highlight"),
-        pill("系外水世界", `${(vc.exoplanet_water_world_records || 0).toLocaleString("zh-CN")} 颗`),
+        pill("系外复合参数", `${(vc.exoplanet_water_world_records || 0).toLocaleString("zh-CN")} 颗`),
         pill("稳定同位素", `${(vc.isotope_records || 0).toLocaleString("zh-CN")} 条 (6 类)`),
         pill("综述/文献/专利", `${vc.classic_reviews || 0} / ${vc.total_unique_literature || 0} / ${vc.patents || 0}`)
       );
