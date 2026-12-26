@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-26",
-  "built_at_iso": "2026-12-26T14:17:34Z",
-  "build_sha256": "5274c39d185a5f1c384386a80d00281b1a7b7085357caa466116f550d9b1e597",
+  "built_at_iso": "2026-12-26T15:39:31Z",
+  "build_sha256": "04142eebe97d52a1535715222ed3915e418a1782d3f2bce1e87e62cef88daf3c",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 3152786,
-  "all_total_bytes": 6600452,
+  "boot_total_bytes": 3628672,
+  "all_total_bytes": 8228803,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -235,14 +235,14 @@
     "patents": {
       "tier": "boot",
       "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
-      "raw_bytes": 75577,
-      "gz_bytes": 15860,
-      "gz_sha256": "e19e87663e8456a824190394d291f07471c143305e6bbb0824843c270a62ee73",
+      "raw_bytes": 740795,
+      "gz_bytes": 78969,
+      "gz_sha256": "d6c2ae1d6bbc57c72dcc8dd33d2672ede04641a1635ca4e1c1e2117659322faa",
       "parts": [
         {
           "file": "data/patents.json.gz.part0",
-          "bytes": 15860,
-          "sha256": "e19e87663e8456a824190394d291f07471c143305e6bbb0824843c270a62ee73"
+          "bytes": 78969,
+          "sha256": "d6c2ae1d6bbc57c72dcc8dd33d2672ede04641a1635ca4e1c1e2117659322faa"
         }
       ]
     },
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 4527097,
-      "gz_bytes": 577552,
-      "gz_sha256": "737ea414c11635178f0384fb9d5c63f6244a7cf6764084fc78fee5f8bc61d70e",
+      "raw_bytes": 5712174,
+      "gz_bytes": 814937,
+      "gz_sha256": "6606c9cfefe29b1f64f65f7e373d68fe4e6bf027b04a046080affe1aba020492",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 577552,
-          "sha256": "737ea414c11635178f0384fb9d5c63f6244a7cf6764084fc78fee5f8bc61d70e"
+          "bytes": 814937,
+          "sha256": "6606c9cfefe29b1f64f65f7e373d68fe4e6bf027b04a046080affe1aba020492"
         }
       ]
     },
@@ -431,14 +431,14 @@
     "lit_extracted_tables": {
       "tier": "boot",
       "desc": "OA 原文献逐表实测数据抽取库（NCBI PMC OA XML + PANGAEA 原表，保留原表列名与原值写法）",
-      "raw_bytes": 3544069,
-      "gz_bytes": 308019,
-      "gz_sha256": "9445347c7f622983ecc557eda9798e7782307e88d55cf244bfd463160f1bc385",
+      "raw_bytes": 5395671,
+      "gz_bytes": 483411,
+      "gz_sha256": "d05e801e18a70da57a83e4088d3e4416d53079325687d8589a050d70e81185d8",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 308019,
-          "sha256": "9445347c7f622983ecc557eda9798e7782307e88d55cf244bfd463160f1bc385"
+          "bytes": 483411,
+          "sha256": "d05e801e18a70da57a83e4088d3e4416d53079325687d8589a050d70e81185d8"
         }
       ]
     },
@@ -571,14 +571,14 @@
     "literature_12k": {
       "tier": "lazy",
       "desc": "OpenAlex + 人工精核 11,599 篇唯一 DOI 六大支柱跨学科文献总库",
-      "raw_bytes": 2511981,
-      "gz_bytes": 864870,
-      "gz_sha256": "3864bca49189faf697f441ec98a48c7bbb75657db92a1590b58ca617b8ecd937",
+      "raw_bytes": 5983479,
+      "gz_bytes": 2017335,
+      "gz_sha256": "3cd0ac6cf8b57e67fce6616d062251dab9b4156956f1978b4d5b1f0408542e09",
       "parts": [
         {
           "file": "data/literature_12k.json.gz.part0",
-          "bytes": 864870,
-          "sha256": "3864bca49189faf697f441ec98a48c7bbb75657db92a1590b58ca617b8ecd937"
+          "bytes": 2017335,
+          "sha256": "3cd0ac6cf8b57e67fce6616d062251dab9b4156956f1978b4d5b1f0408542e09"
         }
       ]
     }
