@@ -6220,6 +6220,323 @@ function buildReadinessBarSVG(completeness, width = 760, height = 460) {
   return svg;
 }
 
+/* ============================== 8. 各专属板块 10× 实测归档与机器学习拟合可视化 ============================== */
+const ExpansionFits = {
+  _wrapZoom(svg, title) {
+    const frame = el("div", { class: "chart-frame", style: "position:relative;margin-top:6px" }, svg);
+    attachSVGZoomPan(svg, frame);
+    return frame;
+  },
+
+  _scatterFrame({ pts, xKey, yKey, xLabel, yLabel, title, colorFn, tipFn, fitLine, diagLine, bandHalf, width = 620, height = 340 }) {
+    const pal = getChartTheme();
+    const pad = { l: 58, r: 22, t: 30, b: 44 };
+    const pw = width - pad.l - pad.r, ph = height - pad.t - pad.b;
+    const xs = pts.map(p => p[xKey]).filter(v => Number.isFinite(v));
+    const ys = pts.map(p => p[yKey]).filter(v => Number.isFinite(v));
+    if (!xs.length || !ys.length) return el("div", { class: "notice-box info" }, "暂无有效数值点。");
+    let [xMin, xMax] = padAxisDomain(Math.min(...xs), Math.max(...xs), false, 0.12);
+    let [yMin, yMax] = padAxisDomain(Math.min(...ys), Math.max(...ys), false, 0.12);
+    if (diagLine) {
+      const lo = Math.min(xMin, yMin), hi = Math.max(xMax, yMax);
+      xMin = yMin = lo; xMax = yMax = hi;
+    }
+    const sx = v => pad.l + ((v - xMin) / Math.max(1e-9, xMax - xMin)) * pw;
+    const sy = v => pad.t + ph - ((v - yMin) / Math.max(1e-9, yMax - yMin)) * ph;
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}`, class: "chart-svg", style: "width:100%;height:auto" });
+    svg.append(svgEl("rect", { x: 0, y: 0, width, height, fill: pal.bg }));
+    svg.append(svgEl("text", { x: width / 2, y: 19, fill: pal.text, "font-size": 11.8, "font-weight": 700, "text-anchor": "middle" }, title));
+
+    for (let i = 0; i <= 5; i++) {
+      const xv = xMin + (i / 5) * (xMax - xMin);
+      const yv = yMin + (i / 5) * (yMax - yMin);
+      svg.append(svgEl("line", { x1: sx(xv), y1: pad.t, x2: sx(xv), y2: pad.t + ph, stroke: pal.grid, "stroke-dasharray": "3,3" }));
+      svg.append(svgEl("line", { x1: pad.l, y1: sy(yv), x2: pad.l + pw, y2: sy(yv), stroke: pal.grid, "stroke-dasharray": "3,3" }));
+      svg.append(svgEl("text", { x: sx(xv), y: pad.t + ph + 15, fill: pal.textMuted, "font-size": 9.8, "text-anchor": "middle", "font-family": "Consolas,monospace" }, fmtNum(xv, Math.abs(xMax - xMin) > 20 ? 1 : 2)));
+      svg.append(svgEl("text", { x: pad.l - 7, y: sy(yv) + 3.5, fill: pal.textMuted, "font-size": 9.8, "text-anchor": "end", "font-family": "Consolas,monospace" }, fmtNum(yv, Math.abs(yMax - yMin) > 20 ? 1 : 2)));
+    }
+    svg.append(svgEl("rect", { x: pad.l, y: pad.t, width: pw, height: ph, fill: "none", stroke: pal.axis }));
+    svg.append(svgEl("text", { x: pad.l + pw / 2, y: height - 9, fill: pal.text, "font-size": 10.6, "font-weight": 600, "text-anchor": "middle" }, xLabel));
+    svg.append(svgEl("text", { x: 16, y: pad.t + ph / 2, fill: pal.text, "font-size": 10.6, "font-weight": 600, "text-anchor": "middle", transform: `rotate(-90 16 ${pad.t + ph / 2})` }, yLabel));
+
+    if (diagLine) {
+      if (bandHalf) {
+        const poly = [
+          `${sx(xMin)},${sy(Math.min(yMax, xMin + bandHalf))}`,
+          `${sx(xMax)},${sy(Math.min(yMax, xMax + bandHalf))}`,
+          `${sx(xMax)},${sy(Math.max(yMin, xMax - bandHalf))}`,
+          `${sx(xMin)},${sy(Math.max(yMin, xMin - bandHalf))}`,
+        ].join(" ");
+        svg.append(svgEl("polygon", { points: poly, fill: "#45C9B0", "fill-opacity": 0.10 }));
+      }
+      svg.append(svgEl("line", { x1: sx(xMin), y1: sy(yMin), x2: sx(xMax), y2: sy(yMax), stroke: "#E7B85A", "stroke-width": 1.3, "stroke-dasharray": "5,4" }));
+    }
+    if (fitLine) {
+      const fx1 = Math.max(xMin, fitLine.x1), fx2 = Math.min(xMax, fitLine.x2);
+      const fy1 = fitLine.slope * fx1 + fitLine.intercept;
+      const fy2 = fitLine.slope * fx2 + fitLine.intercept;
+      svg.append(svgEl("line", { x1: sx(fx1), y1: sy(fy1), x2: sx(fx2), y2: sy(fy2), stroke: "#ED9564", "stroke-width": 2.0 }));
+    }
+
+    for (const p of pts) {
+      const xv = p[xKey], yv = p[yKey];
+      if (!Number.isFinite(xv) || !Number.isFinite(yv)) continue;
+      svg.append(svgEl("circle", {
+        class: "data-pt", "data-br": "2.6", "data-bsw": "0.35",
+        cx: sx(xv).toFixed(2), cy: sy(yv).toFixed(2), r: 2.6,
+        fill: colorFn(p), "fill-opacity": 0.72, stroke: pal.bg, "stroke-width": 0.35,
+      }, svgEl("title", null, tipFn(p))));
+    }
+    return { svg, frame: this._wrapZoom(svg, title) };
+  },
+
+  /* 1. 专属深地挥发分板块：全量岩石/熔体挥发分 ML 拟合（GroupKFold by DOI） */
+  buildPetrologyFitCard() {
+    const fit = state.db.expansion_ml_fits && state.db.expansion_ml_fits.petrology_ml;
+    if (!fit || !fit.benchmarks) return null;
+    const best = fit.benchmarks.find(b => b.model === fit.best_model) || fit.benchmarks[0];
+
+    const parity = this._scatterFrame({
+      pts: fit.parity_pts || [], xKey: "yt", yKey: "yp",
+      xLabel: "实测 log₁₀(H₂O wt%)", yLabel: "分组 CV 预测 log₁₀(H₂O wt%)",
+      title: `岩石/熔体含水机器学习拟合（${fit.best_model} · N=${fit.model_n.toLocaleString("zh-CN")} / ${fit.n_unique_dois} 篇独立文献 · R²=${best.r2_group_cv}）`,
+      colorFn: p => p.sio2 < 52 ? "#45C9B0" : (p.sio2 < 63 ? "#70B9F4" : "#ED9564"),
+      tipFn: p => `${p.s}\nSiO₂=${p.sio2} wt%\n实测 log10(H₂O)=${p.yt} · 预测=${p.yp}\nDOI: ${p.doi}`,
+      diagLine: true, bandHalf: 0.5,
+    });
+
+    // SiO2 binned median & IQR trend SVG
+    const bins = fit.sio2_trend_bins || [];
+    const pal = getChartTheme();
+    const W = 620, H = 340, pad = { l: 58, r: 22, t: 30, b: 44 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const [xMin, xMax] = padAxisDomain(Math.min(...bins.map(b => b.sio2_mid)), Math.max(...bins.map(b => b.sio2_mid)), false, 0.10);
+    const [yMin, yMax] = padAxisDomain(0, Math.max(...bins.map(b => b.q3)), false, 0.14);
+    const sx = v => pad.l + ((v - xMin) / Math.max(1e-9, xMax - xMin)) * pw;
+    const sy = v => pad.t + ph - ((v - yMin) / Math.max(1e-9, yMax - yMin)) * ph;
+    const svgT = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: "width:100%;height:auto" });
+    svgT.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
+    svgT.append(svgEl("text", { x: W / 2, y: 19, fill: pal.text, "font-size": 11.8, "font-weight": 700, "text-anchor": "middle" }, "SiO₂ 演化梯度 vs 岩石/熔体 H₂O 中位数与四分位带（IQR）"));
+    for (let i = 0; i <= 5; i++) {
+      const xv = xMin + (i / 5) * (xMax - xMin), yv = yMin + (i / 5) * (yMax - yMin);
+      svgT.append(svgEl("line", { x1: sx(xv), y1: pad.t, x2: sx(xv), y2: pad.t + ph, stroke: pal.grid, "stroke-dasharray": "3,3" }));
+      svgT.append(svgEl("line", { x1: pad.l, y1: sy(yv), x2: pad.l + pw, y2: sy(yv), stroke: pal.grid, "stroke-dasharray": "3,3" }));
+      svgT.append(svgEl("text", { x: sx(xv), y: pad.t + ph + 15, fill: pal.textMuted, "font-size": 9.8, "text-anchor": "middle", "font-family": "Consolas,monospace" }, fmtNum(xv, 0)));
+      svgT.append(svgEl("text", { x: pad.l - 7, y: sy(yv) + 3.5, fill: pal.textMuted, "font-size": 9.8, "text-anchor": "end", "font-family": "Consolas,monospace" }, fmtNum(yv, 2)));
+    }
+    svgT.append(svgEl("rect", { x: pad.l, y: pad.t, width: pw, height: ph, fill: "none", stroke: pal.axis }));
+    if (bins.length >= 2) {
+      const bandPts = [
+        ...bins.map(b => `${sx(b.sio2_mid).toFixed(1)},${sy(b.q3).toFixed(1)}`),
+        ...bins.slice().reverse().map(b => `${sx(b.sio2_mid).toFixed(1)},${sy(b.q1).toFixed(1)}`),
+      ].join(" ");
+      svgT.append(svgEl("polygon", { points: bandPts, fill: "#70B9F4", "fill-opacity": 0.20 }));
+      const lineD = bins.map((b, i) => `${i === 0 ? "M" : "L"}${sx(b.sio2_mid).toFixed(1)},${sy(b.med).toFixed(1)}`).join(" ");
+      svgT.append(svgEl("path", { d: lineD, fill: "none", stroke: "#45C9B0", "stroke-width": 2.2 }));
+      bins.forEach(b => {
+        svgT.append(svgEl("circle", { cx: sx(b.sio2_mid), cy: sy(b.med), r: 3.6, fill: "#45C9B0", stroke: pal.bg, "stroke-width": 0.8 },
+          svgEl("title", null, `SiO₂ ≈ ${b.sio2_mid} wt% (n=${b.n})\nH₂O 中位数=${b.med} wt% (IQR: ${b.q1}–${b.q3} wt%)`)));
+      });
+    }
+    svgT.append(svgEl("text", { x: pad.l + pw / 2, y: H - 9, fill: pal.text, "font-size": 10.6, "font-weight": 600, "text-anchor": "middle" }, "SiO₂ (wt%)"));
+    svgT.append(svgEl("text", { x: 16, y: pad.t + ph / 2, fill: pal.text, "font-size": 10.6, "font-weight": 600, "text-anchor": "middle", transform: `rotate(-90 16 ${pad.t + ph / 2})` }, "H₂O (wt%)"));
+    const trendFrame = this._wrapZoom(svgT, "SiO2_H2O_trend");
+
+    return el("div", { class: "card", style: "margin-bottom:12px" },
+      el("div", { class: "card-head" },
+        el("h3", null, `深地岩石与熔体挥发分大库 · 机器学习拟合与趋势分析（总归档 ${fit.master_total.toLocaleString("zh-CN")} 条 · 有效建模 ${fit.model_n.toLocaleString("zh-CN")} 条）`),
+        el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+          el("button", { type: "button", class: "ctrl-btn", onClick: () => exportCSV("petrology_h2o_ml_parity_sample.csv", ["sample", "doi", "SiO2_wt", "log10_H2O_true", "log10_H2O_pred"], (fit.parity_pts || []).map(p => [p.s, p.doi, p.sio2, p.yt, p.yp])) }, "导出拟合图 CSV"),
+          el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(parity.svg, "petrology_h2o_ml_parity.svg") }, "SVG")
+        )
+      ),
+      el("p", { class: "card-sub" }, `验证规范：${fit.cv_scheme}，特征为 ${fit.features.join(" / ")}。原始全量训练矩阵已 1:1 归档至本地 ${fit.archive_raw.file}（${fit.archive_raw.rows.toLocaleString("zh-CN")} 行）与 ${fit.archive_fit.file}（${fit.archive_fit.rows.toLocaleString("zh-CN")} 行）。`),
+      el("div", { class: "chart-grid-two" },
+        el("div", null,
+          parity.frame,
+          el("div", { style: "font-size:.73rem;color:var(--text-muted);margin-top:4px" }, "色标：青绿 = 基性/超基性 (SiO₂<52%) · 浅蓝 = 中性 (52–63%) · 珊瑚橙 = 酸性 (>63%) · 阴影带 = ±0.5 dex")
+        ),
+        el("div", null,
+          trendFrame,
+          el("div", { style: "font-size:.73rem;color:var(--text-muted);margin-top:4px" }, "按 SiO₂ 3 wt% 分箱统计中位数（实线）与 Q1–Q3 四分位带（阴影），支持滚轮缩放与拖拽平移。")
+        )
+      ),
+      el("div", { class: "compare-duo", style: "margin-top:10px" },
+        el("div", { class: "data-table-wrap" },
+          el("table", { class: "dark-table", style: "font-size:.76rem" },
+            el("thead", null, el("tr", null, ...["回归模型（5折 DOI 分组）", "分组 CV R²", "RMSE (dex)", "MAE (dex)", "Spearman ρ"].map(h => el("th", null, h)))),
+            el("tbody", null, ...fit.benchmarks.map(b => el("tr", null,
+              el("td", { style: "font-weight:700" }, b.model === fit.best_model ? `${b.model} ★` : b.model),
+              el("td", { class: "mono", style: "color:var(--cat-primary);font-weight:700" }, fmtNum(b.r2_group_cv, 3)),
+              el("td", { class: "mono" }, fmtNum(b.rmse_dex, 3)),
+              el("td", { class: "mono" }, fmtNum(b.mae_dex, 3)),
+              el("td", { class: "mono" }, fmtNum(b.spearman_rho, 3))
+            )))
+          )
+        ),
+        el("div", { class: "data-table-wrap" },
+          el("table", { class: "dark-table", style: "font-size:.76rem" },
+            el("thead", null, el("tr", null, ...["主控特征（RF 重要性）", "相对权重", "全库挥发分统计", "有效正值 / 中位数"].map(h => el("th", null, h)))),
+            el("tbody", null, ...(fit.feature_importance || []).map((fi, i) => {
+              const st = (fit.summary_table || [])[i];
+              return el("tr", null,
+                el("td", { class: "mono" }, fi.feature),
+                el("td", { class: "mono", style: "color:#70B9F4;font-weight:700" }, `${(fi.importance * 100).toFixed(1)}%`),
+                el("td", null, st ? st.species : "—"),
+                el("td", { class: "mono" }, st ? `${st.n_pos.toLocaleString("zh-CN")} 条 / ${st.median}` : "—")
+              );
+            }))
+          )
+        )
+      )
+    );
+  },
+
+  /* 2. 专属同位素板块：全量多体系同位素分位数汇总 + 同一样品 δ13C–δ18O 稳健回归拟合 */
+  buildIsotopeFitCard() {
+    const fit = state.db.expansion_ml_fits && state.db.expansion_ml_fits.isotopes_ml;
+    if (!fit || !fit.system_summary) return null;
+    const pf = fit.d13C_d18O_fit || {};
+    const scatter = (pf.pts && pf.pts.length) ? this._scatterFrame({
+      pts: pf.pts, xKey: "x", yKey: "y",
+      xLabel: "δ¹⁸O (‰)", yLabel: "δ¹³C (‰)",
+      title: `同一样品同文献配对 δ¹³C–δ¹⁸O 稳健拟合（Huber · N=${pf.n_pairs.toLocaleString("zh-CN")} / ${pf.n_dois} DOI · ρ=${pf.spearman_rho}）`,
+      colorFn: () => "#70B9F4",
+      tipFn: p => `${p.s}\nδ¹⁸O = ${p.x}‰ · δ¹³C = ${p.y}‰\nDOI: ${p.doi}`,
+      fitLine: pf.x_range ? { x1: pf.x_range[0], x2: pf.x_range[1], slope: pf.slope, intercept: pf.intercept } : null,
+    }) : null;
+
+    return el("div", { class: "card", style: "margin-bottom:12px" },
+      el("div", { class: "card-head" },
+        el("h3", null, `多体系同位素大库 · 全量分位数汇总与同测线性拟合（总归档 ${fit.master_total.toLocaleString("zh-CN")} 条实测）`),
+        el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+          pf.pts ? el("button", { type: "button", class: "ctrl-btn", onClick: () => exportCSV("isotopes_d13C_d18O_paired_fit.csv", ["sample", "doi", "d18O_permil", "d13C_permil"], pf.pts.map(p => [p.s, p.doi, p.x, p.y])) }, "导出配对拟合 CSV") : null,
+          scatter ? el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(scatter.svg, "isotopes_d13C_d18O_huber_fit.svg") }, "SVG") : null
+        )
+      ),
+      el("p", { class: "card-sub" }, `全量 ${fit.master_total.toLocaleString("zh-CN")} 条同位素实测与 ${pf.n_pairs ? pf.n_pairs.toLocaleString("zh-CN") : 0} 组严格同一样品配对数据已 1:1 归档至 ${fit.archive_raw.file} 与 ${fit.archive_pairs.file}，供后续深度建模。`),
+      el("div", { class: "chart-grid-two" },
+        el("div", { class: "data-table-wrap", style: "max-height:365px" },
+          el("table", { class: "dark-table", style: "font-size:.75rem" },
+            el("thead", null, el("tr", null, ...["同位素体系", "全量实测数", "独立 DOI", "P5", "中位数 (Median)", "P95", "IQR"].map(h => el("th", null, h)))),
+            el("tbody", null, ...fit.system_summary.map(s => el("tr", null,
+              el("td", null, el("span", { class: "badge badge-purple" }, s.system)),
+              el("td", { class: "mono", style: "font-weight:700;color:var(--cat-primary)" }, s.n.toLocaleString("zh-CN")),
+              el("td", { class: "mono" }, String(s.n_dois)),
+              el("td", { class: "mono" }, fmtNum(s.p5, s.system === "87Sr/86Sr" ? 4 : 2)),
+              el("td", { class: "mono", style: "font-weight:700" }, fmtNum(s.median, s.system === "87Sr/86Sr" ? 5 : 2)),
+              el("td", { class: "mono" }, fmtNum(s.p95, s.system === "87Sr/86Sr" ? 4 : 2)),
+              el("td", { class: "mono" }, fmtNum(s.iqr, s.system === "87Sr/86Sr" ? 4 : 2))
+            )))
+          )
+        ),
+        scatter ? el("div", null,
+          scatter.frame,
+          el("div", { style: "font-size:.73rem;color:var(--text-muted);margin-top:4px" }, `Huber 稳健拟合：δ¹³C = ${pf.slope}·δ¹⁸O + (${pf.intercept}) · Spearman ρ = ${pf.spearman_rho} (p=${pf.p_value})`)
+        ) : el("div", { class: "notice-box info" }, "同一样品配对数不足 20 对。")
+      )
+    );
+  },
+
+  /* 3. 专属微生物板块：2,000+ 测序-流体配对样本 T–pH 生态位与分组 CV 判别拟合 */
+  buildMicrobioFitCard() {
+    const fit = state.db.expansion_ml_fits && state.db.expansion_ml_fits.microbiology_ml;
+    if (!fit || !fit.domain_summary) return null;
+    const sc = (fit.tph_pts && fit.tph_pts.length) ? this._scatterFrame({
+      pts: fit.tph_pts, xKey: "T", yKey: "pH",
+      xLabel: "实测流体温度 T (°C)", yLabel: "实测流体 pH",
+      title: `全球海陆热液/蛇纹石化测序样本 T–pH 生态位分布（配对绘制 ${fit.t_ph_paired_n.toLocaleString("zh-CN")} / 总库 ${fit.total_samples.toLocaleString("zh-CN")} 条）`,
+      colorFn: p => p.dom === "marine" ? "#45C9B0" : "#ED9564",
+      tipFn: p => `${p.s} (${p.dom === "marine" ? "海洋热液" : "陆地蛇绿岩/泉"})\nT=${p.T} °C · pH=${p.pH}\n${p.pmcid}`,
+    }) : null;
+
+    return el("div", { class: "card", style: "margin-bottom:12px" },
+      el("div", { class: "card-head" },
+        el("h3", null, `测序–流体配对大库 · T–pH 生态位可视化与海陆生境 ML 判别（共 ${fit.total_samples.toLocaleString("zh-CN")} 条）`),
+        el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+          sc ? el("button", { type: "button", class: "ctrl-btn", onClick: () => exportCSV("microbio_t_ph_niche_points.csv", ["sample_id", "domain", "T_C", "pH", "pmcid"], fit.tph_pts.map(p => [p.s, p.dom, p.T, p.pH, p.pmcid])) }, "导出 T–pH 生态位 CSV") : null,
+          sc ? el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(sc.svg, "microbio_t_ph_niche.svg") }, "SVG") : null
+        )
+      ),
+      el("p", { class: "card-sub" }, `全量原始配对训练表已存档至 ${fit.archive_raw.file}（${fit.archive_raw.rows.toLocaleString("zh-CN")} 行）。下表为按独立文献 PMCID 5 折分组交叉验证的海陆生境判别基准：`),
+      el("div", { class: "chart-grid-two" },
+        sc ? el("div", null,
+          sc.frame,
+          el("div", { style: "font-size:.73rem;color:var(--text-muted);margin-top:4px" }, "色标：青绿 = 海洋热液/羽流测序样 · 珊瑚橙 = 陆地蛇绿岩/碱泉测序样（支持滚轮缩放与拖拽）")
+        ) : el("div", { class: "notice-box info" }, "暂无同时含 T 与 pH 的测序样本。"),
+        el("div", null,
+          el("div", { class: "data-table-wrap", style: "margin-bottom:10px" },
+            el("table", { class: "dark-table", style: "font-size:.76rem" },
+              el("thead", null, el("tr", null, ...["生态域", "总样本数", "独立文献", "T 中位 (°C)", "pH 中位", "含 H₂ / CH₄"].map(h => el("th", null, h)))),
+              el("tbody", null, ...fit.domain_summary.map(d => el("tr", null,
+                el("td", { style: "font-weight:700" }, d.label),
+                el("td", { class: "mono", style: "color:var(--cat-primary);font-weight:700" }, d.n.toLocaleString("zh-CN")),
+                el("td", { class: "mono" }, String(d.n_pmcids)),
+                el("td", { class: "mono" }, d.T_med != null ? `${d.T_med} (n=${d.T_n})` : "—"),
+                el("td", { class: "mono" }, d.pH_med != null ? `${d.pH_med} (n=${d.pH_n})` : "—"),
+                el("td", { class: "mono" }, `${d.H2_n} / ${d.CH4_n}`)
+              )))
+            )
+          ),
+          (fit.classifier_benchmarks && fit.classifier_benchmarks.length) ? el("div", { class: "data-table-wrap" },
+            el("table", { class: "dark-table", style: "font-size:.76rem" },
+              el("thead", null, el("tr", null, ...["海陆生境判别器（5折 PMCID 分组）", "AUROC", "AUPRC", "有效样本 / 文献"].map(h => el("th", null, h)))),
+              el("tbody", null, ...fit.classifier_benchmarks.map(b => el("tr", null,
+                el("td", { style: "font-weight:700" }, b.model),
+                el("td", { class: "mono", style: "color:#70B9F4;font-weight:700" }, fmtNum(b.auroc, 3)),
+                el("td", { class: "mono" }, fmtNum(b.auprc, 3)),
+                el("td", { class: "mono" }, `${b.n_samples} / ${b.n_pmcids} 篇`)
+              )))
+            )
+          ) : null
+        )
+      )
+    );
+  },
+
+  /* 4. 专属机器学习工作台总览：全库 1:1 原始训练归档与各板块拟合跳转台账 */
+  buildArchiveOverviewCard() {
+    const fits = state.db.expansion_ml_fits;
+    if (!fits) return null;
+    const rows = [
+      { mod: "深地岩石与熔体挥发分", file: fits.petrology_ml.archive_raw.file, rows: fits.petrology_ml.master_total, fit: `${fits.petrology_ml.best_model} 预测 log₁₀(H₂O) · 分组 CV R²=${(fits.petrology_ml.benchmarks.find(b => b.model === fits.petrology_ml.best_model) || {}).r2_group_cv}`, tab: "volatiles", sub: "data_table" },
+      { mod: "岩石含水 ML 建模全特征表", file: fits.petrology_ml.archive_fit.file, rows: fits.petrology_ml.archive_fit.rows, fit: `含 OOF 预测值与残差 · ${fits.petrology_ml.n_unique_dois} 篇独立文献`, tab: "volatiles", sub: "ml_fit" },
+      { mod: "多体系同位素实测总库", file: fits.isotopes_ml.archive_raw.file, rows: fits.isotopes_ml.master_total, fit: `${fits.isotopes_ml.n_systems} 套同位素全量分位数统计`, tab: "volatiles_iso", sub: "isotopes" },
+      { mod: "同测 δ¹³C–δ¹⁸O 配对拟合表", file: fits.isotopes_ml.archive_pairs.file, rows: fits.isotopes_ml.archive_pairs.rows, fit: `Huber 稳健线性拟合 · ρ=${fits.isotopes_ml.d13C_d18O_fit.spearman_rho || "—"}`, tab: "volatiles_iso", sub: "isotopes" },
+      { mod: "微生物测序–流体配对库", file: fits.microbiology_ml.archive_raw.file, rows: fits.microbiology_ml.total_samples, fit: `T–pH 生态位与海陆生境 5 折 PMCID 分组判别`, tab: "biology", sub: null },
+      { mod: "原文献逐表实测抽取总库", file: fits.lit_tables_ml.archive_raw.file, rows: fits.lit_tables_ml.master_total_rows, fit: `覆盖 ${fits.lit_tables_ml.n_tables.toLocaleString("zh-CN")} 张一手实测原表`, tab: "volatiles", sub: "literature" },
+    ];
+    return el("div", { class: "card", style: "margin-top:12px" },
+      el("div", { class: "card-head" },
+        el("h3", null, "全库实测原始归档（1:1 对应各板块图表）与专属拟合入口"),
+        el("span", { class: "badge badge-teal" }, `归档更新：${fits.built_at} · SEED=${fits.seed}`)
+      ),
+      el("p", { class: "card-sub" }, "所有可视化图表与机器学习拟合均严格保留 1:1 本地 UTF-8 CSV 原始数据归档（data/ml_archives/），且各板块拟合图均固定展示于对应专属科研板块内："),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table", style: "font-size:.77rem" },
+          el("thead", null, el("tr", null, ...["数据与拟合模块", "本地 ML 原始归档路径", "归档行数", "已部署分组验证拟合 / 统计", "直达专属板块"].map(h => el("th", null, h)))),
+          el("tbody", null, ...rows.map(r => el("tr", null,
+            el("td", { style: "font-weight:700" }, r.mod),
+            el("td", { class: "mono", style: "font-size:.72rem;color:var(--text-secondary)" }, r.file),
+            el("td", { class: "mono", style: "color:var(--cat-primary);font-weight:700" }, r.rows.toLocaleString("zh-CN")),
+            el("td", { style: "text-align:left;white-space:normal" }, r.fit),
+            el("td", null, el("button", {
+              type: "button", class: "ctrl-btn", style: "padding:2px 8px;font-size:.73rem",
+              onClick: () => {
+                if (r.tab === "volatiles_iso") { state.tab = "volatiles"; VolatilesView.sub = "isotopes"; }
+                else if (r.tab === "volatiles") { state.tab = "volatiles"; VolatilesView.sub = r.sub || "data_table"; if (r.sub === "data_table") VolatilesView.tableMode = "petrology"; }
+                else { state.tab = r.tab; }
+                Router.syncToURL(false); App.renderActiveTab();
+              },
+            }, "查看拟合图 →"))
+          )))
+        )
+      )
+    );
+  },
+};
+
 
 // ===== MODULE: dialogs.js =====
 /* ============================================================================
@@ -7364,7 +7681,8 @@ const BiologyView = {
       );
     }
 
-    setChildren(container, bioGuide, headCard, matrixCard, oaSynCard, galambosCard, globalSeqCard, projCard, vdCleanCard, tierCard, taxaCard, metaCard, bioTableCard);
+    const microbioFitCard = (typeof ExpansionFits !== "undefined" && ExpansionFits.buildMicrobioFitCard) ? ExpansionFits.buildMicrobioFitCard() : null;
+    setChildren(container, bioGuide, headCard, matrixCard, oaSynCard, galambosCard, microbioFitCard, globalSeqCard, projCard, vdCleanCard, tierCard, taxaCard, metaCard, bioTableCard);
   },
 };
 
@@ -7745,7 +8063,8 @@ const MLView = {
     );
     updateFluidPred();
 
-    host.replaceChildren(kpiCard, el("div", { class: "chart-grid-two" }, puCard, fluidCard));
+    const archCard = (typeof ExpansionFits !== "undefined" && ExpansionFits.buildArchiveOverviewCard) ? ExpansionFits.buildArchiveOverviewCard() : null;
+    host.replaceChildren(kpiCard, el("div", { class: "chart-grid-two" }, puCard, fluidCard), archCard || el("span"));
   },
 
   /* ==================== 通用 SVG 水平条形图构建器（正负双向或正向） ==================== */
@@ -12235,7 +12554,7 @@ const VolatilesView = {
           el("button", {
             type: "button", class: `ctrl-btn${this.tableMode === "petrology" ? " active" : ""}`,
             onClick: () => { this.tableMode = "petrology"; this.tablePage = 0; this.renderDataTable(host, db); },
-          }, `实测挥发分大库 LEPR/PySulfSat/VESIcal/ZJU（${((db.counts && db.counts.petrology_volatiles_shard_records) || 5653).toLocaleString("zh-CN")} 全含 H₂O/CO₂/S）`),
+          }, `LUCA-Data 实测岩石与熔体挥发分大库（${((db.counts && db.counts.petrology_volatiles_shard_records) || 5653).toLocaleString("zh-CN")} 全含 H₂O/CO₂/S）`),
           el("button", {
             type: "button", class: `ctrl-btn${this.tableMode === "melt" ? " active" : ""}`,
             onClick: () => { this.tableMode = "melt"; this.tablePage = 0; this.renderDataTable(host, db); },
@@ -12327,7 +12646,7 @@ const VolatilesView = {
     } else if (this.tableMode === "petrology") {
       const pet = state.db.volatiles_petrology_10k;
       if (!pet) {
-        tableCard = el("div", { class: "card" }, el("p", { style: "color:var(--cat-primary);font-weight:700" }, "正在按需懒加载 LEPR / Putirka / PySulfSat / VESIcal / ZJU / BC 蛇纹岩 5,653 条实测挥发分大库…"));
+        tableCard = el("div", { class: "card" }, el("p", { style: "color:var(--cat-primary);font-weight:700" }, "正在按需懒加载 LUCA-Data 实测岩石与熔体挥发分大库…"));
         DataLoader.loadDataset("volatiles_petrology_10k").then(() => {
           if (state.tab === "volatiles" && this.tableMode === "petrology") this.renderDataTable(host, db);
         }).catch(err => {
@@ -12432,7 +12751,9 @@ const VolatilesView = {
       );
     }
 
-    setChildren(host, elemGrid, elemStrip, insightGrid, toolbar, tableCard);
+    const petFitCard = (this.tableMode === "petrology" && typeof ExpansionFits !== "undefined" && ExpansionFits.buildPetrologyFitCard)
+      ? ExpansionFits.buildPetrologyFitCard() : null;
+    setChildren(host, elemGrid, elemStrip, insightGrid, toolbar, petFitCard, tableCard);
   },
 
   /* ===================== ② 地球化学多同位素成因判别图（14 体系 · 6,859 条 + Li 2026 Science） ===================== */
@@ -12967,7 +13288,9 @@ const VolatilesView = {
       )
     );
 
-    setChildren(host, sciBanner, geneticCard, isoCards, sysStrip, refDuo, bar, tbl);
+    const isoFitCard = (typeof ExpansionFits !== "undefined" && ExpansionFits.buildIsotopeFitCard)
+      ? ExpansionFits.buildIsotopeFitCard() : null;
+    setChildren(host, sciBanner, isoFitCard, geneticCard, isoCards, sysStrip, refDuo, bar, tbl);
   },
 
   /* ===================== ⑤ 物理约束 ML 拟合、热力学反推与适用边界 ===================== */
@@ -13145,7 +13468,9 @@ const VolatilesView = {
       )
     ) : null;
 
-    setChildren(host, topGrid, auditCard);
+    const petFitCard = (typeof ExpansionFits !== "undefined" && ExpansionFits.buildPetrologyFitCard)
+      ? ExpansionFits.buildPetrologyFitCard() : null;
+    setChildren(host, topGrid, petFitCard, auditCard);
   },
 
   /* ===================== ② 行星含水与电磁波光谱（月/火/小行星/冰卫星 + NASA CRISM 光谱仪） ===================== */

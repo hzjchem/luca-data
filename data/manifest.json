@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-26",
-  "built_at_iso": "2026-12-26T23:41:10Z",
-  "build_sha256": "b69a2f111d49e590877bca3c60a0eb2cbf14bd2f29a5e83794df1b48786150c3",
+  "built_at_iso": "2026-12-26T23:52:33Z",
+  "build_sha256": "43f7119889c8764d0917c670a6bec84bfcdc599270a9cc11f48e36f96f72d26f",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 4576306,
-  "all_total_bytes": 9442974,
+  "boot_total_bytes": 4609108,
+  "all_total_bytes": 9476026,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -376,13 +376,13 @@
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
       "raw_bytes": 8188177,
-      "gz_bytes": 935499,
-      "gz_sha256": "5b2b1a7db4b820ec1760d3907a15e4a2056a33608ff8268840af1c54af81d6a8",
+      "gz_bytes": 935500,
+      "gz_sha256": "4bd9d1dcd4dcfae29799541cc6733b69ab26af2f6ebc250a93cf47f710dcb3b5",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 935499,
-          "sha256": "5b2b1a7db4b820ec1760d3907a15e4a2056a33608ff8268840af1c54af81d6a8"
+          "bytes": 935500,
+          "sha256": "4bd9d1dcd4dcfae29799541cc6733b69ab26af2f6ebc250a93cf47f710dcb3b5"
         }
       ]
     },
@@ -430,15 +430,29 @@
     },
     "lit_extracted_tables": {
       "tier": "boot",
-      "desc": "OA 原文献逐表实测数据抽取库（NCBI PMC OA XML + PANGAEA 原表，保留原表列名与原值写法）",
-      "raw_bytes": 12325955,
-      "gz_bytes": 1262991,
-      "gz_sha256": "289326af95e5ce675240cc5b2baaa45a6e3c09cd99a25f14cce4ceeaecebcc58",
+      "desc": "LUCA-Data 原文献逐表实测数据抽取库（保留原表列名与原值写法）",
+      "raw_bytes": 12441216,
+      "gz_bytes": 1278508,
+      "gz_sha256": "27f9da2349bc2fe85aeec173fcfec977cdd95ef1f865b0f887b961dbec224620",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 1262991,
-          "sha256": "289326af95e5ce675240cc5b2baaa45a6e3c09cd99a25f14cce4ceeaecebcc58"
+          "bytes": 1278508,
+          "sha256": "27f9da2349bc2fe85aeec173fcfec977cdd95ef1f865b0f887b961dbec224620"
+        }
+      ]
+    },
+    "expansion_ml_fits": {
+      "tier": "boot",
+      "desc": "LUCA-Data 全板块实测数据汇总、分组 CV 机器学习拟合与原始训练归档索引",
+      "raw_bytes": 85217,
+      "gz_bytes": 17284,
+      "gz_sha256": "ea66c08431e13eb81f7f5ca89dfd540bed3b86579f7553fe77d78857fe9d4c72",
+      "parts": [
+        {
+          "file": "data/expansion_ml_fits.json.gz.part0",
+          "bytes": 17284,
+          "sha256": "ea66c08431e13eb81f7f5ca89dfd540bed3b86579f7553fe77d78857fe9d4c72"
         }
       ]
     },
@@ -556,15 +570,15 @@
     },
     "volatiles_petrology_10k": {
       "tier": "lazy",
-      "desc": "LEPR/Putirka/PySulfSat/VESIcal/ZJU/BC蛇纹岩 5,653 条实测挥发分大库（H₂O/CO₂/S）",
-      "raw_bytes": 4809524,
-      "gz_bytes": 375861,
-      "gz_sha256": "744bbb8742431033fcb481cdac2e3eaa17263427630a12eb6453a97ed4a69bd4",
+      "desc": "LUCA-Data 实测岩石与熔体挥发分大库（H₂O/CO₂/S/主量元素）",
+      "raw_bytes": 4812135,
+      "gz_bytes": 376111,
+      "gz_sha256": "ea4c02200cf528843728dfa57d226ca42509b3932d7b5eba14ad6a71f2448e06",
       "parts": [
         {
           "file": "data/volatiles_petrology_10k.json.gz.part0",
-          "bytes": 375861,
-          "sha256": "744bbb8742431033fcb481cdac2e3eaa17263427630a12eb6453a97ed4a69bd4"
+          "bytes": 376111,
+          "sha256": "ea4c02200cf528843728dfa57d226ca42509b3932d7b5eba14ad6a71f2448e06"
         }
       ]
     },
