@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-26",
-  "built_at_iso": "2026-12-26T12:30:49Z",
-  "build_sha256": "becaeee749ee47c00be324c4b5f6fa7aad986aeb217a33062419282e9cbdcb86",
+  "built_at_iso": "2026-12-26T13:35:07Z",
+  "build_sha256": "2b6c8787b234c097f5d47649ff7c3ab99d3b0bd5875e69c58536d15e851d4823",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 3103066,
-  "all_total_bytes": 5592846,
+  "boot_total_bytes": 3112722,
+  "all_total_bytes": 6560388,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 4382145,
-      "gz_bytes": 567620,
-      "gz_sha256": "f7819ac4519c572ae77f02841ccc354c6e2be7dffb4882dc9678bb57b7056868",
+      "raw_bytes": 4525829,
+      "gz_bytes": 577276,
+      "gz_sha256": "2ca6adb89be5ce23f8f00159460df9b89b553b4c24ee6b960327b2ec1a75d4ce",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 567620,
-          "sha256": "f7819ac4519c572ae77f02841ccc354c6e2be7dffb4882dc9678bb57b7056868"
+          "bytes": 577276,
+          "sha256": "2ca6adb89be5ce23f8f00159460df9b89b553b4c24ee6b960327b2ec1a75d4ce"
         }
       ]
     },
@@ -551,6 +551,34 @@
           "file": "data/merge_history.json.gz.part0",
           "bytes": 30168,
           "sha256": "d67ee384e96776b38c58774713797daac332d1a784067ce33e986ed4e165b8e6"
+        }
+      ]
+    },
+    "volatiles_petrology_10k": {
+      "tier": "lazy",
+      "desc": "LEPR/Putirka/PySulfSat/VESIcal/ZJU/BC蛇纹岩 5,653 条实测挥发分大库（H₂O/CO₂/S）",
+      "raw_bytes": 1023734,
+      "gz_bytes": 93016,
+      "gz_sha256": "41c03dd49f2e82cc137cde4b51684a95fe923fc5e2ab8201a15c379bcba1995c",
+      "parts": [
+        {
+          "file": "data/volatiles_petrology_10k.json.gz.part0",
+          "bytes": 93016,
+          "sha256": "41c03dd49f2e82cc137cde4b51684a95fe923fc5e2ab8201a15c379bcba1995c"
+        }
+      ]
+    },
+    "literature_12k": {
+      "tier": "lazy",
+      "desc": "OpenAlex + 人工精核 11,599 篇唯一 DOI 六大支柱跨学科文献总库",
+      "raw_bytes": 2511981,
+      "gz_bytes": 864870,
+      "gz_sha256": "3864bca49189faf697f441ec98a48c7bbb75657db92a1590b58ca617b8ecd937",
+      "parts": [
+        {
+          "file": "data/literature_12k.json.gz.part0",
+          "bytes": 864870,
+          "sha256": "3864bca49189faf697f441ec98a48c7bbb75657db92a1590b58ca617b8ecd937"
         }
       ]
     }
