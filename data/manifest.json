@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-26",
-  "built_at_iso": "2026-12-26T15:39:31Z",
-  "build_sha256": "04142eebe97d52a1535715222ed3915e418a1782d3f2bce1e87e62cef88daf3c",
+  "built_at_iso": "2026-12-26T15:56:12Z",
+  "build_sha256": "51afcb191e558db2dbc13c1ef49a1c23ea59f5d202c08cb638436b1cafe86951",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 3628672,
-  "all_total_bytes": 8228803,
+  "boot_total_bytes": 3975018,
+  "all_total_bytes": 8570574,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -347,14 +347,14 @@
     "microbiology_matrix": {
       "tier": "boot",
       "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
-      "raw_bytes": 125649,
-      "gz_bytes": 17808,
-      "gz_sha256": "4d4f06cf995effbee951f761ee12f485428214027eb32dde3d1b6aaabe5d104f",
+      "raw_bytes": 176924,
+      "gz_bytes": 21810,
+      "gz_sha256": "6820f88e89e484ba7fb8f2be054ef52f52d03b0f2bddbf75139a74f4cba74d06",
       "parts": [
         {
           "file": "data/microbiology_matrix.json.gz.part0",
-          "bytes": 17808,
-          "sha256": "4d4f06cf995effbee951f761ee12f485428214027eb32dde3d1b6aaabe5d104f"
+          "bytes": 21810,
+          "sha256": "6820f88e89e484ba7fb8f2be054ef52f52d03b0f2bddbf75139a74f4cba74d06"
         }
       ]
     },
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 5712174,
-      "gz_bytes": 814937,
-      "gz_sha256": "6606c9cfefe29b1f64f65f7e373d68fe4e6bf027b04a046080affe1aba020492",
+      "raw_bytes": 5751127,
+      "gz_bytes": 818383,
+      "gz_sha256": "b9e9e4fc9c4194dcff1867636be6af734dfb2d0fa5e93650800b10e9e44fdc98",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 814937,
-          "sha256": "6606c9cfefe29b1f64f65f7e373d68fe4e6bf027b04a046080affe1aba020492"
+          "bytes": 818383,
+          "sha256": "b9e9e4fc9c4194dcff1867636be6af734dfb2d0fa5e93650800b10e9e44fdc98"
         }
       ]
     },
@@ -431,14 +431,14 @@
     "lit_extracted_tables": {
       "tier": "boot",
       "desc": "OA 原文献逐表实测数据抽取库（NCBI PMC OA XML + PANGAEA 原表，保留原表列名与原值写法）",
-      "raw_bytes": 5395671,
-      "gz_bytes": 483411,
-      "gz_sha256": "d05e801e18a70da57a83e4088d3e4416d53079325687d8589a050d70e81185d8",
+      "raw_bytes": 9208477,
+      "gz_bytes": 822309,
+      "gz_sha256": "41e66430913892d3ccdcddcf8f00308706faa6c6aa9f27fb05c5261bd94aa0d0",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 483411,
-          "sha256": "d05e801e18a70da57a83e4088d3e4416d53079325687d8589a050d70e81185d8"
+          "bytes": 822309,
+          "sha256": "41e66430913892d3ccdcddcf8f00308706faa6c6aa9f27fb05c5261bd94aa0d0"
         }
       ]
     },
@@ -557,28 +557,28 @@
     "volatiles_petrology_10k": {
       "tier": "lazy",
       "desc": "LEPR/Putirka/PySulfSat/VESIcal/ZJU/BC蛇纹岩 5,653 条实测挥发分大库（H₂O/CO₂/S）",
-      "raw_bytes": 1023734,
-      "gz_bytes": 93016,
-      "gz_sha256": "41c03dd49f2e82cc137cde4b51684a95fe923fc5e2ab8201a15c379bcba1995c",
+      "raw_bytes": 1152176,
+      "gz_bytes": 104749,
+      "gz_sha256": "de816cac7a5bd190d43c976a214b4dcd461fa7a01203f487f2754db33af8b2ec",
       "parts": [
         {
           "file": "data/volatiles_petrology_10k.json.gz.part0",
-          "bytes": 93016,
-          "sha256": "41c03dd49f2e82cc137cde4b51684a95fe923fc5e2ab8201a15c379bcba1995c"
+          "bytes": 104749,
+          "sha256": "de816cac7a5bd190d43c976a214b4dcd461fa7a01203f487f2754db33af8b2ec"
         }
       ]
     },
     "literature_12k": {
       "tier": "lazy",
       "desc": "OpenAlex + 人工精核 11,599 篇唯一 DOI 六大支柱跨学科文献总库",
-      "raw_bytes": 5983479,
-      "gz_bytes": 2017335,
-      "gz_sha256": "3cd0ac6cf8b57e67fce6616d062251dab9b4156956f1978b4d5b1f0408542e09",
+      "raw_bytes": 6087796,
+      "gz_bytes": 2001027,
+      "gz_sha256": "c74df1707c4889422595e94676203ec0df9cb8c21904f0d2237cca6e70b35865",
       "parts": [
         {
           "file": "data/literature_12k.json.gz.part0",
-          "bytes": 2017335,
-          "sha256": "3cd0ac6cf8b57e67fce6616d062251dab9b4156956f1978b4d5b1f0408542e09"
+          "bytes": 2001027,
+          "sha256": "c74df1707c4889422595e94676203ec0df9cb8c21904f0d2237cca6e70b35865"
         }
       ]
     }
