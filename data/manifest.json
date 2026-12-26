@@ -1,12 +1,12 @@
 {
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
-  "built_at": "2026-12-25",
-  "built_at_iso": "2026-12-25T11:06:38Z",
-  "build_sha256": "177e8be488c6ec548f49e145c8bf148021a98a8a583646f17dfd1f862fb87374",
+  "built_at": "2026-12-26",
+  "built_at_iso": "2026-12-26T05:07:59Z",
+  "build_sha256": "6d253f34060e99f23c5f5ec2c0b9d6ece5bf2b0f32abe19c2973883fb55d7a16",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 2854457,
-  "all_total_bytes": 5344237,
+  "boot_total_bytes": 2960761,
+  "all_total_bytes": 5450541,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -374,15 +374,15 @@
     },
     "earth_volatiles": {
       "tier": "boot",
-      "desc": "地球深部挥发分（H/F/N/C/S/P）、浙大杨燕课题组公开成果、P–T 实测表、独立位点字典与光谱库",
-      "raw_bytes": 2359388,
-      "gz_bytes": 319011,
-      "gz_sha256": "9a36c556067235c8360000305493565f6dd35725f1084a57298fe680da318417",
+      "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、系外行星水世界与同位素库",
+      "raw_bytes": 2929974,
+      "gz_bytes": 425315,
+      "gz_sha256": "3b559c696685ab2cb552c4c8f4eaef5721d6d8bb91759162083c5928d75cf475",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 319011,
-          "sha256": "9a36c556067235c8360000305493565f6dd35725f1084a57298fe680da318417"
+          "bytes": 425315,
+          "sha256": "3b559c696685ab2cb552c4c8f4eaef5721d6d8bb91759162083c5928d75cf475"
         }
       ]
     },
