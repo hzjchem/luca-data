@@ -2319,7 +2319,7 @@ const Router = {
   parse() {
     const raw = (location.hash || "#map").slice(1);
     const [tabPart, qs] = raw.split("?");
-    const validTabs = new Set(["map", "paleo", "star", "index", "chemistry", "serpentinization", "coupling", "deposits", "molecules", "biology", "volatiles", "volatiles_iso", "solar_water", "exo_water", "water_matrix", "volatiles_refs", "mantle", "ml", "library", "glossary"]);
+    const validTabs = new Set(["map", "paleo", "star", "index", "chemistry", "serpentinization", "coupling", "deposits", "molecules", "biology", "volatiles", "volatiles_iso", "volatiles_ml", "solar_water", "exo_water", "water_matrix", "volatiles_refs", "mantle", "ml", "library", "glossary"]);
     const tab = validTabs.has(tabPart) ? tabPart : (tabPart === "field" ? "index" : "map");
     const params = new URLSearchParams(qs || "");
     return { tab, params };
@@ -2360,8 +2360,8 @@ const Router = {
         p.set("ds", MoleculesView.datasetKey);
         p.set("mol", MoleculesView.moleculeKey);
       }
-    } else if ((state.tab === "volatiles" || state.tab === "volatiles_iso" || state.tab === "volatiles_refs") && typeof VolatilesView !== "undefined") {
-      p.set("sub", VolatilesView.sub);
+    } else if ((state.tab === "volatiles" || state.tab === "volatiles_iso" || state.tab === "volatiles_ml" || state.tab === "volatiles_refs") && typeof VolatilesView !== "undefined") {
+      if (state.tab === "volatiles_refs") p.set("sub", VolatilesView.sub);
       if (VolatilesView.selectedElem && VolatilesView.selectedElem !== "ALL") p.set("el", VolatilesView.selectedElem);
     } else if (state.tab === "mantle" && typeof MantleGeoH2View !== "undefined") {
       p.set("sub", MantleGeoH2View.sub);
@@ -2414,8 +2414,17 @@ const Router = {
       if (params.get("ds")) MoleculesView.datasetKey = params.get("ds");
       if (params.get("mol")) MoleculesView.moleculeKey = params.get("mol");
       if (params.get("sample")) MoleculesView.caymanSelectedId = params.get("sample");
-    } else if ((tab === "volatiles" || tab === "volatiles_iso" || tab === "volatiles_refs") && typeof VolatilesView !== "undefined") {
-      if (params.get("sub")) VolatilesView.sub = params.get("sub");
+    } else if ((tab === "volatiles" || tab === "volatiles_iso" || tab === "volatiles_ml" || tab === "volatiles_refs") && typeof VolatilesView !== "undefined") {
+      const subParam = params.get("sub");
+      if (subParam) {
+        if (subParam === "exoplanets") { state.tab = "exo_water"; VolatilesView.sub = "exoplanets"; }
+        else if (subParam === "planetary") { state.tab = "solar_water"; VolatilesView.sub = "planetary"; }
+        else if (subParam === "evidence_matrix") { state.tab = "water_matrix"; VolatilesView.sub = "evidence_matrix"; }
+        else if (subParam === "isotopes") { state.tab = "volatiles_iso"; VolatilesView.sub = "isotopes"; }
+        else if (subParam === "ml_fit") { state.tab = "volatiles_ml"; VolatilesView.sub = "ml_fit"; }
+        else if (["literature", "patents", "ref_dict"].includes(subParam)) { state.tab = "volatiles_refs"; VolatilesView.sub = subParam; }
+        else VolatilesView.sub = subParam;
+      }
       if (params.get("el")) VolatilesView.selectedElem = params.get("el");
     } else if (tab === "mantle" && typeof MantleGeoH2View !== "undefined") {
       if (params.get("sub")) MantleGeoH2View.sub = params.get("sub");
@@ -11533,7 +11542,9 @@ const MantleGeoH2View = {
       }, "放大查看")
     );
 
-    const plotCard = el("div", { class: "card" }, depthCtrl, svg);
+    const svgFrame = el("div", { class: "svg-frame" }, svg);
+    if (typeof attachSVGZoomPan === "function") attachSVGZoomPan(svg, svgFrame);
+    const plotCard = el("div", { class: "card" }, depthCtrl, svgFrame);
     const detailSide = el("aside", { class: "card", style: "border-top:3px solid var(--accent-bright)" },
       el("h3", { style: "margin-bottom:8px" }, "当前选中岩芯回次详情（Table T1）"),
       el("div", { id: "u1601-core-detail" }, renderCoreDetail(this.selectedCore))
@@ -11779,6 +11790,10 @@ const VolatilesView = {
   selectedIso: "ALL",
   isoSearch: "",
   isoPage: 0,
+  isoDiagMode: "ch4_co2", // "ch4_co2" | "ch4_dd" | "h2o_od" | "sr_b" | "sr_li"
+  isoDiagRock: "ALL",     // "ALL" | "ultramafic" | "mafic" | "felsic" | "sediment" | "intermediate"
+  isoDiagStype: "ALL",    // "ALL" | "EM" | "HF"
+  isoSelectedPt: null,
   litSub: "reviews",
   litSearch: "",
   patElem: "ALL",
@@ -11797,6 +11812,13 @@ const VolatilesView = {
   exoSelectedName: "TRAPPIST-1 e",
   exoSearch: "",
   exoPage: 0,
+  exoView: { lmMin: -1.7, lmMax: 2.2, rMin: 0.25, rMax: 4.15 },
+
+  wrapZoomSVG(svgNode, title = "", filePrefix = "chart", csvHeaders = null, csvRows = null) {
+    const frame = el("div", { class: "svg-frame" }, svgNode);
+    if (typeof attachSVGZoomPan === "function") attachSVGZoomPan(svgNode, frame);
+    return frame;
+  },
 
   render(container) {
     const db = state.db.earth_volatiles;
@@ -11807,47 +11829,25 @@ const VolatilesView = {
 
     const c = db.counts || {};
     const tab = state.tab;
-    let items;
-    if (tab === "solar_water" || tab === "exo_water" || tab === "water_matrix") {
-      items = [
-        ["planetary", `太阳系与冰卫星（${c.planetary_independent_non_crism || 200} 独立记录 + CRISM ${c.crism_unique_scenes || 27} 场景）`],
-        ["exoplanets", `系外行星复合参数（NASA PSCompPars ${(c.exoplanet_water_world_records || 0).toLocaleString("zh-CN")} 颗）`],
-        ["evidence_matrix", `跨天体水证据 · 热液共测空白 · 科学假说矩阵`],
-      ];
-    } else if (tab === "volatiles_refs") {
-      items = [
+    let subBar = null;
+
+    // 严格隔离 02 深地挥发分 / 03 行星寻水 / 04 资料与方法，彻底消除跨板块重复入口
+    if (tab === "volatiles_refs") {
+      const items = [
         ["literature", `挥发分与行星文献（${c.classic_reviews || 0} 综述 / ${c.total_unique_literature || 0} DOI）`],
         ["patents", `相关专利库（${c.patents || 0} 项 · 含家族与重叠审计）`],
         ["ref_dict", `经典教材（${c.classic_textbooks || 6} 本）· 位点字典 · 光谱库`],
       ];
-    } else if (tab === "volatiles_iso") {
-      items = [
-        ["ml_fit", `物理约束 ML、教材溶解度律与反盲目边界`],
-        ["isotopes", `稳定同位素体系（6 类 · ${(c.isotope_records || 0).toLocaleString("zh-CN")} 条）`],
-        ["data_table", `高压矿物与熔体数据表`],
-      ];
-    } else {
-      items = [
-        ["data_table", `高压矿物与熔体表（${(c.experimental_pt_records || 0).toLocaleString("zh-CN")} 实验 + ${(c.mantle_melt_records || 0).toLocaleString("zh-CN")} 熔体）`],
-        ["isotopes", `稳定同位素（${(c.isotope_records || 0).toLocaleString("zh-CN")}）`],
-        ["ml_fit", `热力学 ML 与边界`],
-        ["planetary", `太阳系与冰卫星`],
-        ["exoplanets", `系外行星复合参数`],
-        ["evidence_matrix", `证据与假说矩阵`],
-        ["literature", `文献与综述（${c.total_unique_literature || 0}）`],
-        ["ref_dict", `经典教材与字典`],
-      ];
+      subBar = el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" },
+        ...items.map(([k, lbl]) =>
+          el("button", {
+            type: "button",
+            class: `ctrl-btn${this.sub === k ? " active" : ""}`,
+            onClick: () => { this.sub = k; Router.syncToURL(false); this.render(container); },
+          }, lbl)
+        )
+      );
     }
-
-    const subBar = el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" },
-      ...items.map(([k, lbl]) =>
-        el("button", {
-          type: "button",
-          class: `ctrl-btn${this.sub === k ? " active" : ""}`,
-          onClick: () => { this.sub = k; Router.syncToURL(false); this.render(container); },
-        }, lbl)
-      )
-    );
 
     const body = el("div");
     setChildren(container, subBar, body);
@@ -11988,15 +11988,16 @@ const VolatilesView = {
       const isSims = (r.method || "").toUpperCase().includes("SIMS");
       const cx = sxP(r.P_GPa), cy = syH(r.value_ppm);
       const node = isSims
-        ? mk("rect", { x: cx - 3.2, y: cy - 3.2, width: 6.4, height: 6.4, fill: col, "fill-opacity": 0.82, stroke: pal.bg, "stroke-width": 0.4 })
-        : mk("circle", { cx, cy, r: 3.3, fill: col, "fill-opacity": 0.78, stroke: pal.bg, "stroke-width": 0.4 });
+        ? mk("polygon", { class: "data-pt", "data-shape": "diamond", "data-cx": cx.toFixed(2), "data-cy": cy.toFixed(2), "data-bd": "3.6", "data-bsw": "0.4", points: `${cx.toFixed(2)},${(cy - 3.6).toFixed(2)} ${(cx + 3.6).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(cy + 3.6).toFixed(2)} ${(cx - 3.6).toFixed(2)},${cy.toFixed(2)}`, fill: col, "fill-opacity": 0.82, stroke: pal.bg, "stroke-width": 0.4 })
+        : mk("circle", { class: "data-pt", "data-br": "3.2", "data-bsw": "0.4", cx, cy, r: 3.2, fill: col, "fill-opacity": 0.78, stroke: pal.bg, "stroke-width": 0.4 });
       node.appendChild(mk("title", {}, `${r.id} | ${r.mineral} (${r.method}) | P=${r.P_GPa} GPa, T=${r.T_C}°C, H₂O=${r.value_ppm} ppm | Ref:${r.ref_code}`));
       svgD.appendChild(node);
     });
     svgD.appendChild(mk("line", { x1: dL, y1: dT, x2: dL, y2: Hd - dB, stroke: pal.axis }));
     svgD.appendChild(mk("line", { x1: dL, y1: Hd - dB, x2: Wd - dR, y2: Hd - dB, stroke: pal.axis }));
-    svgD.appendChild(mk("text", { x: (dL + Wd - dR) / 2, y: Hd - 6, "text-anchor": "middle", fill: pal.text, "font-size": 10, "font-weight": 700 }, "压力 Pressure (GPa) · 圆=FTIR · 方=SIMS (n=" + dongFilt.length + ")"));
+    svgD.appendChild(mk("text", { x: (dL + Wd - dR) / 2, y: Hd - 6, "text-anchor": "middle", fill: pal.text, "font-size": 10, "font-weight": 700 }, "压力 Pressure (GPa) · 圆=FTIR · 菱=SIMS (n=" + dongFilt.length + ")"));
     svgD.appendChild(mk("text", { x: 13, y: (dT + Hd - dB) / 2, transform: `rotate(-90 13 ${(dT + Hd - dB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 10, "font-weight": 700 }, "H₂O 当量 (ppm)"));
+    const svgDFrame = this.wrapZoomSVG(svgD, "按晶相分面 P–H₂O 分布", "nams_p_h2o_faceted");
 
     const phSum = db.nams_phase_summary || [];
     const meltMat = db.melt_coverage_matrix || [];
@@ -12010,10 +12011,11 @@ const VolatilesView = {
             ),
             ...[["ALL", "全法"], ["FTIR", "FTIR"], ["SIMS", "SIMS"]].map(([k, l]) =>
               el("button", { type: "button", class: `ctrl-btn${this.namsFacetMethod === k ? " active" : ""}`, style: "font-size:.70rem;padding:2px 6px", onClick: () => { this.namsFacetMethod = k; this.renderDataTable(host, db); } }, l)
-            )
+            ),
+            el("button", { type: "button", class: "ctrl-btn", style: "font-size:.70rem;padding:2px 6px", onClick: () => Dialogs.openChartViewer("按晶相分面 P–H₂O 分布（Dong 2021）", svgD, null, null, "nams_p_h2o") }, "全屏")
           )
         ),
-        svgD,
+        svgDFrame,
         el("div", { style: "font-size:.72rem;color:var(--text-muted);margin-top:5px" },
           phSum.map(x => `${x.phase_zh.split(" ")[0]} (${x.P_min}–${x.P_max} GPa, 中位 ${x.h2o_median_ppm.toLocaleString("zh-CN")} ppm)`).join(" ｜ ") +
           " · 注：压力与晶相高度混杂，Wd 中位略高于 Rw 不代表相变降容，须固定晶相和温压比较。"
@@ -12170,14 +12172,286 @@ const VolatilesView = {
     setChildren(host, elemGrid, elemStrip, insightGrid, toolbar, tableCard);
   },
 
-  /* ===================== ② 稳定同位素多维筛选表 ===================== */
+  /* ===================== ② 地球化学多同位素成因判别图（14 体系 · 6,859 条 + Li 2026 Science） ===================== */
   renderIsotopes(host, db) {
     const systems = db.isotope_systems || [];
     const byIso = (db.counts && db.counts.by_isotope) || {};
     const rows = db.isotope_rows || [];
     const hdrs = db.isotope_headers || [];
+    const pairs = db.isotope_genetic_pairs || {};
+    const diagMeta = db.isotope_genetic_diagrams || {};
+    const sci2026 = diagMeta.science_2026_highlight || null;
+    const vho = db.isotope_oxygen_fractionation_vho2019 || null;
+    const pal = themePalette();
+    const ns = "http://www.w3.org/2000/svg";
+    const mk = (tag, attrs, txt) => {
+      const n = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+      if (txt !== undefined) n.textContent = txt;
+      return n;
+    };
 
-    const isoCards = el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px" },
+    // 1. Science 2026 Highlight + Interactive Zoomable Genetic Discrimination Diagrams
+    const rockCols = {
+      ultramafic: "#10B981", mafic: "#F59E0B", felsic: "#38BDF8",
+      sediment: "#EAB308", intermediate: "#A855F7", unknown: "#94A3B8"
+    };
+    const rockLabels = {
+      ultramafic: "超基性岩/蛇纹石化", mafic: "基性岩 (MORB)", felsic: "长英质/岛弧",
+      sediment: "沉积物覆盖", intermediate: "中性岩/复合", unknown: "未知宿主岩"
+    };
+
+    const diagConfigs = {
+      ch4_co2: {
+        title: "δ¹³C-CH₄ vs δ¹³C-CO₂ 成因判别图（Milkov & Etiope 2018 + Li et al. 2026 Science）",
+        sub: "叠加 MARHYS 4.0 全球海底热液真实同瓶共测样品（n=486）；绿框高亮 Li et al. (2026, Science) 嗜油古菌烷烃产甲烷重碳重叠带（−54‰ 至 −39‰）",
+        data: pairs.ch4_co2 || [],
+        cols: pairs.ch4_co2_cols || [],
+        xMin: -92, xMax: 2, yMin: -50, yMax: 42,
+        xLabel: "δ¹³C-CH₄ (‰ VPDB)", yLabel: "δ¹³C-CO₂ (‰ VPDB)",
+        xTicks: [-90, -80, -70, -60, -50, -40, -30, -20, -10, 0],
+        yTicks: [-40, -30, -20, -10, 0, 10, 20, 30, 40],
+        fields: diagMeta.ch4_co2_fields || [],
+      },
+      ch4_dd: {
+        title: "δ¹³C-CH₄ vs δD-CH₄ 碳–氢同位素成因判别图（Schoell / Milkov & Etiope 2018 + Li 2026）",
+        sub: "叠加 MARHYS 4.0 全球海底热液真实同瓶共测样品（n=172）；同时区分微生物 CO₂ 还原、甲基发酵、热成因与蛇纹石化非生物端元",
+        data: pairs.ch4_dd || [],
+        cols: pairs.ch4_dd_cols || [],
+        xMin: -108, xMax: 4, yMin: -440, yMax: -40,
+        xLabel: "δ¹³C-CH₄ (‰ VPDB)", yLabel: "δD-CH₄ (‰ VSMOW)",
+        xTicks: [-100, -80, -60, -40, -20, 0],
+        yTicks: [-400, -350, -300, -250, -200, -150, -100, -50],
+        fields: diagMeta.ch4_dd_fields || [],
+      },
+      h2o_od: {
+        title: "δ¹⁸O-H₂O vs δD-H₂O 热液水源与高温水岩偏移图",
+        sub: "叠加 MARHYS 4.0 全球海底热液水同位素共测样品（n=457）；附全球大气降水线 GMWL（δD = 8·δ¹⁸O + 10）、海水 SMOW (0, 0) 与原生岩浆水参考区",
+        data: pairs.h2o_od || [],
+        cols: pairs.h2o_od_cols || [],
+        xMin: -12, xMax: 12, yMin: -90, yMax: 30,
+        xLabel: "δ¹⁸O-H₂O (‰ VSMOW)", yLabel: "δD-H₂O (‰ VSMOW)",
+        xTicks: [-10, -5, 0, 5, 10],
+        yTicks: [-80, -60, -40, -20, 0, 20],
+        fields: [],
+      },
+      sr_b: {
+        title: "⁸⁷Sr/⁸⁶Sr vs δ¹¹B 热液海水混合与蛇纹石化硼示踪图",
+        sub: "叠加 MARHYS 4.0 真实共测样品（n=249）；现代海水 (0.70918, +39.6‰) 与洋中脊玄武岩端元 (~0.703, +5‰) 控制混合曲线",
+        data: pairs.sr_b || [],
+        cols: pairs.sr_b_cols || [],
+        xMin: 0.702, xMax: 0.711, yMin: -10, yMax: 46,
+        xLabel: "⁸⁷Sr/⁸⁶Sr (放射成因锶比值)", yLabel: "δ¹¹B (‰ NIST-951)",
+        xTicks: [0.702, 0.704, 0.706, 0.708, 0.70918, 0.710],
+        yTicks: [-10, 0, 10, 20, 30, 40],
+        fields: [],
+      },
+      sr_li: {
+        title: "⁸⁷Sr/⁸⁶Sr vs δ⁷Li 洋壳高温淋滤与低温蚀变图",
+        sub: "叠加 MARHYS 4.0 真实共测样品（n=192）；现代海水 (0.70918, +31‰) 向高温洋壳端元 (~0.703, +2–+8‰) 演化",
+        data: pairs.sr_li || [],
+        cols: pairs.sr_li_cols || [],
+        xMin: 0.702, xMax: 0.711, yMin: -2, yMax: 36,
+        xLabel: "⁸⁷Sr/⁸⁶Sr (放射成因锶比值)", yLabel: "δ⁷Li (‰ L-SVEC)",
+        xTicks: [0.702, 0.704, 0.706, 0.708, 0.70918, 0.710],
+        yTicks: [0, 5, 10, 15, 20, 25, 30, 35],
+        fields: [],
+      },
+    };
+
+    const cfg = diagConfigs[this.isoDiagMode] || diagConfigs.ch4_co2;
+    const filtPairs = (cfg.data || []).filter(r => {
+      if (this.isoDiagRock !== "ALL" && r[2] !== this.isoDiagRock) return false;
+      if (this.isoDiagStype !== "ALL" && r[3] !== this.isoDiagStype) return false;
+      return true;
+    });
+
+    const Wg = 760, Hg = 420, gL = 62, gR = 26, gT = 28, gB = 48;
+    const sx = v => gL + ((v - cfg.xMin) / (cfg.xMax - cfg.xMin)) * (Wg - gL - gR);
+    const sy = v => gT + ((cfg.yMax - v) / (cfg.yMax - cfg.yMin)) * (Hg - gT - gB);
+
+    const svgG = mk("svg", { id: "isotope-genetic-diagram-svg", viewBox: `0 0 ${Wg} ${Hg}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
+    svgG.appendChild(mk("rect", { x: 0, y: 0, width: Wg, height: Hg, fill: pal.bg }));
+    const clipId = `iso-clip-${this.isoDiagMode}`;
+    const defs = mk("defs", {});
+    const cp = mk("clipPath", { id: clipId });
+    cp.appendChild(mk("rect", { x: gL, y: gT, width: Wg - gL - gR, height: Hg - gT - gB }));
+    defs.appendChild(cp);
+    svgG.appendChild(defs);
+
+    const plotLayer = mk("g", { "clip-path": `url(#${clipId})` });
+    svgG.appendChild(plotLayer);
+
+    // Gridlines & ticks
+    cfg.xTicks.forEach(tv => {
+      const xx = sx(tv);
+      if (xx < gL - 1 || xx > Wg - gR + 1) return;
+      svgG.appendChild(mk("line", { x1: xx, y1: gT, x2: xx, y2: Hg - gB, stroke: pal.grid, "stroke-dasharray": "3 3" }));
+      svgG.appendChild(mk("text", { x: xx, y: Hg - gB + 16, "text-anchor": "middle", fill: pal.textMuted, "font-size": 9.8 }, tv === 0.70918 ? "0.7092" : String(tv)));
+    });
+    cfg.yTicks.forEach(tv => {
+      const yy = sy(tv);
+      if (yy < gT - 1 || yy > Hg - gB + 1) return;
+      svgG.appendChild(mk("line", { x1: gL, y1: yy, x2: Wg - gR, y2: yy, stroke: pal.grid, "stroke-dasharray": "3 3" }));
+      svgG.appendChild(mk("text", { x: gL - 7, y: yy + 3.5, "text-anchor": "end", fill: pal.textMuted, "font-size": 9.8 }, String(tv)));
+    });
+
+    // Genetic field polygons (Milkov & Etiope 2018 + Li et al. 2026 Science)
+    (cfg.fields || []).forEach(fld => {
+      const isSci = fld.id.includes("alkylotrophic");
+      const ptsStr = fld.poly.map(([xv, yv]) => `${sx(xv).toFixed(1)},${sy(yv).toFixed(1)}`).join(" ");
+      plotLayer.appendChild(mk("polygon", {
+        points: ptsStr,
+        fill: fld.color,
+        "fill-opacity": isSci ? (pal.isLight ? 0.24 : 0.26) : (pal.isLight ? 0.14 : 0.16),
+        stroke: fld.color,
+        "stroke-width": isSci ? 2.1 : 1.15,
+        "stroke-dasharray": isSci ? "6 3" : "none",
+      }));
+      const cx = fld.poly.reduce((a, p) => a + p[0], 0) / fld.poly.length;
+      const cy = fld.poly.reduce((a, p) => a + p[1], 0) / fld.poly.length;
+      const lbl = mk("text", {
+        class: "data-lbl", "data-bfs": isSci ? "9.6" : "9.0",
+        x: sx(cx), y: sy(cy) + (isSci ? -4 : 3),
+        "text-anchor": "middle", fill: fld.color,
+        "font-size": isSci ? 9.6 : 9.0, "font-weight": 700,
+      }, fld.label_zh);
+      plotLayer.appendChild(lbl);
+    });
+
+    // Reference lines/markers for H2O / Sr-B / Sr-Li diagrams
+    if (this.isoDiagMode === "h2o_od") {
+      // GMWL: dD = 8 * d18O + 10
+      plotLayer.appendChild(mk("line", { x1: sx(-12), y1: sy(-86), x2: sx(2.5), y2: sy(30), stroke: "#38BDF8", "stroke-width": 1.6, "stroke-dasharray": "5 3" }));
+      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(-8.5), y: sy(-54), fill: "#38BDF8", "font-size": 9.2, "font-weight": 700 }, "GMWL (δD = 8·δ¹⁸O + 10)"));
+      // Primary magmatic water box: d18O +5.5 to +9.5, dD -80 to -40
+      plotLayer.appendChild(mk("rect", { x: sx(5.5), y: sy(-40), width: sx(9.5) - sx(5.5), height: sy(-80) - sy(-40), fill: "#F43F5E", "fill-opacity": 0.16, stroke: "#F43F5E", "stroke-width": 1.2 }));
+      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9", x: sx(7.5), y: sy(-60), "text-anchor": "middle", fill: "#F43F5E", "font-size": 9, "font-weight": 700 }, "原生岩浆水"));
+      // Seawater SMOW (0,0)
+      plotLayer.appendChild(mk("circle", { cx: sx(0), cy: sy(0), r: 5, fill: "none", stroke: "#0EA5E9", "stroke-width": 2 }));
+      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0) + 7, y: sy(0) - 5, fill: "#0EA5E9", "font-size": 9.2, "font-weight": 700 }, "海水 SMOW (0, 0)"));
+    } else if (this.isoDiagMode === "sr_b") {
+      plotLayer.appendChild(mk("circle", { cx: sx(0.70918), cy: sy(39.6), r: 5.2, fill: "none", stroke: "#0EA5E9", "stroke-width": 2 }));
+      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0.70918) - 8, y: sy(39.6) + 14, "text-anchor": "end", fill: "#0EA5E9", "font-size": 9.2, "font-weight": 700 }, "现代海水 (0.70918, +39.6‰)"));
+      plotLayer.appendChild(mk("circle", { cx: sx(0.7028), cy: sy(5.5), r: 5.2, fill: "none", stroke: "#F59E0B", "stroke-width": 2 }));
+      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0.7028) + 8, y: sy(5.5) + 3, fill: "#F59E0B", "font-size": 9.2, "font-weight": 700 }, "MORB 洋壳端元"));
+    } else if (this.isoDiagMode === "sr_li") {
+      plotLayer.appendChild(mk("circle", { cx: sx(0.70918), cy: sy(31.0), r: 5.2, fill: "none", stroke: "#0EA5E9", "stroke-width": 2 }));
+      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0.70918) - 8, y: sy(31.0) + 14, "text-anchor": "end", fill: "#0EA5E9", "font-size": 9.2, "font-weight": 700 }, "现代海水 (0.70918, +31‰)"));
+      plotLayer.appendChild(mk("circle", { cx: sx(0.7028), cy: sy(5.0), r: 5.2, fill: "none", stroke: "#F59E0B", "stroke-width": 2 }));
+      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0.7028) + 8, y: sy(5.0) + 3, fill: "#F59E0B", "font-size": 9.2, "font-weight": 700 }, "高温洋壳淋滤端元"));
+    }
+
+    // Plot real MARHYS 4.0 co-measured points (with semantic .data-pt for 40x zoom separation!)
+    let inBoundsN = 0;
+    filtPairs.forEach(r => {
+      const xv = r[4], yv = r[5];
+      if (xv < cfg.xMin || xv > cfg.xMax || yv < cfg.yMin || yv > cfg.yMax) return;
+      inBoundsN++;
+      const col = rockCols[r[2]] || "#94A3B8";
+      const cx = sx(xv), cy = sy(yv);
+      const isEM = r[3] === "EM";
+      const br = isEM ? 3.5 : 2.7;
+      const dot = isEM
+        ? mk("polygon", {
+            class: "data-pt", "data-shape": "diamond", "data-cx": cx.toFixed(2), "data-cy": cy.toFixed(2), "data-bd": (br * 1.15).toFixed(2), "data-bsw": "0.5",
+            points: `${cx.toFixed(2)},${(cy - br * 1.15).toFixed(2)} ${(cx + br * 1.15).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(cy + br * 1.15).toFixed(2)} ${(cx - br * 1.15).toFixed(2)},${cy.toFixed(2)}`,
+            fill: col, "fill-opacity": 0.86, stroke: pal.bg, "stroke-width": 0.5, style: "cursor:pointer",
+          })
+        : mk("circle", {
+            class: "data-pt", "data-br": br.toFixed(2), "data-bsw": "0.4",
+            cx: cx.toFixed(2), cy: cy.toFixed(2), r: br.toFixed(2),
+            fill: col, "fill-opacity": 0.78, stroke: pal.bg, "stroke-width": 0.4, style: "cursor:pointer",
+          });
+      dot.appendChild(mk("title", {}, `${r[0]} | ${r[1]} (${rockLabels[r[2]] || r[2]}, ${r[3]}) | X=${xv}, Y=${yv} | T=${r[6] ?? "—"}°C | H₂=${r[7] ?? "—"} µmol/kg | ${r[10] || ""}`));
+      dot.addEventListener("click", ev => {
+        ev.stopPropagation();
+        this.isoSelectedPt = { mode: this.isoDiagMode, row: r };
+        this.renderIsotopes(host, db);
+      });
+      plotLayer.appendChild(dot);
+    });
+
+    // Axes & labels
+    svgG.appendChild(mk("line", { x1: gL, y1: gT, x2: gL, y2: Hg - gB, stroke: pal.axis, "stroke-width": 1.2 }));
+    svgG.appendChild(mk("line", { x1: gL, y1: Hg - gB, x2: Wg - gR, y2: Hg - gB, stroke: pal.axis, "stroke-width": 1.2 }));
+    svgG.appendChild(mk("text", { x: (gL + Wg - gR) / 2, y: Hg - 10, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `${cfg.xLabel} · 图内实测 ${inBoundsN} / 筛选 ${filtPairs.length} 件（菱=EM端元 · 圆=HF原位流体）`));
+    svgG.appendChild(mk("text", { x: 16, y: (gT + Hg - gB) / 2, transform: `rotate(-90 16 ${(gT + Hg - gB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, cfg.yLabel));
+
+    const svgGFrame = this.wrapZoomSVG(svgG, cfg.title, `isotope_${this.isoDiagMode}`, cfg.cols, filtPairs);
+
+    const sciBanner = sci2026 ? el("div", { class: "notice-box info", style: "margin-bottom:10px;font-size:.76rem;line-height:1.6" },
+      el("div", { style: "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:3px" },
+        el("strong", { style: "color:var(--cat-primary);font-size:.82rem" }, `前沿同位素判别修订 · Li et al. (2026, Science 394:1346) — ${sci2026.organism}`),
+        el("a", { href: `https://doi.org/${sci2026.doi}`, target: "_blank", rel: "noopener", class: "ctrl-btn", style: "font-size:.71rem;padding:2px 7px;text-decoration:none" }, `DOI: ${sci2026.doi} ↗`)
+      ),
+      el("div", null, el("strong", null, "实验室与油田实证："), sci2026.lab_result_zh, " ", sci2026.field_result_zh),
+      el("div", { style: "margin-top:3px;color:var(--text-secondary)" }, el("strong", null, "对热液与深地甲烷判别的警示："), sci2026.implication_zh)
+    ) : null;
+
+    const ptInspector = (this.isoSelectedPt && this.isoSelectedPt.mode === this.isoDiagMode)
+      ? (() => {
+          const r = this.isoSelectedPt.row;
+          return el("div", { style: "margin-top:8px;padding:7px 10px;border-radius:7px;background:rgba(16,185,129,0.10);border-left:3px solid #10B981;font-size:.76rem;display:flex;flex-wrap:wrap;gap:10px;align-items:center" },
+            el("strong", null, `选中实测样品：${r[0]}`),
+            el("span", { class: "badge badge-teal" }, `${r[1]} (${rockLabels[r[2]] || r[2]})`),
+            el("span", { class: "badge" }, `类型: ${r[3]}`),
+            el("span", { style: "font-family:var(--font-mono);font-weight:700" }, `${cfg.xLabel.split(" ")[0]} = ${r[4]} ｜ ${cfg.yLabel.split(" ")[0]} = ${r[5]}`),
+            r[6] != null ? el("span", null, `T = ${r[6]} °C`) : null,
+            r[7] != null ? el("span", null, `${this.isoDiagMode.startsWith("ch4") ? "H₂" : "Mg"} = ${r[7]}`) : null,
+            el("span", { style: "color:var(--text-muted)" }, `MARHYS 4.0 (${r[10] || ""}${r[9] ? ", " + r[9] : ""})`)
+          );
+        })()
+      : null;
+
+    const geneticCard = el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, cfg.title),
+        el("div", { style: "display:flex;gap:5px;flex-wrap:wrap" },
+          el("button", { type: "button", class: "ctrl-btn", onClick: () => Dialogs.openChartViewer(cfg.title, svgG, cfg.cols, filtPairs, `isotope_${this.isoDiagMode}`) }, "全屏放大"),
+          el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svgG, `isotope_${this.isoDiagMode}.svg`) }, "SVG"),
+          el("button", { type: "button", class: "ctrl-btn", onClick: () => exportPNG(svgG, `isotope_${this.isoDiagMode}.png`) }, "PNG"),
+          el("button", { type: "button", class: "ctrl-btn", onClick: () => exportCSV(`isotope_pairs_${this.isoDiagMode}.csv`, cfg.cols, filtPairs) }, `导出 ${filtPairs.length} 条 CSV`)
+        )
+      ),
+      el("p", { class: "card-sub", style: "margin-bottom:8px" }, cfg.sub),
+      el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px" },
+        ...[
+          ["ch4_co2", `δ¹³C-CH₄ vs δ¹³C-CO₂ (${(pairs.ch4_co2 || []).length}) · 2026 Science`],
+          ["ch4_dd", `δ¹³C-CH₄ vs δD-CH₄ (${(pairs.ch4_dd || []).length})`],
+          ["h2o_od", `δ¹⁸O vs δD 水源 (${(pairs.h2o_od || []).length})`],
+          ["sr_b", `⁸⁷Sr/⁸⁶Sr vs δ¹¹B (${(pairs.sr_b || []).length})`],
+          ["sr_li", `⁸⁷Sr/⁸⁶Sr vs δ⁷Li (${(pairs.sr_li || []).length})`],
+        ].map(([k, l]) => el("button", {
+          type: "button", class: `ctrl-btn${this.isoDiagMode === k ? " active" : ""}`,
+          style: "font-size:.73rem",
+          onClick: () => { this.isoDiagMode = k; this.isoSelectedPt = null; this.renderIsotopes(host, db); },
+        }, l)),
+        el("select", {
+          class: "ctrl-select", style: "font-size:.74rem",
+          onChange: ev => { this.isoDiagRock = ev.target.value; this.renderIsotopes(host, db); },
+        },
+          el("option", { value: "ALL", selected: this.isoDiagRock === "ALL" }, "全部宿主岩"),
+          ...Object.entries(rockLabels).map(([k, l]) => el("option", { value: k, selected: this.isoDiagRock === k }, l))
+        ),
+        el("select", {
+          class: "ctrl-select", style: "font-size:.74rem",
+          onChange: ev => { this.isoDiagStype = ev.target.value; this.renderIsotopes(host, db); },
+        },
+          ...[["ALL", "EM + HF"], ["EM", "仅端元 EM"], ["HF", "仅原位 HF"]].map(([k, l]) => el("option", { value: k, selected: this.isoDiagStype === k }, l))
+        )
+      ),
+      svgGFrame,
+      el("div", { style: "display:flex;gap:11px;flex-wrap:wrap;font-size:.73rem;color:var(--text-muted);margin-top:7px" },
+        ...Object.entries(rockCols).map(([k, col]) => el("span", null,
+          el("span", { style: `display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:4px` }), rockLabels[k]
+        ))
+      ),
+      ptInspector
+    );
+
+    // 2. 14 Isotope System Filter Cards
+    const isoCards = el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:8px;margin-bottom:10px" },
       ...systems.map(sys => {
         const active = this.selectedIso === sys.id;
         return el("button", {
@@ -12186,13 +12460,70 @@ const VolatilesView = {
           onClick: () => { this.selectedIso = active ? "ALL" : sys.id; this.isoPage = 0; this.renderIsotopes(host, db); },
         },
           el("div", { style: "display:flex;justify-content:space-between;align-items:center" },
-            el("strong", { style: `font-size:1.05rem;color:${sys.color}` }, sys.symbol),
+            el("strong", { style: `font-size:.98rem;color:${sys.color}` }, sys.symbol),
             el("span", { class: "badge", style: "font-size:.68rem" }, `${(byIso[sys.id] || 0).toLocaleString("zh-CN")} 条`)
           ),
-          el("div", { style: "font-size:.76rem;margin-top:3px" }, sys.name_zh),
-          el("div", { style: "font-size:.70rem;color:var(--text-muted);margin-top:2px" }, `基准单位：${sys.unit}`)
+          el("div", { style: "font-size:.75rem;font-weight:700;margin-top:3px" }, sys.name_zh),
+          el("div", { style: "font-size:.69rem;color:var(--text-muted);margin-top:2px" }, `${sys.category || ""} · ${sys.unit}`)
         );
       })
+    );
+
+    const activeSys = systems.find(s => s.id === this.selectedIso);
+    const sysStrip = activeSys && activeSys.desc_zh
+      ? el("div", { class: "notice-box info", style: "margin-bottom:10px;font-size:.78rem" },
+          el("strong", null, `${activeSys.symbol}（${activeSys.name_zh} · ${activeSys.unit}）：`), activeSys.desc_zh
+        )
+      : null;
+
+    // 3. Clumped Methane (Δ13CH3D / Δ12CH2D2) & Vho 2019 Oxygen Fractionation Reference Duo
+    const clumpRows = pairs.clumped || [];
+    const refDuo = el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:10px;margin-bottom:10px" },
+      clumpRows.length ? el("div", { class: "card", style: "margin:0" },
+        el("h3", { style: "margin-top:0" }, `前沿甲烷团簇同位素实测表（MARHYS 4.0 · ${clumpRows.length} 件双取代样品）`),
+        el("p", { class: "card-sub", style: "margin-bottom:6px" }, "同时测定 Δ¹³CH₃D 与 Δ¹²CH₂D₂ 可绕开 δ¹³C–δD 简并，直接区分高温热力学平衡（Rainbow / Lucky Strike）与蛇纹石化/微生物动力学偏离（Lost City）。"),
+        el("div", { class: "data-table-wrap", style: "max-height:240px" },
+          el("table", { class: "dark-table", style: "font-size:.73rem" },
+            el("thead", null, el("tr", null, ...["样品 ID", "热液区", "宿主岩", "δ¹³C-CH₄", "δD-CH₄", "Δ¹³CH₃D", "Δ¹²CH₂D₂", "T (°C)"].map(h => el("th", null, h)))),
+            el("tbody", null, ...clumpRows.map(r => el("tr", null,
+              el("td", { style: "font-family:var(--font-mono);white-space:nowrap" }, r[0]),
+              el("td", { style: "font-weight:700;white-space:nowrap" }, r[1]),
+              el("td", null, r[2]),
+              el("td", { style: "font-family:var(--font-mono)" }, r[4] ?? "—"),
+              el("td", { style: "font-family:var(--font-mono)" }, r[5] ?? "—"),
+              el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, r[6] ?? "—"),
+              el("td", { style: "font-family:var(--font-mono);font-weight:700;color:#06B6D4" }, r[7] ?? "—"),
+              el("td", { style: "font-family:var(--font-mono)" }, r[8] ?? "—")
+            )))
+          )
+        )
+      ) : null,
+      vho && (vho.phases || []).length ? el("div", { class: "card", style: "margin:0" },
+        el("h3", { style: "margin-top:0" }, `矿物–水氧同位素平衡分馏常数表（Vho et al. 2019 · DBOXYGEN 2.0.3）`),
+        el("div", { style: "font-size:.72rem;font-family:var(--font-mono);color:var(--text-muted);margin-bottom:6px" },
+          vho.equation, " · ",
+          el("a", { href: `https://doi.org/${vho.doi}`, target: "_blank", rel: "noopener", style: "color:var(--link-color)" }, vho.doi)
+        ),
+        el("div", { class: "data-table-wrap", style: "max-height:240px" },
+          el("table", { class: "dark-table", style: "font-size:.73rem" },
+            el("thead", null, el("tr", null, ...["矿物相", "A (10⁶/T²)", "B (10³/T)", "C", "300°C Δ¹⁸O", "600°C Δ¹⁸O"].map(h => el("th", null, h)))),
+            el("tbody", null, ...vho.phases.map(p => {
+              const calc = tC => {
+                const tk = tC + 273.15;
+                return (p.A * 1e6 / (tk * tk) + p.B * 1e3 / tk + p.C).toFixed(2);
+              };
+              return el("tr", null,
+                el("td", { style: "font-weight:700;text-align:left" }, p.phase),
+                el("td", { style: "font-family:var(--font-mono)" }, String(p.A)),
+                el("td", { style: "font-family:var(--font-mono)" }, String(p.B)),
+                el("td", { style: "font-family:var(--font-mono)" }, String(p.C)),
+                el("td", { style: "font-family:var(--font-mono);color:var(--cat-primary)" }, `${calc(300)}‰`),
+                el("td", { style: "font-family:var(--font-mono)" }, `${calc(600)}‰`)
+              );
+            }))
+          )
+        )
+      ) : null
     );
 
     const q = this.isoSearch.trim().toLowerCase();
@@ -12209,10 +12540,10 @@ const VolatilesView = {
     const bar = el("div", { class: "card", style: "padding:10px 12px" },
       el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between" },
         el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" },
-          el("button", { type: "button", class: `ctrl-btn${this.selectedIso === "ALL" ? " active" : ""}`, onClick: () => { this.selectedIso = "ALL"; this.isoPage = 0; this.renderIsotopes(host, db); } }, `全部同位素（${rows.length.toLocaleString("zh-CN")}）`),
+          el("button", { type: "button", class: `ctrl-btn${this.selectedIso === "ALL" ? " active" : ""}`, onClick: () => { this.selectedIso = "ALL"; this.isoPage = 0; this.renderIsotopes(host, db); } }, `全部 ${systems.length} 类同位素（${rows.length.toLocaleString("zh-CN")}）`),
           el("input", {
-            type: "search", class: "ctrl-input", placeholder: "按热液区、物种、矿物或 DOI 筛选…",
-            value: this.isoSearch, style: "min-width:220px",
+            type: "search", class: "ctrl-input", placeholder: "按热液区、物种、矿物（如 Rainbow / Lost City / Sr / B / Li / Fe）筛选…",
+            value: this.isoSearch, style: "min-width:250px",
             onInput: ev => { this.isoSearch = ev.target.value; this.isoPage = 0; this.renderIsotopes(host, db); },
           })
         ),
@@ -12225,7 +12556,7 @@ const VolatilesView = {
 
     const tbl = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, `挥发分稳定同位素实测表（匹配 ${filt.length.toLocaleString("zh-CN")} 条，第 ${p + 1}/${totalPages} 页）`),
+        el("h3", null, `全球地球化学多同位素实测总表（匹配 ${filt.length.toLocaleString("zh-CN")} 条，第 ${p + 1}/${totalPages} 页）`),
         el("div", { style: "display:flex;gap:6px" },
           el("button", { type: "button", class: "ctrl-btn", disabled: p <= 0, onClick: () => { this.isoPage = Math.max(0, p - 1); this.renderIsotopes(host, db); } }, "上一页"),
           el("button", { type: "button", class: "ctrl-btn", disabled: p >= totalPages - 1, onClick: () => { this.isoPage = Math.min(totalPages - 1, p + 1); this.renderIsotopes(host, db); } }, "下一页")
@@ -12234,13 +12565,13 @@ const VolatilesView = {
       el("div", { class: "data-table-wrap", style: "max-height:430px" },
         el("table", { class: "dark-table", style: "font-size:.77rem" },
           el("thead", null, el("tr", null,
-            ...["样品 ID", "同位素", "物种/载体", "实测值", "单位", "地质背景/热液区", "T (°C)", "来源 DOI"].map(h => el("th", null, h))
+            ...["样品 ID", "同位素体系", "物种/载体", "实测值", "单位", "地质背景/热液区", "T (°C)", "来源 DOI"].map(h => el("th", null, h))
           )),
           el("tbody", null, ...slice.map(r => el("tr", null,
             el("td", { style: "font-family:var(--font-mono);white-space:nowrap" }, String(r[0] || "")),
             el("td", null, el("span", { class: "badge badge-purple" }, String(r[1] || ""))),
             el("td", { style: "white-space:nowrap" }, String(r[3] || "")),
-            el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, fmtNum(r[4], 2)),
+            el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, r[5] === "ratio" ? fmtNum(r[4], 5) : fmtNum(r[4], 2)),
             el("td", { style: "white-space:nowrap;font-size:.72rem" }, String(r[5] || "")),
             el("td", { style: "text-align:left;white-space:nowrap" }, String(r[6] || "")),
             el("td", { style: "font-family:var(--font-mono)" }, r[7] !== null && r[7] !== undefined ? String(r[7]) : "—"),
@@ -12250,7 +12581,7 @@ const VolatilesView = {
       )
     );
 
-    setChildren(host, isoCards, bar, tbl);
+    setChildren(host, sciBanner, geneticCard, isoCards, sysStrip, refDuo, bar, tbl);
   },
 
   /* ===================== ⑤ 物理约束 ML 拟合、热力学反推与适用边界 ===================== */
@@ -12299,7 +12630,7 @@ const VolatilesView = {
       const groupCols = { olivine: "#2563EB", wadsleyite: "#0D9488", ringwoodite: "#D97706" };
       pts.forEach(pt => {
         const col = groupCols[pt.group] || pal.accent;
-        const c = mk("circle", { cx: sx(pt.obs_log10), cy: sy(pt.pred_log10), r: 3.8, fill: col, "fill-opacity": 0.78, stroke: pal.bg, "stroke-width": 0.4 });
+        const c = mk("circle", { class: "data-pt", "data-br": "3.6", "data-bsw": "0.4", cx: sx(pt.obs_log10), cy: sy(pt.pred_log10), r: 3.6, fill: col, "fill-opacity": 0.78, stroke: pal.bg, "stroke-width": 0.4 });
         c.appendChild(mk("title", {}, `${pt.id} (${pt.mineral}, ${pt.P} GPa, ${pt.T}°C, Ref:${pt.ref}) | obs=${pt.obs_log10}, pred=${pt.pred_log10}`));
         svg.appendChild(c);
       });
@@ -12310,6 +12641,7 @@ const VolatilesView = {
       ));
       svg.appendChild(mk("text", { x: (padL + W - padR) / 2, y: H - 10, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `Observed ${task.target}`));
       svg.appendChild(mk("text", { x: 15, y: (padT + H - padB) / 2, transform: `rotate(-90 15 ${(padT + H - padB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `Predicted ${task.target}`));
+      const svgFrame = this.wrapZoomSVG(svg, task.title_zh, svgId);
 
       const legBar = el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;font-size:.73rem;color:var(--text-muted);margin-top:5px" },
         ...Object.entries(groupCols).map(([k, col]) => el("span", null,
@@ -12320,10 +12652,13 @@ const VolatilesView = {
       return el("div", { class: "card", style: "margin:0" },
         el("div", { class: "card-head" },
           el("h3", null, task.title_zh),
-          el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svg, `${svgId}.svg`) }, "导出 SVG")
+          el("div", { style: "display:flex;gap:5px" },
+            el("button", { type: "button", class: "ctrl-btn", onClick: () => Dialogs.openChartViewer(task.title_zh, svg, null, null, svgId) }, "全屏"),
+            el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svg, `${svgId}.svg`) }, "SVG")
+          )
         ),
         el("div", { style: "font-size:.76rem;color:var(--text-muted);margin-bottom:8px" }, `${task.cv_scheme} · DOI: ${task.dataset_doi}`),
-        svg,
+        svgFrame,
         legBar,
         el("div", { class: "data-table-wrap", style: "margin-top:8px" },
           el("table", { class: "dark-table", style: "font-size:.76rem" },
@@ -12367,7 +12702,9 @@ const VolatilesView = {
       svgP.appendChild(mk("polyline", { points: ambPts, fill: "none", stroke: pal.orange, "stroke-width": 2.4 }));
       svgP.appendChild(mk("polyline", { points: slabPts, fill: "none", stroke: pal.blue, "stroke-width": 2.2, "stroke-dasharray": "5 3" }));
       prof.forEach(pt => {
-        svgP.appendChild(mk("circle", { cx: xP(Math.log10(Math.max(10, pt.ambient_ppm))), cy: yD(pt.depth_km), r: 3.3, fill: pal.orange }));
+        const cc = mk("circle", { class: "data-pt", "data-br": "3.3", "data-bsw": "0.4", cx: xP(Math.log10(Math.max(10, pt.ambient_ppm))), cy: yD(pt.depth_km), r: 3.3, fill: pal.orange });
+        cc.appendChild(mk("title", {}, `${pt.depth_km} km | 正常地幔: ${pt.ambient_ppm} ppm | 冷俯冲板片: ${pt.slab_ppm} ppm`));
+        svgP.appendChild(cc);
       });
     }
     svgP.appendChild(mk("line", { x1: pL, y1: pT, x2: pL, y2: Hp - pB, stroke: pal.axis }));
@@ -12377,13 +12714,17 @@ const VolatilesView = {
     svgP.appendChild(mk("text", { x: pL + 10, y: pT + 29, fill: pal.blue, "font-size": 9.8, "font-weight": 700 }, "-- 冷俯冲板片地温线 (−350 °C)"));
     svgP.appendChild(mk("text", { x: (pL + Wp - pR) / 2, y: Hp - 8, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "热力学约束 ML 预测储水容量 H₂O (wt ppm, 对数)"));
     svgP.appendChild(mk("text", { x: 14, y: (pT + Hp - pB) / 2, transform: `rotate(-90 14 ${(pT + Hp - pB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "深度 Depth (km)"));
+    const svgPFrame = this.wrapZoomSVG(svgP, "地球 0–660 km 深部储水剖面", "earth_mantle_water_0_660km");
 
     const physCard = el("div", { class: "card", style: "margin:0" },
       el("div", { class: "card-head" },
         el("h3", null, "对应教材热力学溶解度律（Keppler & Smyth 2006）与 0–660 km 深部剖面"),
-        el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svgP, "earth_mantle_water_0_660km.svg") }, "导出剖面 SVG")
+        el("div", { style: "display:flex;gap:5px" },
+          el("button", { type: "button", class: "ctrl-btn", onClick: () => Dialogs.openChartViewer("地球 0–660 km 深部储水剖面", svgP, null, null, "earth_mantle_water_0_660km") }, "全屏"),
+          el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svgP, "earth_mantle_water_0_660km.svg") }, "SVG")
+        )
       ),
-      svgP,
+      svgPFrame,
       el("div", { class: "eq-box", style: "padding:9px 11px;border-radius:8px;font-family:var(--font-mono);font-size:.78rem;margin:9px 0" },
         `理论律：C_H2O = A · f_H2O^n · exp[−(ΔE + PΔV)/RT]`,
         el("br"),
@@ -12584,7 +12925,7 @@ const VolatilesView = {
       svg.appendChild(mk("polyline", { points: pPts, fill: "none", stroke: pal.accent, "stroke-width": 2.4 }));
       activeSp.wave_wl.forEach((w, i) => {
         if (i % 2 === 0) {
-          const dot = mk("circle", { cx: sx(w), cy: sy(activeSp.wave_rf[i]), r: 2.3, fill: pal.accent });
+          const dot = mk("circle", { class: "data-pt", "data-br": "2.3", "data-bsw": "0.3", cx: sx(w), cy: sy(activeSp.wave_rf[i]), r: 2.3, fill: pal.accent });
           dot.appendChild(mk("title", {}, `${activeSp.mineral_zh} | λ = ${w} µm | 比值反射率 = ${activeSp.wave_rf[i]}`));
           svg.appendChild(dot);
         }
@@ -12592,6 +12933,7 @@ const VolatilesView = {
 
       svg.appendChild(mk("text", { x: (padL + W - padR) / 2, y: H - 8, "text-anchor": "middle", fill: pal.text, "font-size": 10.8, "font-weight": 700 }, "电磁波波长 Wavelength λ (µm) · NASA PDS MRO CRISM MICA 官方实测轨道反射光谱"));
       svg.appendChild(mk("text", { x: 15, y: (padT + H - padB) / 2, transform: `rotate(-90 15 ${(padT + H - padB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 10.8, "font-weight": 700 }, "比值反射率 Ratioed I/F"));
+      const crismFrame = this.wrapZoomSVG(svg, `NASA CRISM 光谱 · ${activeSp.mineral_zh}`, activeSp.id);
 
       const crismSel = el("select", {
         class: "ctrl-select",
@@ -12614,7 +12956,8 @@ const VolatilesView = {
         el("div", { class: "card-head" },
           el("h3", null, `NASA PDS 火星 MRO CRISM 轨道红外光谱仪（${spectra.length} 端元 / ${cm.unique_scenes || 27} 唯一场景 · 有效通道 ${(cm.valid_channels_sum || 14785).toLocaleString("zh-CN")} [名义 14,880]）`),
           el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
-            el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svg, `${activeSp.id}.svg`) }, "导出光谱 SVG"),
+            el("button", { type: "button", class: "ctrl-btn", onClick: () => Dialogs.openChartViewer(`NASA CRISM 光谱 · ${activeSp.mineral_zh}`, svg, null, null, activeSp.id) }, "全屏放大"),
+            el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svg, `${activeSp.id}.svg`) }, "SVG"),
             el("button", {
               type: "button", class: "ctrl-btn",
               onClick: () => exportCSV(
@@ -12645,7 +12988,7 @@ const VolatilesView = {
             onClick: () => { this.selectedCrismId = s.id; this.renderPlanetary(host, db); },
           }, s.mineral_zh.split(" (")[0]))
         ),
-        svg,
+        crismFrame,
         el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:.75rem" },
           el("span", { class: activeSp.hydrated ? "badge badge-teal" : "badge" }, activeSp.hydrated ? "含水相 Hydrated" : "无水对照 Anhydrous"),
           el("span", { class: "badge badge-purple" }, `矿物大类: ${activeSp.mineral_class || activeSp.mineral_group}`),
@@ -12780,64 +13123,82 @@ const VolatilesView = {
       return true;
     });
 
-    const W = 760, H = 350, padL = 56, padR = 24, padT = 26, padB = 46;
-    const lmMin = -1.7, lmMax = 2.2; // 0.02 M⊕ to ~158 M⊕ (ZERO 0.1 M⊕ lower clamping!)
-    const rMin = 0.25, rMax = 4.15;
-    const sx = lm => padL + ((lm - lmMin) / (lmMax - lmMin)) * (W - padL - padR);
-    const sy = re => padT + ((rMax - re) / (rMax - rMin)) * (H - padT - padB);
-
-    const visiblePts = [];
-    let outOfRange = 0;
-    for (const r of filt) {
-      if (!(r[3] > 0) || !(r[2] > 0)) { outOfRange++; continue; }
-      const lm = Math.log10(r[3]);
-      if (lm < lmMin || lm > lmMax || r[2] < rMin || r[2] > rMax) { outOfRange++; continue; }
-      visiblePts.push({ r, x: sx(lm), y: sy(r[2]) });
-    }
+    const W = 760, H = 360, padL = 56, padR = 24, padT = 26, padB = 46;
+    const origView = { lmMin: -1.7, lmMax: 2.2, rMin: 0.25, rMax: 4.15 };
+    if (!this.exoView) this.exoView = { ...origView };
+    const view = this.exoView;
+    const sx = lm => padL + ((lm - view.lmMin) / (view.lmMax - view.lmMin)) * (W - padL - padR);
+    const sy = re => padT + ((view.rMax - re) / (view.rMax - view.rMin)) * (H - padT - padB);
 
     const canvas = el("canvas", {
       id: "exoplanet-full-canvas",
-      style: `width:100%;height:auto;display:block;border:1px solid ${pal.border};border-radius:8px;cursor:crosshair;background:${pal.bg}`,
+      style: `width:100%;height:auto;display:block;border:1px solid ${pal.border};border-radius:8px;cursor:grab;background:${pal.bg}`,
     });
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
 
+    let visiblePts = [];
+    let outOfRange = 0;
+    let resetBtn = null;
+
     const drawCanvas = () => {
+      visiblePts = [];
+      outOfRange = 0;
+      for (const r of filt) {
+        if (!(r[3] > 0) || !(r[2] > 0)) { outOfRange++; continue; }
+        const lm = Math.log10(r[3]);
+        if (lm < view.lmMin || lm > view.lmMax || r[2] < view.rMin || r[2] > view.rMax) { outOfRange++; continue; }
+        visiblePts.push({ r, x: sx(lm), y: sy(r[2]) });
+      }
+      const zoom = (origView.lmMax - origView.lmMin) / Math.max(0.05, view.lmMax - view.lmMin);
+      if (resetBtn) resetBtn.textContent = zoom > 1.05 ? `${zoom.toFixed(1)}× 重置` : "1:1";
+
       const ctx = canvas.getContext("2d");
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.fillStyle = pal.bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Gridlines
+      // Dynamic gridlines matching current zoomed viewport
       ctx.strokeStyle = pal.grid;
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.fillStyle = pal.textMuted;
       ctx.font = "10px monospace";
       ctx.textAlign = "center";
-      [-1, 0, 1, 2].forEach(lv => {
+      const lmTicks = (typeof niceTicks === "function") ? niceTicks(view.lmMin, view.lmMax, 6, false) : [-1, 0, 1, 2];
+      lmTicks.forEach(lv => {
         const xx = sx(lv);
+        if (xx < padL - 1 || xx > W - padR + 1) return;
         ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, H - padB); ctx.stroke();
-        ctx.fillText(lv < 0 ? "0.1" : String(Math.pow(10, lv)), xx, H - padB + 15);
+        const mv = Math.pow(10, lv);
+        ctx.fillText(mv >= 10 ? mv.toFixed(0) : (mv >= 1 ? mv.toFixed(1) : mv.toFixed(2)), xx, H - padB + 15);
       });
       ctx.textAlign = "right";
-      [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0].forEach(re => {
+      const rTicks = (typeof niceTicks === "function") ? niceTicks(view.rMin, view.rMax, 6, false) : [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+      rTicks.forEach(re => {
         const yy = sy(re);
+        if (yy < padT - 1 || yy > H - padB + 1) return;
         ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
-        ctx.fillText(re.toFixed(1), padL - 7, yy + 3.5);
+        ctx.fillText(re.toFixed(2).replace(/0$/, ""), padL - 7, yy + 3.5);
       });
       ctx.setLineDash([]);
+
+      // Clip plot area cleanly during zoom/pan
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padL, padT, W - padL - padR, H - padT - padB);
+      ctx.clip();
 
       // Zeng et al. (2019) theoretical iso-composition reference curves
       const drawRefCurve = (mult, col) => {
         ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash([5, 3]);
         ctx.beginPath();
         let started = false;
-        for (let lm = -1.5; lm <= 1.8; lm += 0.06) {
+        const step = (view.lmMax - view.lmMin) / 90;
+        for (let lm = view.lmMin; lm <= view.lmMax; lm += step) {
           const re = mult * Math.pow(Math.pow(10, lm), 0.27);
-          if (re < rMin || re > rMax) continue;
           if (!started) { ctx.moveTo(sx(lm), sy(re)); started = true; }
           else ctx.lineTo(sx(lm), sy(re));
         }
@@ -12847,16 +13208,10 @@ const VolatilesView = {
       drawRefCurve(1.0, "#D97706");
       drawRefCurve(1.27, "#0EA5E9");
 
-      // Axes
-      ctx.strokeStyle = pal.axis; ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB);
-      ctx.stroke();
-
       const clsCols = { high: "#D97706", medium: "#0EA5E9", low: "#8B5CF6", limit_excluded: "#EF4444" };
-      const drawErr = this.exoShowErrBars && visiblePts.length <= 750;
+      const drawErr = this.exoShowErrBars && visiblePts.length <= 800;
 
-      // Full-catalog render (ALL visible points, ZERO subsampling!)
+      // Full-catalog render (ALL visible points in current viewport, ZERO subsampling!)
       for (const pt of visiblePts) {
         const r = pt.r;
         const col = clsCols[r[7]] || pal.accent;
@@ -12865,14 +13220,13 @@ const VolatilesView = {
         const isTeq = r[8] === 1;
         const isSel = r[0] === this.exoSelectedName;
 
-        // Error bars for well-constrained planets
         if (drawErr && r[16] === 1 && !isUpperLim) {
-          const mLo = Math.max(Math.pow(10, lmMin), r[3] + (r[18] || 0));
-          const mHi = Math.min(Math.pow(10, lmMax), r[3] + (r[17] || 0));
-          const rLo = Math.max(rMin, r[2] + (r[20] || 0));
-          const rHi = Math.min(rMax, r[2] + (r[19] || 0));
+          const mLo = Math.max(1e-4, r[3] + (r[18] || 0));
+          const mHi = Math.max(mLo, r[3] + (r[17] || 0));
+          const rLo = r[2] + (r[20] || 0);
+          const rHi = r[2] + (r[19] || 0);
           ctx.strokeStyle = isSel ? "#10B981" : "rgba(148,163,184,0.55)";
-          ctx.lineWidth = isSel ? 1.5 : 0.8;
+          ctx.lineWidth = isSel ? 1.5 : 0.85;
           ctx.beginPath();
           ctx.moveTo(sx(Math.log10(mLo)), pt.y); ctx.lineTo(sx(Math.log10(mHi)), pt.y);
           ctx.moveTo(pt.x, sy(rLo)); ctx.lineTo(pt.x, sy(rHi));
@@ -12880,7 +13234,6 @@ const VolatilesView = {
         }
 
         if (isUpperLim) {
-          // Left-pointing triangle arrow indicating Mass Upper Limit (e.g. KOI-4777.01 M < 99.2 M⊕!)
           ctx.fillStyle = "#EF4444";
           ctx.beginPath();
           ctx.moveTo(pt.x - 4.5, pt.y);
@@ -12889,10 +13242,10 @@ const VolatilesView = {
           ctx.closePath();
           ctx.fill();
         } else {
-          ctx.globalAlpha = isSel ? 1.0 : (isMR ? 0.30 : 0.85);
+          ctx.globalAlpha = isSel ? 1.0 : (isMR ? (zoom > 2.5 ? 0.55 : 0.30) : 0.86);
           ctx.fillStyle = col;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, isSel ? 5.2 : (isTeq ? 3.2 : (isMR ? 1.7 : 2.5)), 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, isSel ? 5.2 : (isTeq ? 3.2 : (isMR ? 1.8 : 2.6)), 0, Math.PI * 2);
           ctx.fill();
           if (isTeq || isSel) {
             ctx.globalAlpha = 1.0;
@@ -12911,10 +13264,17 @@ const VolatilesView = {
       ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.fillStyle = "#10B981"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
       ctx.fillText("Earth (1 M⊕, 1 R⊕)", ex + 7, ey + 3.5);
+      ctx.restore(); // end clip
+
+      // Axes
+      ctx.strokeStyle = pal.axis; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB);
+      ctx.stroke();
 
       // Axis labels
       ctx.fillStyle = pal.text; ctx.font = "bold 10.5px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(`行星质量 Mass (M⊕, 对数 0.02–158 M⊕ · Canvas 全量绘出 ${visiblePts.length.toLocaleString("zh-CN")} / 筛选 ${filt.length.toLocaleString("zh-CN")} 颗，域外 ${outOfRange} 颗)`, (padL + W - padR) / 2, H - 8);
+      ctx.fillText(`行星质量 Mass (M⊕, 对数 · 当前视口绘出 ${visiblePts.length.toLocaleString("zh-CN")} / 筛选 ${filt.length.toLocaleString("zh-CN")} 颗，视口外 ${outOfRange} 颗)`, (padL + W - padR) / 2, H - 8);
       ctx.save();
       ctx.translate(15, (padT + H - padB) / 2);
       ctx.rotate(-Math.PI / 2);
@@ -12922,9 +13282,77 @@ const VolatilesView = {
       ctx.restore();
       ctx.restore();
     };
-    drawCanvas();
 
+    const zoomExoAt = (factor, normX = 0.5, normY = 0.5) => {
+      const origW = origView.lmMax - origView.lmMin;
+      const origH = origView.rMax - origView.rMin;
+      const curW = view.lmMax - view.lmMin;
+      const curH = view.rMax - view.rMin;
+      const newW = Math.max(origW / 25, Math.min(origW, curW / factor));
+      const newH = (newW / origW) * origH;
+      const fx = view.lmMin + normX * curW;
+      const fy = view.rMax - normY * curH;
+      view.lmMin = fx - normX * newW;
+      view.lmMax = view.lmMin + newW;
+      view.rMax = fy + normY * newH;
+      view.rMin = view.rMax - newH;
+      drawCanvas();
+    };
+    const resetExo = () => {
+      Object.assign(view, origView);
+      drawCanvas();
+    };
+
+    canvas.addEventListener("wheel", ev => {
+      ev.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const mx = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * W;
+      const my = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * H;
+      const nx = Math.max(0, Math.min(1, (mx - padL) / (W - padL - padR)));
+      const ny = Math.max(0, Math.min(1, (my - padT) / (H - padT - padB)));
+      zoomExoAt(ev.deltaY < 0 ? 1.32 : 1 / 1.32, nx, ny);
+    }, { passive: false });
+
+    let exoDrag = null;
+    let exoMoved = false;
+    canvas.addEventListener("pointerdown", ev => {
+      if (ev.button !== 0) return;
+      exoDrag = { cx: ev.clientX, cy: ev.clientY, v0: { ...view } };
+      exoMoved = false;
+      canvas.style.cursor = "grabbing";
+      canvas.setPointerCapture(ev.pointerId);
+    });
+    canvas.addEventListener("pointermove", ev => {
+      if (!exoDrag) return;
+      const dx = ev.clientX - exoDrag.cx;
+      const dy = ev.clientY - exoDrag.cy;
+      if (Math.hypot(dx, dy) > 4) exoMoved = true;
+      if (!exoMoved) return;
+      const rect = canvas.getBoundingClientRect();
+      const plotWpx = Math.max(1, rect.width * ((W - padL - padR) / W));
+      const plotHpx = Math.max(1, rect.height * ((H - padT - padB) / H));
+      const dLm = -(dx / plotWpx) * (exoDrag.v0.lmMax - exoDrag.v0.lmMin);
+      const dR = (dy / plotHpx) * (exoDrag.v0.rMax - exoDrag.v0.rMin);
+      view.lmMin = exoDrag.v0.lmMin + dLm;
+      view.lmMax = exoDrag.v0.lmMax + dLm;
+      view.rMin = exoDrag.v0.rMin + dR;
+      view.rMax = exoDrag.v0.rMax + dR;
+      drawCanvas();
+    });
+    canvas.addEventListener("pointerup", () => {
+      exoDrag = null;
+      canvas.style.cursor = "grab";
+    });
+    canvas.addEventListener("dblclick", ev => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * W;
+      const my = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * H;
+      const nx = Math.max(0, Math.min(1, (mx - padL) / (W - padL - padR)));
+      const ny = Math.max(0, Math.min(1, (my - padT) / (H - padT - padB)));
+      zoomExoAt(2.1, nx, ny);
+    });
     canvas.addEventListener("click", ev => {
+      if (exoMoved) return;
       const rect = canvas.getBoundingClientRect();
       const mx = ((ev.clientX - rect.left) / rect.width) * W;
       const my = ((ev.clientY - rect.top) / rect.height) * H;
@@ -12938,6 +13366,18 @@ const VolatilesView = {
         this.renderExoplanets(host, db);
       }
     });
+
+    resetBtn = el("button", { type: "button", class: "svg-zoom-btn", title: "重置视角", onClick: resetExo }, "1:1");
+    const canvasFrame = el("div", { class: "svg-frame" },
+      canvas,
+      el("div", { class: "svg-zoom-hud" },
+        el("button", { type: "button", class: "svg-zoom-btn", title: "放大（最高 25×）", onClick: () => zoomExoAt(1.6, 0.5, 0.5) }, "＋"),
+        el("button", { type: "button", class: "svg-zoom-btn", title: "缩小", onClick: () => zoomExoAt(1 / 1.6, 0.5, 0.5) }, "－"),
+        resetBtn
+      ),
+      el("span", { class: "svg-zoom-tip" }, "滚轮无级缩放至25× · 按住拖动平移 · 点击行星核查 NASA 溯源")
+    );
+    drawCanvas();
 
     // Selected Planet Provenance Inspector Card
     const selRow = rows.find(r => r[0] === this.exoSelectedName) || filt[0] || rows[0];
@@ -12998,7 +13438,7 @@ const VolatilesView = {
         " · ",
         el("a", { href: stats.calc_docs_url || "https://exoplanetarchive.ipac.caltech.edu/docs/pscp_calc.html", target: "_blank", rel: "noopener", style: "color:var(--link-color);font-weight:700" }, "参数推算方法")
       ),
-      canvas,
+      canvasFrame,
       el("div", { style: "display:flex;gap:12px;flex-wrap:wrap;font-size:.73rem;color:var(--text-muted);margin-top:6px" },
         el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#D97706;margin-right:4px" }), `高密度组 ρ≥4.2 (${(brk.high || 0).toLocaleString("zh-CN")})`),
         el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#0EA5E9;margin-right:4px" }), `中密度组 1.8–4.2 (${(brk.medium || 0).toLocaleString("zh-CN")})`),
@@ -16571,7 +17011,8 @@ const NAV_GROUPS = [
     label: "02 深地挥发分",
     tabs: [
       { id: "volatiles", label: "高压矿物与熔体" },
-      { id: "volatiles_iso", label: "同位素与热力学 ML" },
+      { id: "volatiles_iso", label: "同位素与成因判别" },
+      { id: "volatiles_ml", label: "热力学 ML 与深部剖面" },
       { id: "mantle", label: "地幔水化 · U1601C" },
     ],
   },
@@ -16721,14 +17162,22 @@ const App = {
       );
       return;
     }
-    if (tab === "volatiles" || tab === "volatiles_iso" || tab === "solar_water" || tab === "exo_water" || tab === "water_matrix" || tab === "volatiles_refs") {
+    if (tab === "volatiles" || tab === "volatiles_iso" || tab === "volatiles_ml" || tab === "solar_water" || tab === "exo_water" || tab === "water_matrix" || tab === "volatiles_refs") {
       const vc = (state.db.earth_volatiles && state.db.earth_volatiles.counts) || {};
       const ea = (state.db.earth_volatiles && state.db.earth_volatiles.exoplanet_audit_stats) || {};
+      if (tab === "solar_water" || tab === "exo_water" || tab === "water_matrix") {
+        setChildren(strip,
+          pill("太阳系独立样本", `${vc.planetary_independent_non_crism || 200} 条`, "highlight"),
+          pill("CRISM 火星光谱", `${vc.crism_unique_scenes || 27} 场景 · ${(vc.crism_valid_channels || 14785).toLocaleString("zh-CN")} 有效通道`),
+          pill("系外复合表", `${(vc.exoplanet_water_world_records || 3932).toLocaleString("zh-CN")} 颗`),
+          pill("严苛双侧误差初筛", `${ea.screen_err4 || 607} 颗 · Teq 180–340 K: ${ea.screen_err4_teq_180_340 || 17} 颗`, "highlight")
+        );
+        return;
+      }
       setChildren(strip,
-        pill("跨表记录（非独立相加）", `${(vc.cross_table_records || vc.total_quantitative_records || 0).toLocaleString("zh-CN")} 行`, "highlight", "涵盖高压实验、熔体、同位素、行星与系外复合表等异质对象，不可直接相加作独立样品总量"),
-        pill("实验唯一主键", `${(vc.experimental_unique_ids || 0).toLocaleString("zh-CN")} / 232 NAMs`),
-        pill("CRISM 有效通道", `${vc.crism_unique_scenes || 27} 场景 · ${(vc.crism_valid_channels || 14785).toLocaleString("zh-CN")}`),
-        pill("系外严苛初筛", `${ea.screen_err4 || 607} 误差齐全 · ${ea.screen_err4_teq_180_340 || 17} (Teq 180–340 K)`, "highlight"),
+        pill("实验与熔体", `${(vc.experimental_unique_ids || 0).toLocaleString("zh-CN")} 实验 / ${(vc.mantle_melt_records || 0).toLocaleString("zh-CN")} 熔体`, "highlight"),
+        pill("同位素体系", `${vc.isotope_systems_count || 14} 类 · ${(vc.isotope_records || 0).toLocaleString("zh-CN")} 条`, "highlight"),
+        pill("甲烷/水/Sr-B-Li 成因共测", `${vc.isotope_pairs_ch4_co2 || 486} / ${vc.isotope_pairs_h2o_od || 457} / ${vc.isotope_pairs_sr_b || 249}`),
         pill("文献/专利/教材", `${vc.total_unique_literature || 0} / ${vc.patents || 0} / ${vc.classic_textbooks || 6}`)
       );
       return;
@@ -16831,9 +17280,11 @@ const App = {
       if (typeof MoleculesView !== "undefined") MoleculesView.render(stage);
     } else if (state.tab === "biology") {
       BiologyView.render(stage);
-    } else if (state.tab === "volatiles" || state.tab === "volatiles_iso" || state.tab === "solar_water" || state.tab === "exo_water" || state.tab === "water_matrix" || state.tab === "volatiles_refs") {
+    } else if (state.tab === "volatiles" || state.tab === "volatiles_iso" || state.tab === "volatiles_ml" || state.tab === "solar_water" || state.tab === "exo_water" || state.tab === "water_matrix" || state.tab === "volatiles_refs") {
       if (typeof VolatilesView !== "undefined") {
-        if (state.tab === "volatiles_iso" && VolatilesView.sub !== "isotopes" && VolatilesView.sub !== "ml_fit") VolatilesView.sub = "ml_fit";
+        if (state.tab === "volatiles") VolatilesView.sub = "data_table";
+        else if (state.tab === "volatiles_iso") VolatilesView.sub = "isotopes";
+        else if (state.tab === "volatiles_ml") VolatilesView.sub = "ml_fit";
         else if (state.tab === "solar_water") VolatilesView.sub = "planetary";
         else if (state.tab === "exo_water") VolatilesView.sub = "exoplanets";
         else if (state.tab === "water_matrix") VolatilesView.sub = "evidence_matrix";
