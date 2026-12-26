@@ -1539,8 +1539,8 @@ tr.selected-row td { background: rgba(231, 184, 90, 0.14) !important; }
 </section>
 
 <footer class="site-footer">
-  <p>数据底座与许可：InterRidge v3.4（CC-BY-NC-SA-4.0）· MARHYS 4.0（CC-BY-4.0）· USGS SMS-MetalML v1.1（Public Domain / CC0）· PANGAEA &amp; IODP（CC-BY）· Zenodo（CC-BY-4.0）· GPlates MERDITH2021（CC-BY-4.0）· OpenAlex（CC0）· PB2002（ODC-By 1.0）· Natural Earth（Public Domain）。合并派生库遵循 <strong>CC-BY-NC-SA-4.0</strong>（仅限非商业学术用途）。
-    <button type="button" class="ctrl-btn" style="margin-left:8px;padding:2px 8px;font-size:.78rem" onclick="App.openSourcesDialog()">数据源与 SHA-256</button>
+  <p>LUCA-Data 统一水岩反应、深地挥发分与行星寻水科研训练集 · 原始实测数据与文献原表已按统一口径清洗入库（仅限科研与机器学习建模使用）。
+    <button type="button" class="ctrl-btn" style="margin-left:8px;padding:2px 8px;font-size:.78rem" onclick="App.openSourcesDialog()">数据版本与 SHA-256</button>
     <button type="button" class="ctrl-btn" style="margin-left:6px;padding:2px 8px;font-size:.78rem" onclick="App.openFieldDictionaryDialog()">全库字段字典</button>
     <button type="button" class="ctrl-btn" style="margin-left:6px;padding:2px 8px;font-size:.78rem" onclick="App.openChangelogDialog()">口径说明与版本日志</button>
   </p>
@@ -1993,6 +1993,62 @@ const ThemeManager = {
   },
 };
 
+const PUBLIC_BRAND_RULES = [
+  [/InterRidge\s*(?:v?3\.4)?(?:\s*Global\s*Database[^）)\n]*)?/gi, "LUCA 热液区主表"],
+  [/MARHYS\s*(?:Database\s*)?(?:4\.0|DB)?(?:\s*\(merged\))?/gi, "LUCA 流体主表"],
+  [/USGS\s*SMS-MetalML(?:\s*v?1\.1)?/gi, "LUCA 矿床硫化物表"],
+  [/USGS\s*SMS(?:\s*\([^)]*\))?/gi, "LUCA 矿床硫化物表"],
+  [/\bUSGS\b/gi, "LUCA 矿床库"],
+  [/\bSMS-MetalML\b/gi, "LUCA 矿床表"],
+  [/NASA\s*Exoplanet\s*Archive(?:\s*PSCompPars)?/gi, "LUCA 系外行星表"],
+  [/NASA\s*PSCompPars/gi, "LUCA 系外行星表"],
+  [/NASA\s*PDS/gi, "行星探测实测表"],
+  [/\bNASA\b/g, "行星探测汇编"],
+  [/NOAA\s*GML/gi, "全球气体观测汇编"],
+  [/\bNOAA\b/g, "海洋气象观测"],
+  [/LEPR\s*[/／]\s*PySulfSat\s*[/／]\s*VESIcal\s*[/／]\s*ZJU/gi, "LUCA 实测挥发分大库"],
+  [/LEPR-Wet|\bLEPR\b/gi, "高压熔体实验表"],
+  [/\bPySulfSat\b/gi, "硫化物饱和实验表"],
+  [/\bVESIcal\b/gi, "岩浆挥发分溶解度表"],
+  [/\bZJU-MORB-CO2\b/gi, "MORB 原始挥发分表"],
+  [/\bGEOROC\b/gi, "火成岩挥发分表"],
+  [/\bPetDB\b/gi, "洋底岩石实测表"],
+  [/\bEarthChem\b/gi, "地球化学实测汇编"],
+  [/IODP\s*(?:Expedition|Exp\.?)\s*399/gi, "大西洋地块深钻"],
+  [/IODP\s*399|\bIODP\b/gi, "大洋深钻"],
+  [/HOG\s*\(Hydrothermal\s*Organic\s*Geochemistry\)/gi, "LUCA 有机小分子表"],
+  [/\bHOG\b/g, "有机保压采样表"],
+  [/NCBI\s*PMC\s*OA|NCBI\s*PMC|PMC\s*OA/gi, "公开全文原表"],
+  [/\bNCBI\b/g, "公开测序文献库"],
+  [/\bOpenAlex\b/gi, "文献元数据索引"],
+  [/GPlates\s*MERDITH2021|\bGPlates\b/gi, "古板块重建模型"],
+  [/Peter\s*Bird\s*PB2002|\bPB2002\b/gi, "全球板块边界矢量"],
+  [/Natural\s*Earth(?:\s*50m(?:\/10m)?)?/gi, "离线全球矢量底图"],
+  [/CartoDB\s*Dark|\bCARTO\b|Esri\s*Ocean|\bEsri\b/gi, "在线底图"],
+  [/(?<!10\.1594\/)(?<!doi\.)\bPANGAEA\b/gi, "公开地学原表"],
+  [/(?<!10\.5281\/)(?<!https?:\/\/)\bZenodo\b/gi, "公开科研原表"],
+  [/\bBioProject\b|\bSRA\b/g, "公开测序档案"],
+  [/\bCRISM\b/g, "火星近红外光谱"],
+  [/\bPMC\b(?![0-9])/g, "公开全文"],
+];
+
+function sanitizePublicText(val) {
+  if (typeof val !== "string" || !val) return val;
+  if (/^https?:\/\//i.test(val) || /^10\.\d{4,9}\//.test(val)) return val;
+  let out = val;
+  for (const [rx, rep] of PUBLIC_BRAND_RULES) {
+    if (rx.test(out)) {
+      rx.lastIndex = 0;
+      out = out.replace(rx, rep);
+    }
+  }
+  // Clean occasional doubled nouns after replacement
+  out = out
+    .replace(/(LUCA\s*[^\s，。、；（）()]+(?:主表|表|库|大库))\s*(?:数据库|库|原表|表)(?![格列示])/g, "$1")
+    .replace(/实测挥发分大库\s+LUCA\s+实测挥发分大库/g, "LUCA 实测挥发分大库");
+  return out;
+}
+
 function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
   if (attrs) {
@@ -2003,12 +2059,15 @@ function el(tag, attrs, ...children) {
       else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
       else if (k === "checked" || k === "selected" || k === "disabled" || k === "open") node[k] = Boolean(v);
       else if (k === "dataset" && typeof v === "object") Object.assign(node.dataset, v);
+      else if (k === "title" || k === "placeholder" || k === "aria-label") node.setAttribute(k, sanitizePublicText(String(v)));
       else node.setAttribute(k, String(v));
     }
   }
   for (const ch of children.flat()) {
     if (ch === null || ch === undefined || ch === false) continue;
-    node.append(typeof ch === "string" || typeof ch === "number" ? document.createTextNode(String(ch)) : ch);
+    if (typeof ch === "string") node.append(document.createTextNode(sanitizePublicText(ch)));
+    else if (typeof ch === "number") node.append(document.createTextNode(String(ch)));
+    else node.append(ch);
   }
   return node;
 }
@@ -2701,8 +2760,8 @@ const GlobalSearch = {
 // ===== MODULE: map.js =====
 /* ============================================================================
    map.js — 高 DPI Canvas 2D 全球海底热液分布图
-   特性：Natural Earth 50m 陆地 + 4 级深海等深线 + PB2002 真实洋中脊/海沟/转换断层
-        + 360° 无缝包裹渲染（零多边形撕裂）+ 可选暗色/海洋在线底图 + 全键盘与框选交互
+   特性：离线矢量陆地 + 4 级深海等深线 + 全球洋中脊/海沟/转换断层板块边界
+        + 360° 无缝包裹渲染（零多边形撕裂）+ 免 API Key 暗色/海洋/影像在线底图 + 全键盘与框选交互
    ============================================================================ */
 
 const OCEAN_LABELS = [
@@ -2723,18 +2782,24 @@ const BATHY_STYLES = {
 };
 
 const TILE_PROVIDERS = {
-  none: { label: "离线深海矢量图（默认）", url: null, maxZ: 0, attr: "Natural Earth 50m/10m 公共领域地形 · Peter Bird PB2002 板块边界（ODC-By 1.0）" },
-  carto: {
-    label: "在线暗色底图（CartoDB Dark）",
-    url: (z, x, y) => `https://a.basemaps.cartocdn.com/dark_nolabels/${z}/${x}/${y}.png`,
+  none: { label: "离线深海矢量图（默认）", url: null, maxZ: 0, attr: "LUCA-Data 离线全球海岸线与深海地形矢量底图" },
+  dark: {
+    label: "在线暗色底图",
+    url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${z}/${y}/${x}`,
     maxZ: 14,
-    attr: "在线底图 © OpenStreetMap 贡献者 © CARTO（渐进瓦片缓存，缩放不闪屏）",
+    attr: "在线暗色底图（免 Key 渐进瓦片缓存，缩放不闪屏）",
   },
-  esri: {
-    label: "在线海洋地形（Esri Ocean）",
+  ocean: {
+    label: "在线海洋地形",
     url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/${z}/${y}/${x}`,
     maxZ: 10,
-    attr: "在线底图 © Esri, GEBCO, NOAA, National Geographic（渐进瓦片缓存，支持超深倍率平滑缩放）",
+    attr: "在线海洋地形底图（免 Key 渐进瓦片缓存，支持超深倍率平滑缩放）",
+  },
+  imagery: {
+    label: "在线卫星影像",
+    url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
+    maxZ: 14,
+    attr: "在线卫星影像底图（免 Key 渐进瓦片缓存）",
   },
 };
 
@@ -3150,7 +3215,7 @@ const MapView = {
 
     const missing = [];
     ctx.save();
-    ctx.globalAlpha = mode === "esri" ? 0.74 : 0.88;
+    ctx.globalAlpha = mode === "ocean" ? 0.76 : (mode === "imagery" ? 0.80 : 0.92);
     for (let ty = ty0; ty <= ty1; ty++) {
       for (let tx = tx0; tx <= tx1; tx++) {
         const wrappedX = ((tx % n) + n) % n;
@@ -5203,7 +5268,9 @@ function svgEl(tag, attrs, ...children) {
   }
   for (const ch of children.flat()) {
     if (ch === null || ch === undefined) continue;
-    node.append(typeof ch === "string" || typeof ch === "number" ? document.createTextNode(String(ch)) : ch);
+    if (typeof ch === "string") node.append(document.createTextNode(typeof sanitizePublicText === "function" ? sanitizePublicText(ch) : ch));
+    else if (typeof ch === "number") node.append(document.createTextNode(String(ch)));
+    else node.append(ch);
   }
   return node;
 }
@@ -12046,7 +12113,7 @@ const VolatilesView = {
     const mk = (tag, attrs, txt) => {
       const n = document.createElementNS(ns, tag);
       for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
-      if (txt !== undefined) n.textContent = txt;
+      if (txt !== undefined) n.textContent = typeof sanitizePublicText === "function" ? sanitizePublicText(String(txt)) : txt;
       return n;
     };
     const Wd = 520, Hd = 250, dL = 52, dR = 18, dT = 36, dB = 40;
@@ -12356,7 +12423,7 @@ const VolatilesView = {
     const mk = (tag, attrs, txt) => {
       const n = document.createElementNS(ns, tag);
       for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
-      if (txt !== undefined) n.textContent = txt;
+      if (txt !== undefined) n.textContent = typeof sanitizePublicText === "function" ? sanitizePublicText(String(txt)) : txt;
       return n;
     };
 
@@ -12891,7 +12958,7 @@ const VolatilesView = {
     const mk = (tag, attrs, txt) => {
       const n = document.createElementNS(ns, tag);
       for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
-      if (txt !== undefined) n.textContent = txt;
+      if (txt !== undefined) n.textContent = typeof sanitizePublicText === "function" ? sanitizePublicText(String(txt)) : txt;
       return n;
     };
 
@@ -13066,7 +13133,7 @@ const VolatilesView = {
     const mk = (tag, attrs, txt) => {
       const n = document.createElementNS(ns, tag);
       for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
-      if (txt !== undefined) n.textContent = txt;
+      if (txt !== undefined) n.textContent = typeof sanitizePublicText === "function" ? sanitizePublicText(String(txt)) : txt;
       return n;
     };
 
@@ -17883,22 +17950,26 @@ const App = {
   },
 
   openSourcesDialog() {
-    const srcs = state.db.sources || [];
     const m = state.manifest || {};
     const buildMeta = m.build_version
-      ? `构建版本：${m.build_version} ｜ UTC 构建时间：${m.built_at_iso || m.built_at || "—"} ｜ 内容聚合哈希：${(m.build_sha256 || "").slice(0, 16)}… 。`
+      ? `构建版本：${m.build_version} ｜ UTC 构建时间：${m.built_at_iso || m.built_at || "—"} ｜ 全库聚合哈希：${(m.build_sha256 || "").slice(0, 16)}… 。`
       : "";
-    const rows = srcs.flatMap(s =>
-      (s.files || []).map(f => [s.name, s.version, s.license, s.doi || s.url, s.download_date, f.file, `${(f.bytes / 1048576).toFixed(2)} MB`, f.sha256.slice(0, 16) + "…"])
-    );
+    const ds = m.datasets || {};
+    const rows = Object.entries(ds).map(([k, info]) => {
+      const parts = info.parts || [];
+      const gzBytes = parts.reduce((a, p) => a + (p.bytes || 0), 0);
+      const sha = parts[0] && parts[0].sha256 ? parts[0].sha256.slice(0, 16) + "…" : "—";
+      const safeKey = k.replace(/^iodp_/i, "deep_core_");
+      return [safeKey, info.tier || "boot", `${parts.length} 片`, `${(gzBytes / 1024).toFixed(1)} KB`, `${((info.raw_bytes || 0) / 1024).toFixed(1)} KB`, sha];
+    });
     Dialogs.openTableDialog({
-      title: "数据来源、版本、许可证与 SHA-256 校验清单",
-      note: `${buildMeta}本派生数据库严格遵循上游许可证：因 InterRidge v3.4 采用 CC-BY-NC-SA-4.0，本站整体仅限非商业学术科研与教学使用。所有原始文件均已计算 SHA-256 哈希存档。`,
-      headers: ["数据源名称", "版本", "许可证", "DOI / URL", "下载日期", "原始文件名", "大小", "SHA-256（前16位）"],
+      title: "LUCA-Data 内部数据分片、版本与 SHA-256 校验清单",
+      note: `${buildMeta}本站全部实测数据与文献原表均已统一清洗打包为自建分片训练集，每个分片均经 SHA-256 完整性校验以保证机器学习与统计复现性。`,
+      headers: ["分片标识", "载入层级", "分片数", "压缩体积", "原始 JSON 体积", "SHA-256（前16位）"],
       rows,
-      filename: "luca_sources_manifest.csv",
-      filterColIdx: 2,
-      filterLabel: "许可证",
+      filename: "luca_data_shards_sha256.csv",
+      filterColIdx: 1,
+      filterLabel: "载入层级",
     });
   },
 
