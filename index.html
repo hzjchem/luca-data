@@ -5869,9 +5869,9 @@ function buildMixingOverlaySVG({ ventIds, yVar = "H2", width = 680, height = 360
         onClick: () => Dialogs.openSampleDetail(p.s.i),
       }, svgEl("title", null, `${se.name} · ${p.s.sample_id} (${p.s.stype_zh})\nMg=${fmtNum(p.mg)} · ${yVar}=${fmtNum(p.yv)}`)));
     }
-    const ly = pad.t + 16 + idx * 20;
+    const ly = pad.t + 34 + idx * 20;
     svg.append(svgEl("circle", { cx: pad.l + pw + 12, cy: ly, r: 3.5, fill: se.color }));
-    svg.append(svgEl("text", { x: pad.l + pw + 22, y: ly + 4, fill: "#e7edf5", "font-size": 11 }, `${se.name} (${se.pts.length})`));
+    svg.append(svgEl("text", { x: pad.l + pw + 22, y: ly + 4, fill: "#e7edf5", "font-size": 10.5 }, `${se.name} (${se.pts.length})`));
   });
   return { svg, series };
 }
@@ -8992,23 +8992,31 @@ const CouplingView = {
   },
 
   buildRedoxPhaseSVG(rd, showOverlay = false) {
-    const W = 780, H = 430, ml = 68, mr = 165, mt = 32, mb = 52;
+    const W = 790, H = 446, ml = 68, mr = 172, mt = 36, mb = 52;
     const pw = W - ml - mr, ph = H - mt - mb;
-    const xMin = -5.2, xMax = -0.8, yMin = -5.5, yMax = -0.5;
+    const ptsRaw = rd.vent_points || [];
+    const dataMinX = ptsRaw.length ? Math.min(...ptsRaw.map(p => p.log10_H2_mol)) : -5.2;
+    const dataMaxX = ptsRaw.length ? Math.max(...ptsRaw.map(p => p.log10_H2_mol)) : -0.8;
+    const dataMinY = ptsRaw.length ? Math.min(...ptsRaw.map(p => p.log10_H2S_mol)) : -5.5;
+    const dataMaxY = ptsRaw.length ? Math.max(...ptsRaw.map(p => p.log10_H2S_mol)) : -0.5;
+    const xMin = Math.min(-5.2, Math.floor(dataMinX) - 0.3);
+    const xMax = Math.max(-0.8, Math.ceil(dataMaxX) + 0.3);
+    const yMin = Math.min(-5.5, Math.floor(dataMinY) - 0.3);
+    const yMax = Math.max(-0.5, Math.ceil(dataMaxY) + 0.3);
     const xMap = x => ml + ((x - xMin) / (xMax - xMin)) * pw;
     const yMap = y => mt + ph - ((y - yMin) / (yMax - yMin)) * ph;
 
-    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: "max-height:440px" });
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: "max-height:455px" });
     svg.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "#07141c", rx: 8 }));
-    svg.appendChild(svgEl("text", { x: ml, y: 20, fill: "#e6f1f3", "font-size": 12.5, "font-weight": 600 }, showOverlay ? "log₁₀ m(H₂) vs log₁₀ m(ΣH₂S)（mol/kg）· 含 300 °C / 50 MPa 示意参考线" : "MARHYS 实测热液区中位浓度：log₁₀ m(H₂) vs log₁₀ m(ΣH₂S)（mol/kg · 纯实测散点）"));
+    svg.appendChild(svgEl("text", { x: ml, y: 22, fill: "#e6f1f3", "font-size": 12.0, "font-weight": 600 }, showOverlay ? "log₁₀ m(H₂) vs log₁₀ m(ΣH₂S)（全量 54 区 · 含 300 °C / 50 MPa 示意线）" : "MARHYS 实测热液区中位浓度：log₁₀ m(H₂) vs log₁₀ m(ΣH₂S)（全量 54 区无裁剪）"));
 
     // Grid
-    for (let x = -5; x <= -1; x++) {
+    for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
       const px = xMap(x);
       svg.appendChild(svgEl("line", { x1: px, y1: mt, x2: px, y2: mt + ph, stroke: "#183645" }));
       svg.appendChild(svgEl("text", { x: px, y: mt + ph + 18, fill: "#a6bec8", "font-size": 10.5, "text-anchor": "middle" }, String(x)));
     }
-    for (let y = -5; y <= -1; y++) {
+    for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y++) {
       const py = yMap(y);
       svg.appendChild(svgEl("line", { x1: ml, y1: py, x2: ml + pw, y2: py, stroke: "#183645" }));
       svg.appendChild(svgEl("text", { x: ml - 8, y: py + 4, fill: "#a6bec8", "font-size": 10.5, "text-anchor": "end" }, String(y)));
@@ -9095,8 +9103,8 @@ const CouplingView = {
       }
     });
 
-    // Right legend
-    let ly = mt + 10;
+    // Right legend (placed cleanly below top-right zoom HUD at y=58)
+    let ly = mt + 24;
     svg.appendChild(svgEl("text", { x: ml + pw + 12, y: ly, fill: "#cbd5e1", "font-size": 10.5, "font-weight": 600 }, "宿主岩分类"));
     HOST_ROCK_ORDER.slice(0, 6).forEach(([cat, lbl]) => {
       ly += 20;
@@ -11793,6 +11801,7 @@ const VolatilesView = {
   isoDiagMode: "ch4_co2", // "ch4_co2" | "ch4_dd" | "h2o_od" | "sr_b" | "sr_li"
   isoDiagRock: "ALL",     // "ALL" | "ultramafic" | "mafic" | "felsic" | "sediment" | "intermediate"
   isoDiagStype: "ALL",    // "ALL" | "EM" | "HF"
+  isoDiagFocusSr: false,  // false = 100% full range (0 OOB); true = zoom into MORB-Seawater 0.702-0.711
   isoSelectedPt: null,
   litSub: "reviews",
   litSearch: "",
@@ -11812,7 +11821,7 @@ const VolatilesView = {
   exoSelectedName: "TRAPPIST-1 e",
   exoSearch: "",
   exoPage: 0,
-  exoView: { lmMin: -1.7, lmMax: 2.2, rMin: 0.25, rMax: 4.15 },
+  exoView: { lmMin: -1.85, lmMax: 4.05, rMin: 0.2, rMax: 4.25 },
 
   wrapZoomSVG(svgNode, title = "", filePrefix = "chart", csvHeaders = null, csvRows = null) {
     const frame = el("div", { class: "svg-frame" }, svgNode);
@@ -11966,12 +11975,16 @@ const VolatilesView = {
       if (txt !== undefined) n.textContent = txt;
       return n;
     };
-    const Wd = 520, Hd = 235, dL = 52, dR = 16, dT = 22, dB = 38;
+    const Wd = 520, Hd = 250, dL = 52, dR = 18, dT = 36, dB = 40;
     const svgD = mk("svg", { viewBox: `0 0 ${Wd} ${Hd}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
     svgD.appendChild(mk("rect", { x: 0, y: 0, width: Wd, height: Hd, fill: pal.bg }));
-    const sxP = p => dL + (Math.min(25, Math.max(0, p)) / 25.0) * (Wd - dL - dR);
-    const syH = h => dT + ((4.7 - Math.max(0.3, Math.min(4.7, Math.log10(h)))) / 4.4) * (Hd - dT - dB);
+    const pMaxD = Math.max(25, Math.ceil(Math.max(24, ...dongFilt.map(r => r.P_GPa || 0)) + 1));
+    const hLogLo = Math.min(0.3, Math.floor(Math.min(0.7, ...dongFilt.map(r => Math.log10(Math.max(1e-3, r.value_ppm)))) * 5) / 5 - 0.1);
+    const hLogHi = Math.max(4.7, Math.ceil(Math.max(4.6, ...dongFilt.map(r => Math.log10(Math.max(1e-3, r.value_ppm)))) * 5) / 5 + 0.1);
+    const sxP = p => dL + (p / pMaxD) * (Wd - dL - dR);
+    const syH = h => dT + ((hLogHi - Math.log10(Math.max(1e-3, h))) / (hLogHi - hLogLo)) * (Hd - dT - dB);
     svgD.appendChild(mk("rect", { x: sxP(14), y: dT, width: sxP(24) - sxP(14), height: Hd - dT - dB, fill: pal.isLight ? "rgba(13,148,136,0.08)" : "rgba(45,212,191,0.09)" }));
+    svgD.appendChild(mk("text", { x: dL + 4, y: 21, fill: pal.textMuted, "font-size": 9.3, "font-weight": 600 }, `青绿阴影 = 地幔过渡带 14–24 GPa (n=${dongFilt.length})`));
     [0, 5, 10, 15, 20, 25].forEach(pv => {
       const xx = sxP(pv);
       svgD.appendChild(mk("line", { x1: xx, y1: dT, x2: xx, y2: Hd - dB, stroke: pal.grid, "stroke-dasharray": "2 3" }));
@@ -12204,32 +12217,47 @@ const VolatilesView = {
     const diagConfigs = {
       ch4_co2: {
         title: "δ¹³C-CH₄ vs δ¹³C-CO₂ 成因判别图（Milkov & Etiope 2018 + Li et al. 2026 Science）",
-        sub: "叠加 MARHYS 4.0 全球海底热液真实同瓶共测样品（n=486）；绿框高亮 Li et al. (2026, Science) 嗜油古菌烷烃产甲烷重碳重叠带（−54‰ 至 −39‰）",
+        sub: "完整涵盖 MARHYS 4.0 全球海底热液真实同瓶共测样品（n=486，含高 δ¹³C-CH₄ 端元，零裁剪）；绿框高亮 Li et al. (2026, Science) 嗜油古菌烷烃产甲烷重碳重叠带（−54‰ 至 −39‰）",
         data: pairs.ch4_co2 || [],
         cols: pairs.ch4_co2_cols || [],
-        xMin: -92, xMax: 2, yMin: -50, yMax: 42,
+        xMin: -94, xMax: 14, yMin: -50, yMax: 44,
         xLabel: "δ¹³C-CH₄ (‰ VPDB)", yLabel: "δ¹³C-CO₂ (‰ VPDB)",
-        xTicks: [-90, -80, -70, -60, -50, -40, -30, -20, -10, 0],
+        xTicks: [-90, -75, -60, -45, -30, -15, 0, 10],
         yTicks: [-40, -30, -20, -10, 0, 10, 20, 30, 40],
         fields: diagMeta.ch4_co2_fields || [],
+        labelAnchors: {
+          primary_cr: [-78, 12, "原生微生物 · CO₂ 还原 (CR)"],
+          primary_f: [-77, -18, "原生微生物 · 甲基发酵 (F)"],
+          smg: [-47.5, 33, "次生微生物气 (SMG)"],
+          alkylotrophic_2026: [-46.5, 11, "Li 2026 Science · 嗜油古菌"],
+          thermogenic: [-52, -36, "热成因 (Thermogenic)"],
+          abiotic: [-10, -29, "非生物 / 蛇纹石化 (Abiotic)"],
+        },
       },
       ch4_dd: {
         title: "δ¹³C-CH₄ vs δD-CH₄ 碳–氢同位素成因判别图（Schoell / Milkov & Etiope 2018 + Li 2026）",
-        sub: "叠加 MARHYS 4.0 全球海底热液真实同瓶共测样品（n=172）；同时区分微生物 CO₂ 还原、甲基发酵、热成因与蛇纹石化非生物端元",
+        sub: "完整涵盖 MARHYS 4.0 全球海底热液真实同瓶共测样品（n=172，含 Lost City 极端正 δD-CH₄ 端元 +143.3‰，零裁剪）",
         data: pairs.ch4_dd || [],
         cols: pairs.ch4_dd_cols || [],
-        xMin: -108, xMax: 4, yMin: -440, yMax: -40,
+        xMin: -108, xMax: 4, yMin: -450, yMax: 170,
         xLabel: "δ¹³C-CH₄ (‰ VPDB)", yLabel: "δD-CH₄ (‰ VSMOW)",
         xTicks: [-100, -80, -60, -40, -20, 0],
-        yTicks: [-400, -350, -300, -250, -200, -150, -100, -50],
+        yTicks: [-400, -300, -200, -100, 0, 100],
         fields: diagMeta.ch4_dd_fields || [],
+        labelAnchors: {
+          microbial_cr: [-84, -175, "微生物 CO₂ 还原 (CR)"],
+          microbial_f: [-74, -345, "微生物甲基发酵 (F)"],
+          thermogenic: [-35, -80, "热成因 (Thermogenic)"],
+          alkylotrophic_band: [-46.5, -245, "Li 2026 重碳带"],
+          abiotic: [-15, -370, "非生物 / 蛇纹石化"],
+        },
       },
       h2o_od: {
         title: "δ¹⁸O-H₂O vs δD-H₂O 热液水源与高温水岩偏移图",
-        sub: "叠加 MARHYS 4.0 全球海底热液水同位素共测样品（n=457）；附全球大气降水线 GMWL（δD = 8·δ¹⁸O + 10）、海水 SMOW (0, 0) 与原生岩浆水参考区",
+        sub: "完整涵盖 MARHYS 4.0 全球海底热液水同位素共测样品（n=457，零裁剪）；附全球大气降水线 GMWL、海水 SMOW (0, 0) 与原生岩浆水参考区",
         data: pairs.h2o_od || [],
         cols: pairs.h2o_od_cols || [],
-        xMin: -12, xMax: 12, yMin: -90, yMax: 30,
+        xMin: -12, xMax: 12, yMin: -90, yMax: 32,
         xLabel: "δ¹⁸O-H₂O (‰ VSMOW)", yLabel: "δD-H₂O (‰ VSMOW)",
         xTicks: [-10, -5, 0, 5, 10],
         yTicks: [-80, -60, -40, -20, 0, 20],
@@ -12237,23 +12265,31 @@ const VolatilesView = {
       },
       sr_b: {
         title: "⁸⁷Sr/⁸⁶Sr vs δ¹¹B 热液海水混合与蛇纹石化硼示踪图",
-        sub: "叠加 MARHYS 4.0 真实共测样品（n=249）；现代海水 (0.70918, +39.6‰) 与洋中脊玄武岩端元 (~0.703, +5‰) 控制混合曲线",
+        sub: this.isoDiagFocusSr
+          ? "当前为洋壳常规混合带聚焦视图（0.702–0.711）；点击「全量 100% 范围」可查看 PACMANUS 极端端元（0.6995 / 0.7213）"
+          : "全量 100% 范围视图（0.698–0.723，零裁剪涵盖全部 249 件实测样品）；可一键聚焦洋壳 MORB–海水常规混合带或滚轮放大",
         data: pairs.sr_b || [],
         cols: pairs.sr_b_cols || [],
-        xMin: 0.702, xMax: 0.711, yMin: -10, yMax: 46,
+        xMin: this.isoDiagFocusSr ? 0.702 : 0.698,
+        xMax: this.isoDiagFocusSr ? 0.711 : 0.723,
+        yMin: -10, yMax: 46,
         xLabel: "⁸⁷Sr/⁸⁶Sr (放射成因锶比值)", yLabel: "δ¹¹B (‰ NIST-951)",
-        xTicks: [0.702, 0.704, 0.706, 0.708, 0.70918, 0.710],
+        xTicks: this.isoDiagFocusSr ? [0.702, 0.704, 0.706, 0.708, 0.710] : [0.700, 0.705, 0.710, 0.715, 0.720],
         yTicks: [-10, 0, 10, 20, 30, 40],
         fields: [],
       },
       sr_li: {
         title: "⁸⁷Sr/⁸⁶Sr vs δ⁷Li 洋壳高温淋滤与低温蚀变图",
-        sub: "叠加 MARHYS 4.0 真实共测样品（n=192）；现代海水 (0.70918, +31‰) 向高温洋壳端元 (~0.703, +2–+8‰) 演化",
+        sub: this.isoDiagFocusSr
+          ? "当前为洋壳常规混合带聚焦视图（0.702–0.711）；点击「全量 100% 范围」可查看 PACMANUS 极端端元（0.6995 / 0.7213）"
+          : "全量 100% 范围视图（0.698–0.723，零裁剪涵盖全部 192 件实测样品）；可一键聚焦洋壳 MORB–海水常规混合带或滚轮放大",
         data: pairs.sr_li || [],
         cols: pairs.sr_li_cols || [],
-        xMin: 0.702, xMax: 0.711, yMin: -2, yMax: 36,
+        xMin: this.isoDiagFocusSr ? 0.702 : 0.698,
+        xMax: this.isoDiagFocusSr ? 0.711 : 0.723,
+        yMin: -2, yMax: 36,
         xLabel: "⁸⁷Sr/⁸⁶Sr (放射成因锶比值)", yLabel: "δ⁷Li (‰ L-SVEC)",
-        xTicks: [0.702, 0.704, 0.706, 0.708, 0.70918, 0.710],
+        xTicks: this.isoDiagFocusSr ? [0.702, 0.704, 0.706, 0.708, 0.710] : [0.700, 0.705, 0.710, 0.715, 0.720],
         yTicks: [0, 5, 10, 15, 20, 25, 30, 35],
         fields: [],
       },
@@ -12266,9 +12302,29 @@ const VolatilesView = {
       return true;
     });
 
-    const Wg = 760, Hg = 420, gL = 62, gR = 26, gT = 28, gB = 48;
-    const sx = v => gL + ((v - cfg.xMin) / (cfg.xMax - cfg.xMin)) * (Wg - gL - gR);
-    const sy = v => gT + ((cfg.yMax - v) / (cfg.yMax - cfg.yMin)) * (Hg - gT - gB);
+    // Dynamic safety expansion so default full-range mode NEVER clips a single real data point!
+    const isFocusedSr = (this.isoDiagMode === "sr_b" || this.isoDiagMode === "sr_li") && this.isoDiagFocusSr;
+    let xMin = cfg.xMin, xMax = cfg.xMax, yMin = cfg.yMin, yMax = cfg.yMax;
+    if (!isFocusedSr && filtPairs.length) {
+      const xs = filtPairs.map(r => r[4]).filter(v => v != null);
+      const ys = filtPairs.map(r => r[5]).filter(v => v != null);
+      if (xs.length) {
+        const dMinX = Math.min(...xs), dMaxX = Math.max(...xs);
+        const padX = Math.max((xMax - xMin) * 0.04, 1e-4);
+        if (dMinX < xMin) xMin = dMinX - padX;
+        if (dMaxX > xMax) xMax = dMaxX + padX;
+      }
+      if (ys.length) {
+        const dMinY = Math.min(...ys), dMaxY = Math.max(...ys);
+        const padY = Math.max((yMax - yMin) * 0.04, 1e-4);
+        if (dMinY < yMin) yMin = dMinY - padY;
+        if (dMaxY > yMax) yMax = dMaxY + padY;
+      }
+    }
+
+    const Wg = 780, Hg = 450, gL = 62, gR = 26, gT = 38, gB = 50;
+    const sx = v => gL + ((v - xMin) / (xMax - xMin)) * (Wg - gL - gR);
+    const sy = v => gT + ((yMax - v) / (yMax - yMin)) * (Hg - gT - gB);
 
     const svgG = mk("svg", { id: "isotope-genetic-diagram-svg", viewBox: `0 0 ${Wg} ${Hg}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
     svgG.appendChild(mk("rect", { x: 0, y: 0, width: Wg, height: Hg, fill: pal.bg }));
@@ -12282,12 +12338,35 @@ const VolatilesView = {
     const plotLayer = mk("g", { "clip-path": `url(#${clipId})` });
     svgG.appendChild(plotLayer);
 
-    // Gridlines & ticks
+    // Helper: pill-backed non-overlapping label inside plot
+    const addPillLabel = (parent, px, py, text, col, anchor = "middle", fs = 9.0) => {
+      const approxW = text.length * fs * 0.72 + 12;
+      const rx = anchor === "middle" ? px - approxW / 2 : (anchor === "end" ? px - approxW + 4 : px - 4);
+      const ry = py - fs * 0.92;
+      const g = mk("g", {});
+      g.appendChild(mk("rect", {
+        x: rx.toFixed(1), y: ry.toFixed(1), width: approxW.toFixed(1), height: (fs * 1.45).toFixed(1), rx: 4,
+        fill: pal.isLight ? "rgba(255,255,255,0.86)" : "rgba(8,25,35,0.82)",
+        stroke: col, "stroke-width": 0.75, "stroke-opacity": 0.65,
+      }));
+      g.appendChild(mk("text", {
+        class: "data-lbl", "data-bfs": String(fs),
+        x: px.toFixed(1), y: (py + 1).toFixed(1),
+        "text-anchor": anchor, fill: col, "font-size": fs, "font-weight": 700,
+      }, text));
+      parent.appendChild(g);
+    };
+
+    // Gridlines & non-overlapping ticks
+    let lastTickX = -1e9;
     cfg.xTicks.forEach(tv => {
       const xx = sx(tv);
       if (xx < gL - 1 || xx > Wg - gR + 1) return;
       svgG.appendChild(mk("line", { x1: xx, y1: gT, x2: xx, y2: Hg - gB, stroke: pal.grid, "stroke-dasharray": "3 3" }));
-      svgG.appendChild(mk("text", { x: xx, y: Hg - gB + 16, "text-anchor": "middle", fill: pal.textMuted, "font-size": 9.8 }, tv === 0.70918 ? "0.7092" : String(tv)));
+      if (xx - lastTickX >= 44) {
+        svgG.appendChild(mk("text", { x: xx, y: Hg - gB + 16, "text-anchor": "middle", fill: pal.textMuted, "font-size": 9.8 }, String(tv)));
+        lastTickX = xx;
+      }
     });
     cfg.yTicks.forEach(tv => {
       const yy = sy(tv);
@@ -12296,62 +12375,43 @@ const VolatilesView = {
       svgG.appendChild(mk("text", { x: gL - 7, y: yy + 3.5, "text-anchor": "end", fill: pal.textMuted, "font-size": 9.8 }, String(tv)));
     });
 
-    // Genetic field polygons (Milkov & Etiope 2018 + Li et al. 2026 Science)
+    // 1) Draw genetic field polygons first (below points & labels)
     (cfg.fields || []).forEach(fld => {
       const isSci = fld.id.includes("alkylotrophic");
       const ptsStr = fld.poly.map(([xv, yv]) => `${sx(xv).toFixed(1)},${sy(yv).toFixed(1)}`).join(" ");
       plotLayer.appendChild(mk("polygon", {
         points: ptsStr,
         fill: fld.color,
-        "fill-opacity": isSci ? (pal.isLight ? 0.24 : 0.26) : (pal.isLight ? 0.14 : 0.16),
+        "fill-opacity": isSci ? (pal.isLight ? 0.22 : 0.24) : (pal.isLight ? 0.13 : 0.15),
         stroke: fld.color,
         "stroke-width": isSci ? 2.1 : 1.15,
         "stroke-dasharray": isSci ? "6 3" : "none",
       }));
-      const cx = fld.poly.reduce((a, p) => a + p[0], 0) / fld.poly.length;
-      const cy = fld.poly.reduce((a, p) => a + p[1], 0) / fld.poly.length;
-      const lbl = mk("text", {
-        class: "data-lbl", "data-bfs": isSci ? "9.6" : "9.0",
-        x: sx(cx), y: sy(cy) + (isSci ? -4 : 3),
-        "text-anchor": "middle", fill: fld.color,
-        "font-size": isSci ? 9.6 : 9.0, "font-weight": 700,
-      }, fld.label_zh);
-      plotLayer.appendChild(lbl);
     });
 
     // Reference lines/markers for H2O / Sr-B / Sr-Li diagrams
     if (this.isoDiagMode === "h2o_od") {
-      // GMWL: dD = 8 * d18O + 10
-      plotLayer.appendChild(mk("line", { x1: sx(-12), y1: sy(-86), x2: sx(2.5), y2: sy(30), stroke: "#38BDF8", "stroke-width": 1.6, "stroke-dasharray": "5 3" }));
-      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(-8.5), y: sy(-54), fill: "#38BDF8", "font-size": 9.2, "font-weight": 700 }, "GMWL (δD = 8·δ¹⁸O + 10)"));
-      // Primary magmatic water box: d18O +5.5 to +9.5, dD -80 to -40
-      plotLayer.appendChild(mk("rect", { x: sx(5.5), y: sy(-40), width: sx(9.5) - sx(5.5), height: sy(-80) - sy(-40), fill: "#F43F5E", "fill-opacity": 0.16, stroke: "#F43F5E", "stroke-width": 1.2 }));
-      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9", x: sx(7.5), y: sy(-60), "text-anchor": "middle", fill: "#F43F5E", "font-size": 9, "font-weight": 700 }, "原生岩浆水"));
-      // Seawater SMOW (0,0)
+      plotLayer.appendChild(mk("line", { x1: sx(-12), y1: sy(-86), x2: sx(2.75), y2: sy(32), stroke: "#38BDF8", "stroke-width": 1.6, "stroke-dasharray": "5 3" }));
+      plotLayer.appendChild(mk("rect", { x: sx(5.5), y: sy(-40), width: sx(9.5) - sx(5.5), height: sy(-80) - sy(-40), fill: "#F43F5E", "fill-opacity": 0.15, stroke: "#F43F5E", "stroke-width": 1.2 }));
       plotLayer.appendChild(mk("circle", { cx: sx(0), cy: sy(0), r: 5, fill: "none", stroke: "#0EA5E9", "stroke-width": 2 }));
-      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0) + 7, y: sy(0) - 5, fill: "#0EA5E9", "font-size": 9.2, "font-weight": 700 }, "海水 SMOW (0, 0)"));
     } else if (this.isoDiagMode === "sr_b") {
       plotLayer.appendChild(mk("circle", { cx: sx(0.70918), cy: sy(39.6), r: 5.2, fill: "none", stroke: "#0EA5E9", "stroke-width": 2 }));
-      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0.70918) - 8, y: sy(39.6) + 14, "text-anchor": "end", fill: "#0EA5E9", "font-size": 9.2, "font-weight": 700 }, "现代海水 (0.70918, +39.6‰)"));
       plotLayer.appendChild(mk("circle", { cx: sx(0.7028), cy: sy(5.5), r: 5.2, fill: "none", stroke: "#F59E0B", "stroke-width": 2 }));
-      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0.7028) + 8, y: sy(5.5) + 3, fill: "#F59E0B", "font-size": 9.2, "font-weight": 700 }, "MORB 洋壳端元"));
     } else if (this.isoDiagMode === "sr_li") {
       plotLayer.appendChild(mk("circle", { cx: sx(0.70918), cy: sy(31.0), r: 5.2, fill: "none", stroke: "#0EA5E9", "stroke-width": 2 }));
-      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0.70918) - 8, y: sy(31.0) + 14, "text-anchor": "end", fill: "#0EA5E9", "font-size": 9.2, "font-weight": 700 }, "现代海水 (0.70918, +31‰)"));
       plotLayer.appendChild(mk("circle", { cx: sx(0.7028), cy: sy(5.0), r: 5.2, fill: "none", stroke: "#F59E0B", "stroke-width": 2 }));
-      plotLayer.appendChild(mk("text", { class: "data-lbl", "data-bfs": "9.2", x: sx(0.7028) + 8, y: sy(5.0) + 3, fill: "#F59E0B", "font-size": 9.2, "font-weight": 700 }, "高温洋壳淋滤端元"));
     }
 
-    // Plot real MARHYS 4.0 co-measured points (with semantic .data-pt for 40x zoom separation!)
+    // 2) Plot real MARHYS 4.0 co-measured points (with semantic .data-pt for 40x zoom separation!)
     let inBoundsN = 0;
     filtPairs.forEach(r => {
       const xv = r[4], yv = r[5];
-      if (xv < cfg.xMin || xv > cfg.xMax || yv < cfg.yMin || yv > cfg.yMax) return;
+      if (xv < xMin || xv > xMax || yv < yMin || yv > yMax) return;
       inBoundsN++;
       const col = rockCols[r[2]] || "#94A3B8";
       const cx = sx(xv), cy = sy(yv);
       const isEM = r[3] === "EM";
-      const br = isEM ? 3.5 : 2.7;
+      const br = isEM ? 3.4 : 2.6;
       const dot = isEM
         ? mk("polygon", {
             class: "data-pt", "data-shape": "diamond", "data-cx": cx.toFixed(2), "data-cy": cy.toFixed(2), "data-bd": (br * 1.15).toFixed(2), "data-bsw": "0.5",
@@ -12372,11 +12432,38 @@ const VolatilesView = {
       plotLayer.appendChild(dot);
     });
 
+    // 3) Draw non-overlapping pill-backed field & endmember labels on top so text is crystal clear!
+    const anchors = cfg.labelAnchors || {};
+    (cfg.fields || []).forEach(fld => {
+      const isSci = fld.id.includes("alkylotrophic");
+      const anc = anchors[fld.id];
+      const lx = anc ? anc[0] : fld.poly.reduce((a, p) => a + p[0], 0) / fld.poly.length;
+      const ly = anc ? anc[1] : fld.poly.reduce((a, p) => a + p[1], 0) / fld.poly.length;
+      const txt = anc ? anc[2] : fld.label_zh;
+      addPillLabel(plotLayer, sx(lx), sy(ly), txt, fld.color, "middle", isSci ? 9.3 : 8.7);
+    });
+    if (this.isoDiagMode === "h2o_od") {
+      addPillLabel(plotLayer, sx(-7.3), sy(-64), "GMWL (δD = 8·δ¹⁸O + 10)", "#38BDF8", "middle", 8.8);
+      addPillLabel(plotLayer, sx(7.5), sy(-60), "原生岩浆水", "#F43F5E", "middle", 8.8);
+      plotLayer.appendChild(mk("line", { x1: sx(0), y1: sy(0) - 5, x2: sx(-3.2), y2: sy(19), stroke: "#0EA5E9", "stroke-width": 1, "stroke-dasharray": "2 2" }));
+      addPillLabel(plotLayer, sx(-3.8), sy(21), "海水 SMOW (0, 0)", "#0EA5E9", "end", 8.8);
+    } else if (this.isoDiagMode === "sr_b") {
+      plotLayer.appendChild(mk("line", { x1: sx(0.70918), y1: sy(39.6), x2: sx(0.70918) + 26, y2: sy(41.5), stroke: "#0EA5E9", "stroke-width": 1 }));
+      addPillLabel(plotLayer, sx(0.70918) + 28, sy(41.8), "现代海水 (0.70918, +39.6‰)", "#0EA5E9", "start", 8.6);
+      plotLayer.appendChild(mk("line", { x1: sx(0.7028), y1: sy(5.5), x2: sx(0.7028) + 22, y2: sy(-3.5), stroke: "#F59E0B", "stroke-width": 1 }));
+      addPillLabel(plotLayer, sx(0.7028) + 24, sy(-3.8), "MORB 洋壳端元", "#F59E0B", "start", 8.6);
+    } else if (this.isoDiagMode === "sr_li") {
+      plotLayer.appendChild(mk("line", { x1: sx(0.70918), y1: sy(31.0), x2: sx(0.70918) + 24, y2: sy(32.8), stroke: "#0EA5E9", "stroke-width": 1 }));
+      addPillLabel(plotLayer, sx(0.70918) + 26, sy(33.0), "现代海水 (0.70918, +31‰)", "#0EA5E9", "start", 8.6);
+      plotLayer.appendChild(mk("line", { x1: sx(0.7028), y1: sy(5.0), x2: sx(0.7028) + 22, y2: sy(0.8), stroke: "#F59E0B", "stroke-width": 1 }));
+      addPillLabel(plotLayer, sx(0.7028) + 24, sy(0.5), "高温洋壳淋滤端元", "#F59E0B", "start", 8.6);
+    }
+
     // Axes & labels
     svgG.appendChild(mk("line", { x1: gL, y1: gT, x2: gL, y2: Hg - gB, stroke: pal.axis, "stroke-width": 1.2 }));
     svgG.appendChild(mk("line", { x1: gL, y1: Hg - gB, x2: Wg - gR, y2: Hg - gB, stroke: pal.axis, "stroke-width": 1.2 }));
-    svgG.appendChild(mk("text", { x: (gL + Wg - gR) / 2, y: Hg - 10, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `${cfg.xLabel} · 图内实测 ${inBoundsN} / 筛选 ${filtPairs.length} 件（菱=EM端元 · 圆=HF原位流体）`));
-    svgG.appendChild(mk("text", { x: 16, y: (gT + Hg - gB) / 2, transform: `rotate(-90 16 ${(gT + Hg - gB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, cfg.yLabel));
+    svgG.appendChild(mk("text", { x: (gL + Wg - gR) / 2, y: Hg - 12, "text-anchor": "middle", fill: pal.text, "font-size": 10.8, "font-weight": 700 }, `${cfg.xLabel} · 绘出 ${inBoundsN} / 筛选 ${filtPairs.length} 件（菱=EM端元 · 圆=HF原位流体）`));
+    svgG.appendChild(mk("text", { x: 16, y: (gT + Hg - gB) / 2, transform: `rotate(-90 16 ${(gT + Hg - gB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 10.8, "font-weight": 700 }, cfg.yLabel));
 
     const svgGFrame = this.wrapZoomSVG(svgG, cfg.title, `isotope_${this.isoDiagMode}`, cfg.cols, filtPairs);
 
@@ -12439,7 +12526,13 @@ const VolatilesView = {
           onChange: ev => { this.isoDiagStype = ev.target.value; this.renderIsotopes(host, db); },
         },
           ...[["ALL", "EM + HF"], ["EM", "仅端元 EM"], ["HF", "仅原位 HF"]].map(([k, l]) => el("option", { value: k, selected: this.isoDiagStype === k }, l))
-        )
+        ),
+        (this.isoDiagMode === "sr_b" || this.isoDiagMode === "sr_li")
+          ? el("button", {
+              type: "button", class: `ctrl-btn${this.isoDiagFocusSr ? " active" : ""}`, style: "font-size:.73rem",
+              onClick: () => { this.isoDiagFocusSr = !this.isoDiagFocusSr; this.renderIsotopes(host, db); },
+            }, this.isoDiagFocusSr ? "恢复全量 100% 范围 (0.698–0.723)" : "聚焦 MORB–海水常规带 (0.702–0.711)")
+          : null
       ),
       svgGFrame,
       el("div", { style: "display:flex;gap:11px;flex-wrap:wrap;font-size:.73rem;color:var(--text-muted);margin-top:7px" },
@@ -12610,7 +12703,7 @@ const VolatilesView = {
       const lo = Math.floor(Math.min(...obs, ...prd) * 2) / 2 - 0.1;
       const hi = Math.ceil(Math.max(...obs, ...prd) * 2) / 2 + 0.1;
 
-      const W = 520, H = 320, padL = 56, padR = 22, padT = 28, padB = 46;
+      const W = 520, H = 336, padL = 56, padR = 22, padT = 38, padB = 46;
       const svg = mk("svg", { id: svgId, viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
       svg.appendChild(mk("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
       const sx = v => padL + ((v - lo) / (hi - lo)) * (W - padL - padR);
@@ -12636,7 +12729,7 @@ const VolatilesView = {
       });
 
       const best = (task.metrics || []).find(m => m.model === task.best_model) || (task.metrics || [])[0] || {};
-      svg.appendChild(mk("text", { x: padL + 8, y: padT + 14, fill: pal.text, "font-size": 10.5, "font-weight": 700 },
+      svg.appendChild(mk("text", { x: padL, y: 22, fill: pal.text, "font-size": 10.2, "font-weight": 700 },
         `${task.best_model}: GroupCV R² = ${best.r2} · RMSE = ${best.rmse_log10} · ρ = ${best.spearman}`
       ));
       svg.appendChild(mk("text", { x: (padL + W - padR) / 2, y: H - 10, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `Observed ${task.target}`));
@@ -12677,7 +12770,7 @@ const VolatilesView = {
     // Earth 0-660 km Forward Water Storage Profile SVG + Inverted Physics Scaling Law Card (Keppler & Smyth 2006)
     const prof = m1.earth_profile_0_660km || [];
     const law = m1.physics_scaling_law || {};
-    const Wp = 540, Hp = 320, pL = 56, pR = 24, pT = 26, pB = 42;
+    const Wp = 540, Hp = 336, pL = 56, pR = 24, pT = 36, pB = 44;
     const svgP = mk("svg", { id: "volatiles-earth-profile-svg", viewBox: `0 0 ${Wp} ${Hp}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
     svgP.appendChild(mk("rect", { x: 0, y: 0, width: Wp, height: Hp, fill: pal.bg }));
     const xP = logv => pL + ((logv - 1.0) / (4.6 - 1.0)) * (Wp - pL - pR);
@@ -12709,9 +12802,7 @@ const VolatilesView = {
     }
     svgP.appendChild(mk("line", { x1: pL, y1: pT, x2: pL, y2: Hp - pB, stroke: pal.axis }));
     svgP.appendChild(mk("line", { x1: pL, y1: Hp - pB, x2: Wp - pR, y2: Hp - pB, stroke: pal.axis }));
-    svgP.appendChild(mk("text", { x: Wp - pR - 6, y: yD(475), "text-anchor": "end", fill: pal.accent, "font-size": 9.5, "font-weight": 700 }, "地幔过渡带 (Wd / Rw 储水跃升)"));
-    svgP.appendChild(mk("text", { x: pL + 10, y: pT + 14, fill: pal.orange, "font-size": 9.8, "font-weight": 700 }, "— 正常地幔地温线 (Fe#=0.10)"));
-    svgP.appendChild(mk("text", { x: pL + 10, y: pT + 29, fill: pal.blue, "font-size": 9.8, "font-weight": 700 }, "-- 冷俯冲板片地温线 (−350 °C)"));
+    svgP.appendChild(mk("text", { x: pL + 10, y: yD(585), fill: pal.accent, "font-size": 9.5, "font-weight": 700 }, "地幔过渡带 (410–660 km · Wd / Rw 储水跃升)"));
     svgP.appendChild(mk("text", { x: (pL + Wp - pR) / 2, y: Hp - 8, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "热力学约束 ML 预测储水容量 H₂O (wt ppm, 对数)"));
     svgP.appendChild(mk("text", { x: 14, y: (pT + Hp - pB) / 2, transform: `rotate(-90 14 ${(pT + Hp - pB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "深度 Depth (km)"));
     const svgPFrame = this.wrapZoomSVG(svgP, "地球 0–660 km 深部储水剖面", "earth_mantle_water_0_660km");
@@ -12725,6 +12816,10 @@ const VolatilesView = {
         )
       ),
       svgPFrame,
+      el("div", { style: "display:flex;gap:14px;flex-wrap:wrap;font-size:.74rem;color:var(--text-muted);margin-top:6px" },
+        el("span", null, el("span", { style: `display:inline-block;width:16px;height:2.5px;background:${pal.orange};vertical-align:middle;margin-right:5px` }), "正常地幔地温线 (Fe#=0.10)"),
+        el("span", null, el("span", { style: `display:inline-block;width:16px;border-top:2.5px dashed ${pal.blue};vertical-align:middle;margin-right:5px` }), "冷俯冲板片地温线 (−350 °C)")
+      ),
       el("div", { class: "eq-box", style: "padding:9px 11px;border-radius:8px;font-family:var(--font-mono);font-size:.78rem;margin:9px 0" },
         `理论律：C_H2O = A · f_H2O^n · exp[−(ΔE + PΔV)/RT]`,
         el("br"),
@@ -12873,30 +12968,31 @@ const VolatilesView = {
     let crismCard = null;
 
     if (activeSp) {
-      const W = 740, H = 310, padL = 56, padR = 24, padT = 30, padB = 44;
+      const W = 740, H = 332, padL = 56, padR = 24, padT = 48, padB = 44;
       const svg = mk("svg", { id: "crism-mars-spectrum-svg", viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
       svg.appendChild(mk("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
 
       const allRf = [...(activeSp.wave_rf || []), ...((compareSp && compareSp.id !== activeSp.id ? compareSp.wave_rf : []) || [])];
-      const yMin = Math.max(0.2, Math.floor((Math.min(...allRf) - 0.04) * 20) / 20);
+      const yMin = Math.max(0, Math.floor((Math.min(...allRf) - 0.04) * 20) / 20);
       const yMax = Math.ceil((Math.max(...allRf) + 0.04) * 20) / 20;
       const sx = wl => padL + ((wl - 1.0) / (3.92 - 1.0)) * (W - padL - padR);
       const sy = rf => padT + ((yMax - rf) / Math.max(0.05, yMax - yMin)) * (H - padT - padB);
 
-      // Diagnostic H2O/OH absorption bands (shaded + dashed reference guides)
+      // Diagnostic H2O/OH absorption bands (staggered 2-row top labels so 2.2/2.3 & 2.75/3.0 NEVER overlap!)
       const diagBands = [
-        [1.41, "1.4 µm", "OH/H₂O 倍频", "#38BDF8"],
-        [1.93, "1.9 µm", "分子 H₂O 组合带", "#0EA5E9"],
-        [2.21, "2.2 µm", "Al-OH", "#A78BFA"],
-        [2.32, "2.3 µm", "Mg/Fe-OH (蛇纹石)", "#10B981"],
-        [2.75, "2.75 µm", "层状硅酸盐 OH", "#F59E0B"],
-        [3.00, "3.0 µm", "结构 H₂O/OH 宽带", "#EF4444"],
+        [1.41, "1.4 µm", "OH/H₂O 倍频", "#38BDF8", 0],
+        [1.93, "1.9 µm", "分子 H₂O", "#0EA5E9", 0],
+        [2.21, "2.2 µm", "Al-OH", "#A78BFA", 1],
+        [2.32, "2.3 µm", "Mg/Fe-OH (蛇纹石)", "#10B981", 0],
+        [2.75, "2.75 µm", "层状硅酸盐 OH", "#F59E0B", 1],
+        [3.00, "3.0 µm", "结构 H₂O/OH", "#EF4444", 0],
       ];
-      diagBands.forEach(([wl, lbl, desc, col]) => {
+      diagBands.forEach(([wl, lbl, desc, col, rowIdx]) => {
         const xx = sx(wl);
+        const ly = rowIdx === 0 ? 15 : 32;
         svg.appendChild(mk("rect", { x: xx - 5, y: padT, width: 10, height: H - padT - padB, fill: col, "fill-opacity": 0.10 }));
-        svg.appendChild(mk("line", { x1: xx, y1: padT, x2: xx, y2: H - padB, stroke: col, "stroke-dasharray": "3 3", "stroke-width": 1.1 }));
-        svg.appendChild(mk("text", { x: xx, y: padT - 6, "text-anchor": "middle", fill: col, "font-size": 9.2, "font-weight": 700 }, lbl));
+        svg.appendChild(mk("line", { x1: xx, y1: ly + 3, x2: xx, y2: H - padB, stroke: col, "stroke-dasharray": "3 3", "stroke-width": 1.1 }));
+        svg.appendChild(mk("text", { x: xx, y: ly, "text-anchor": "middle", fill: col, "font-size": 9.2, "font-weight": 700 }, lbl));
       });
 
       // Axes grid
@@ -13123,8 +13219,8 @@ const VolatilesView = {
       return true;
     });
 
-    const W = 760, H = 360, padL = 56, padR = 24, padT = 26, padB = 46;
-    const origView = { lmMin: -1.7, lmMax: 2.2, rMin: 0.25, rMax: 4.15 };
+    const W = 760, H = 376, padL = 56, padR = 24, padT = 36, padB = 48;
+    const origView = { lmMin: -1.85, lmMax: 4.05, rMin: 0.2, rMax: 4.25 };
     if (!this.exoView) this.exoView = { ...origView };
     const view = this.exoView;
     const sx = lm => padL + ((lm - view.lmMin) / (view.lmMax - view.lmMin)) * (W - padL - padR);
@@ -13160,28 +13256,37 @@ const VolatilesView = {
       ctx.fillStyle = pal.bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Dynamic gridlines matching current zoomed viewport
+      // Dynamic non-overlapping gridlines matching current zoomed viewport
       ctx.strokeStyle = pal.grid;
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.fillStyle = pal.textMuted;
       ctx.font = "10px monospace";
       ctx.textAlign = "center";
-      const lmTicks = (typeof niceTicks === "function") ? niceTicks(view.lmMin, view.lmMax, 6, false) : [-1, 0, 1, 2];
+      const lmTicks = (typeof niceTicks === "function") ? niceTicks(view.lmMin, view.lmMax, 6, false) : [-1, 0, 1, 2, 3, 4];
+      let lastXTick = -1e9;
       lmTicks.forEach(lv => {
         const xx = sx(lv);
         if (xx < padL - 1 || xx > W - padR + 1) return;
         ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, H - padB); ctx.stroke();
-        const mv = Math.pow(10, lv);
-        ctx.fillText(mv >= 10 ? mv.toFixed(0) : (mv >= 1 ? mv.toFixed(1) : mv.toFixed(2)), xx, H - padB + 15);
+        if (xx - lastXTick >= 48) {
+          const mv = Math.pow(10, lv);
+          const lbl = mv >= 1000 ? `${(mv / 1000).toFixed(0)}k` : (mv >= 10 ? mv.toFixed(0) : (mv >= 1 ? mv.toFixed(1) : mv.toFixed(2)));
+          ctx.fillText(lbl, xx, H - padB + 16);
+          lastXTick = xx;
+        }
       });
       ctx.textAlign = "right";
       const rTicks = (typeof niceTicks === "function") ? niceTicks(view.rMin, view.rMax, 6, false) : [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+      let lastYTick = 1e9;
       rTicks.forEach(re => {
         const yy = sy(re);
         if (yy < padT - 1 || yy > H - padB + 1) return;
         ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
-        ctx.fillText(re.toFixed(2).replace(/0$/, ""), padL - 7, yy + 3.5);
+        if (Math.abs(lastYTick - yy) >= 22) {
+          ctx.fillText(re.toFixed(2).replace(/0$/, ""), padL - 7, yy + 3.5);
+          lastYTick = yy;
+        }
       });
       ctx.setLineDash([]);
 
@@ -13257,13 +13362,19 @@ const VolatilesView = {
         }
       }
 
-      // Earth marker
+      // Earth marker with readable pill halo
       const ex = sx(0), ey = sy(1.0);
       ctx.fillStyle = "#10B981";
       ctx.beginPath(); ctx.arc(ex, ey, 4.4, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = "#10B981"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
-      ctx.fillText("Earth (1 M⊕, 1 R⊕)", ex + 7, ey + 3.5);
+      const eLbl = "Earth (1 M⊕, 1 R⊕)";
+      ctx.font = "bold 9.5px sans-serif";
+      const tw = ctx.measureText(eLbl).width + 8;
+      ctx.fillStyle = pal.isLight ? "rgba(255,255,255,0.88)" : "rgba(8,25,35,0.84)";
+      ctx.fillRect(ex + 6, ey - 8, tw, 15);
+      ctx.strokeStyle = "#10B981"; ctx.lineWidth = 0.8; ctx.strokeRect(ex + 6, ey - 8, tw, 15);
+      ctx.fillStyle = "#10B981"; ctx.textAlign = "left";
+      ctx.fillText(eLbl, ex + 10, ey + 3.2);
       ctx.restore(); // end clip
 
       // Axes
@@ -13424,7 +13535,11 @@ const VolatilesView = {
           }, this.exoShowErrBars ? "已开双侧误差棒 (n≤750)" : "显示双侧误差棒"),
           el("button", {
             type: "button", class: "ctrl-btn",
-            onClick: () => { this.exoSelectedName = "KOI-4777.01"; this.exoProvPreset = "ALL"; this.exoClass = "ALL"; this.exoOnlyTeq = false; this.renderExoplanets(host, db); },
+            onClick: () => { Object.assign(this.exoView, { lmMin: -1.35, lmMax: 1.75, rMin: 0.4, rMax: 3.6 }); drawCanvas(); },
+          }, "聚焦类地/超级地球带 (0.05–50 M⊕)"),
+          el("button", {
+            type: "button", class: "ctrl-btn",
+            onClick: () => { this.exoSelectedName = "KOI-4777.01"; this.exoProvPreset = "ALL"; this.exoClass = "ALL"; this.exoOnlyTeq = false; Object.assign(this.exoView, origView); this.renderExoplanets(host, db); },
           }, "核查反例 KOI-4777.01")
         )
       ),
@@ -13444,7 +13559,9 @@ const VolatilesView = {
         el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#0EA5E9;margin-right:4px" }), `中密度组 1.8–4.2 (${(brk.medium || 0).toLocaleString("zh-CN")})`),
         el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:#8B5CF6;margin-right:4px" }), `低密度组 ρ<1.8 (${(brk.low || 0).toLocaleString("zh-CN")})`),
         el("span", null, el("span", { style: "color:#EF4444;font-weight:700;margin-right:3px" }, "◀"), `质量上限已排除精确密度 (${brk.limit_excluded || 48})`),
-        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid #10B981;margin-right:4px" }), `绿环 = Teq 180–340 K (${brk.teq_180_340 || 212}，缺温度 ${brk.teq_missing || 224})`)
+        el("span", null, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid #10B981;margin-right:4px" }), `绿环 = Teq 180–340 K (${brk.teq_180_340 || 212}，缺温度 ${brk.teq_missing || 224})`),
+        el("span", null, el("span", { style: "display:inline-block;width:14px;border-top:2px dashed #D97706;vertical-align:middle;margin-right:4px" }), "Zeng 2019 岩石等组成线"),
+        el("span", null, el("span", { style: "display:inline-block;width:14px;border-top:2px dashed #0EA5E9;vertical-align:middle;margin-right:4px" }), "Zeng 2019 50% H₂O 参考线")
       )
     );
 
