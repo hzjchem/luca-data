@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-26",
-  "built_at_iso": "2026-12-26T23:31:51Z",
-  "build_sha256": "cab907d283e74e5b25d0db3e408a62243802f5507ff46b9f386bfbd109a7eb7c",
+  "built_at_iso": "2026-12-26T23:41:10Z",
+  "build_sha256": "b69a2f111d49e590877bca3c60a0eb2cbf14bd2f29a5e83794df1b48786150c3",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 4495018,
-  "all_total_bytes": 9170358,
+  "boot_total_bytes": 4576306,
+  "all_total_bytes": 9442974,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -347,14 +347,14 @@
     "microbiology_matrix": {
       "tier": "boot",
       "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
-      "raw_bytes": 847883,
-      "gz_bytes": 60881,
-      "gz_sha256": "cf80e19e3dc9cd254fc47ab06def413b4691d5b2f05f66842714eb237eff2c7c",
+      "raw_bytes": 916614,
+      "gz_bytes": 65300,
+      "gz_sha256": "ea414c843e5adc10b72374c8a73b77187082c8955120399ac79640e0c3bb692c",
       "parts": [
         {
           "file": "data/microbiology_matrix.json.gz.part0",
-          "bytes": 60881,
-          "sha256": "cf80e19e3dc9cd254fc47ab06def413b4691d5b2f05f66842714eb237eff2c7c"
+          "bytes": 65300,
+          "sha256": "ea414c843e5adc10b72374c8a73b77187082c8955120399ac79640e0c3bb692c"
         }
       ]
     },
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 7968915,
-      "gz_bytes": 923350,
-      "gz_sha256": "2f0d26c9f992a89ba2a512a92f5be9d7161cb70ccc04e78fbdb26b920df0e15e",
+      "raw_bytes": 8188177,
+      "gz_bytes": 935499,
+      "gz_sha256": "5b2b1a7db4b820ec1760d3907a15e4a2056a33608ff8268840af1c54af81d6a8",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 923350,
-          "sha256": "2f0d26c9f992a89ba2a512a92f5be9d7161cb70ccc04e78fbdb26b920df0e15e"
+          "bytes": 935499,
+          "sha256": "5b2b1a7db4b820ec1760d3907a15e4a2056a33608ff8268840af1c54af81d6a8"
         }
       ]
     },
@@ -431,14 +431,14 @@
     "lit_extracted_tables": {
       "tier": "boot",
       "desc": "OA 原文献逐表实测数据抽取库（NCBI PMC OA XML + PANGAEA 原表，保留原表列名与原值写法）",
-      "raw_bytes": 12004515,
-      "gz_bytes": 1198271,
-      "gz_sha256": "503279791f5d15b3112505a0c0a718343432b677cfcd98b457a634a6b4baa083",
+      "raw_bytes": 12325955,
+      "gz_bytes": 1262991,
+      "gz_sha256": "289326af95e5ce675240cc5b2baaa45a6e3c09cd99a25f14cce4ceeaecebcc58",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 1198271,
-          "sha256": "503279791f5d15b3112505a0c0a718343432b677cfcd98b457a634a6b4baa083"
+          "bytes": 1262991,
+          "sha256": "289326af95e5ce675240cc5b2baaa45a6e3c09cd99a25f14cce4ceeaecebcc58"
         }
       ]
     },
@@ -557,14 +557,14 @@
     "volatiles_petrology_10k": {
       "tier": "lazy",
       "desc": "LEPR/Putirka/PySulfSat/VESIcal/ZJU/BC蛇纹岩 5,653 条实测挥发分大库（H₂O/CO₂/S）",
-      "raw_bytes": 2237580,
-      "gz_bytes": 184533,
-      "gz_sha256": "d3b0aa5b7e4a0eb61af9336cda286402a24b60c5e74fc92fb48f2ecb9ec153f8",
+      "raw_bytes": 4809524,
+      "gz_bytes": 375861,
+      "gz_sha256": "744bbb8742431033fcb481cdac2e3eaa17263427630a12eb6453a97ed4a69bd4",
       "parts": [
         {
           "file": "data/volatiles_petrology_10k.json.gz.part0",
-          "bytes": 184533,
-          "sha256": "d3b0aa5b7e4a0eb61af9336cda286402a24b60c5e74fc92fb48f2ecb9ec153f8"
+          "bytes": 375861,
+          "sha256": "744bbb8742431033fcb481cdac2e3eaa17263427630a12eb6453a97ed4a69bd4"
         }
       ]
     },
