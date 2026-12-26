@@ -2361,8 +2361,10 @@ const Router = {
         p.set("mol", MoleculesView.moleculeKey);
       }
     } else if ((state.tab === "volatiles" || state.tab === "volatiles_iso" || state.tab === "volatiles_ml" || state.tab === "volatiles_refs") && typeof VolatilesView !== "undefined") {
-      if (state.tab === "volatiles_refs") p.set("sub", VolatilesView.sub);
-      if (VolatilesView.selectedElem && VolatilesView.selectedElem !== "ALL") p.set("el", VolatilesView.selectedElem);
+      if (state.tab === "volatiles_refs" && ["literature", "patents", "ref_dict"].includes(VolatilesView.sub)) {
+        p.set("sub", VolatilesView.sub);
+      }
+      if (state.tab === "volatiles" && VolatilesView.selectedElem && VolatilesView.selectedElem !== "ALL") p.set("el", VolatilesView.selectedElem);
     } else if (state.tab === "mantle" && typeof MantleGeoH2View !== "undefined") {
       p.set("sub", MantleGeoH2View.sub);
       if (MantleGeoH2View.selectedCore) p.set("core", MantleGeoH2View.selectedCore);
@@ -2414,16 +2416,30 @@ const Router = {
       if (params.get("ds")) MoleculesView.datasetKey = params.get("ds");
       if (params.get("mol")) MoleculesView.moleculeKey = params.get("mol");
       if (params.get("sample")) MoleculesView.caymanSelectedId = params.get("sample");
-    } else if ((tab === "volatiles" || tab === "volatiles_iso" || tab === "volatiles_ml" || tab === "volatiles_refs") && typeof VolatilesView !== "undefined") {
+    } else if ((tab === "volatiles" || tab === "volatiles_iso" || tab === "volatiles_ml" || tab === "volatiles_refs" || tab === "solar_water" || tab === "exo_water" || tab === "water_matrix") && typeof VolatilesView !== "undefined") {
       const subParam = params.get("sub");
-      if (subParam) {
+      if (tab === "volatiles" && subParam) {
         if (subParam === "exoplanets") { state.tab = "exo_water"; VolatilesView.sub = "exoplanets"; }
         else if (subParam === "planetary") { state.tab = "solar_water"; VolatilesView.sub = "planetary"; }
         else if (subParam === "evidence_matrix") { state.tab = "water_matrix"; VolatilesView.sub = "evidence_matrix"; }
         else if (subParam === "isotopes") { state.tab = "volatiles_iso"; VolatilesView.sub = "isotopes"; }
         else if (subParam === "ml_fit") { state.tab = "volatiles_ml"; VolatilesView.sub = "ml_fit"; }
         else if (["literature", "patents", "ref_dict"].includes(subParam)) { state.tab = "volatiles_refs"; VolatilesView.sub = subParam; }
-        else VolatilesView.sub = subParam;
+        else VolatilesView.sub = "data_table";
+      } else if (tab === "volatiles_refs") {
+        VolatilesView.sub = ["literature", "patents", "ref_dict"].includes(subParam) ? subParam : "literature";
+      } else if (tab === "volatiles_iso") {
+        VolatilesView.sub = "isotopes";
+      } else if (tab === "volatiles_ml") {
+        VolatilesView.sub = "ml_fit";
+      } else if (tab === "solar_water") {
+        VolatilesView.sub = "planetary";
+      } else if (tab === "exo_water") {
+        VolatilesView.sub = "exoplanets";
+      } else if (tab === "water_matrix") {
+        VolatilesView.sub = "evidence_matrix";
+      } else {
+        VolatilesView.sub = "data_table";
       }
       if (params.get("el")) VolatilesView.selectedElem = params.get("el");
     } else if (tab === "mantle" && typeof MantleGeoH2View !== "undefined") {
@@ -2627,7 +2643,7 @@ const GlobalSearch = {
         VolatilesView.litSub = "reviews";
         VolatilesView.selectedElem = item.s.element || "ALL";
       }
-      state.tab = "volatiles";
+      state.tab = "volatiles_refs";
       Router.syncToURL();
       App.renderActiveTab();
     } else if (item.kind === "volatile_pat") {
@@ -2636,7 +2652,7 @@ const GlobalSearch = {
         VolatilesView.patElem = item.p.element || "ALL";
         VolatilesView.patSearch = item.p.patent_id;
       }
-      state.tab = "volatiles";
+      state.tab = "volatiles_refs";
       Router.syncToURL();
       App.renderActiveTab();
     } else if (item.kind === "patent") {
@@ -17189,6 +17205,19 @@ const App = {
     if (logBtn) logBtn.addEventListener("click", () => this.openChangelogDialog());
   },
 
+  normalizeTabSub(tab) {
+    if (typeof VolatilesView === "undefined") return;
+    if (tab === "volatiles") VolatilesView.sub = "data_table";
+    else if (tab === "volatiles_iso") VolatilesView.sub = "isotopes";
+    else if (tab === "volatiles_ml") VolatilesView.sub = "ml_fit";
+    else if (tab === "solar_water") VolatilesView.sub = "planetary";
+    else if (tab === "exo_water") VolatilesView.sub = "exoplanets";
+    else if (tab === "water_matrix") VolatilesView.sub = "evidence_matrix";
+    else if (tab === "volatiles_refs" && !["literature", "patents", "ref_dict"].includes(VolatilesView.sub)) {
+      VolatilesView.sub = "literature";
+    }
+  },
+
   renderNav() {
     const prim = document.getElementById("nav-primary");
     const sec = document.getElementById("nav-secondary");
@@ -17204,6 +17233,7 @@ const App = {
         onClick: () => {
           if (g.id !== activeGroup.id) {
             state.tab = g.tabs[0].id;
+            this.normalizeTabSub(state.tab);
             Router.syncToURL();
             this.renderActiveTab();
           }
@@ -17219,6 +17249,7 @@ const App = {
         "aria-selected": t.id === state.tab ? "true" : "false",
         onClick: () => {
           state.tab = t.id;
+          this.normalizeTabSub(state.tab);
           Router.syncToURL();
           this.renderActiveTab();
         },
