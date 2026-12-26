@@ -6967,9 +6967,9 @@ const BiologyView = {
         }, `导出 ${bio.total_vents_with_bio_notes} 区生物注记 CSV`)
       ),
       el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:6px" },
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "已核验测序样品 (Galambos 2019)"), el("span", { class: "kpi-mini-val", style: "color:#45C9B0" }, `${(mm && mm.meta.verified_sequencing_samples) || 15} 件 MG`), el("span", { style: "font-size:.73rem;color:var(--text-muted)" }, "Von Damm 11 件 · Piccard 4 件")),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "已核验宏转录组 (MT)"), el("span", { class: "kpi-mini-val", style: "color:#A5CD77" }, `${(mm && mm.meta.verified_metatranscriptomes) || 10} 件 MG & MT`), el("span", { style: "font-size:.73rem;color:var(--cat-warn)" }, "另 5 件 Von Damm 仅含 MG 无 MT")),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "本库原位代谢速率实测"), el("span", { class: "kpi-mini-val", style: "color:var(--cat-warn)" }, "0 件"), el("span", { style: "font-size:.73rem;color:var(--text-muted)" }, "转录本丰度≠原位速率")),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "全球海陆已核验测序样"), el("span", { class: "kpi-mini-val", style: "color:#45C9B0" }, `${(mm && mm.meta.verified_global_seq_samples) || 188} 件`), el("span", { style: "font-size:.73rem;color:var(--text-muted)" }, "Galambos 15 + 全球 OA 原表 173")),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "中开曼配对宏转录组 (MT)"), el("span", { class: "kpi-mini-val", style: "color:#A5CD77" }, `${(mm && mm.meta.verified_metatranscriptomes) || 10} 件 MG & MT`), el("span", { style: "font-size:.73rem;color:var(--cat-warn)" }, "另 5 件 Von Damm 仅含 MG 无 MT")),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "原位活性实证 (RNA-SIP)"), el("span", { class: "kpi-mini-val", style: "color:#70B9F4" }, `${(mm && mm.meta.verified_insitu_rates) || 1} 站 (Marker 113)`), el("span", { style: "font-size:.73rem;color:var(--text-muted)" }, "PMC5029171 ¹³C-RNA-SIP 活跃固碳")),
         el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "InterRidge 生物备注热液区"), el("span", { class: "kpi-mini-val" }, `${bio.total_vents_with_bio_notes} 个（非测序样本数）`), el("span", { style: "font-size:.73rem;color:var(--text-muted)" }, "宏观生物备注占 325 区"))
       )
     );
@@ -7066,7 +7066,7 @@ const BiologyView = {
     drawBioTable();
 
     // Review 4 upgrade: Structured Metabolic Evidence Matrix (with Figure 2 & sample-level provenance) + Galambos 2019 Table 1 (15 samples)
-    let matrixCard = null, galambosCard = null, projCard = null, vdCleanCard = null;
+    let matrixCard = null, galambosCard = null, globalSeqCard = null, oaSynCard = null, projCard = null, vdCleanCard = null;
     if (mm) {
       if (!this.selectedMatrixField) this.selectedMatrixField = (mm.matrix_fields && mm.matrix_fields[0] && mm.matrix_fields[0].vent_id) || "VF-343";
       const curField = (mm.matrix_fields || []).find(f => f.vent_id === this.selectedMatrixField) || mm.matrix_fields[0];
@@ -7172,7 +7172,6 @@ const BiologyView = {
       }
 
       const gSeq = mm.global_seq_samples || [];
-      let globalSeqCard = null;
       if (gSeq.length) {
         const seqQ = el("input", { class: "ctrl-input", type: "search", style: "flex:1;min-width:180px", placeholder: "检索全球站位、样号、代谢焦点或 PMCID…", onInput: () => drawGlobalSeq() });
         const seqDom = el("select", { class: "ctrl-select", onChange: () => drawGlobalSeq() },
@@ -7202,11 +7201,32 @@ const BiologyView = {
         drawGlobalSeq();
         globalSeqCard = el("div", { class: "card" },
           el("div", { class: "card-head" },
-            el("h3", null, `全球多站热液与蛇纹岩微生物测序/生态样本库（${gSeq.length} 条 · 覆盖 13 篇 OA 原文献）`),
+            el("h3", null, `全球多站热液与蛇纹岩微生物测序/生态样本库（${gSeq.length} 条 · 直接抽取自 OA 全文 XML 原表）`),
             el("button", { class: "ctrl-btn", onClick: () => exportCSV("global_serp_hydrothermal_sequencing_samples.csv", ["sample_id", "site", "domain", "year", "T_C", "pH", "H2", "CH4", "Formate", "seq_type", "pathway_focus", "citation", "pmcid", "doi"], gSeq.map(r => [r.sample_id, r.site, r.domain, r.year || "", r.T_C ?? "", r.pH ?? "", r.H2 ?? "", r.CH4 ?? "", r.Formate ?? "", r.seq_type, r.pathway_focus, r.citation, r.pmcid, r.doi])) }, `导出 ${gSeq.length} 条 CSV`)
           ),
           el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0" }, seqQ, seqDom),
           seqWrap
+        );
+      }
+
+      const oaSyn = mm.oa_fulltext_synthesis || [];
+      if (oaSyn.length) {
+        oaSynCard = el("div", { class: "card" },
+          el("h3", { style: "margin-bottom:8px" }, `OA 原文全文精读：已提取表格与核心科学观点汇总（${oaSyn.length} 篇开放获取代表文献）`),
+          el("div", { class: "glossary-grid" }, ...oaSyn.map(s =>
+            el("article", { class: "term-card" },
+              el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px" },
+                el("strong", { style: "color:var(--accent-bright);font-size:.86rem" }, s.citation),
+                el("a", { href: `https://pmc.ncbi.nlm.nih.gov/articles/${s.pmcid}/`, target: "_blank", rel: "noopener", class: "badge badge-teal", style: "text-decoration:none" }, `${s.pmcid} ↗`)
+              ),
+              el("div", { style: "font-size:.76rem;color:var(--cat-warn);margin-bottom:4px" }, `已提取原表：${s.tables_extracted}`),
+              el("p", { style: "margin:4px 0;font-size:.81rem;line-height:1.55" }, s.key_viewpoint_zh),
+              el("div", { class: "term-src" },
+                `${s.topic} · `,
+                el("a", { href: `https://doi.org/${s.doi}`, target: "_blank", rel: "noopener", style: "color:var(--link-color)" }, s.doi)
+              )
+            )
+          ))
         );
       }
 
@@ -7253,7 +7273,7 @@ const BiologyView = {
       );
     }
 
-    setChildren(container, bioGuide, headCard, matrixCard, galambosCard, globalSeqCard, projCard, vdCleanCard, tierCard, taxaCard, metaCard, bioTableCard);
+    setChildren(container, bioGuide, headCard, matrixCard, oaSynCard, galambosCard, globalSeqCard, projCard, vdCleanCard, tierCard, taxaCard, metaCard, bioTableCard);
   },
 };
 

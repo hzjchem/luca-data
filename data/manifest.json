@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-26",
-  "built_at_iso": "2026-12-26T13:35:07Z",
-  "build_sha256": "2b6c8787b234c097f5d47649ff7c3ab99d3b0bd5875e69c58536d15e851d4823",
+  "built_at_iso": "2026-12-26T13:58:19Z",
+  "build_sha256": "21edd9ea3c3ae7aee3d3d83f224bde91be85f423811a1322e0244cee4086013c",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 3112722,
-  "all_total_bytes": 6560388,
+  "boot_total_bytes": 3116795,
+  "all_total_bytes": 6564461,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -347,14 +347,14 @@
     "microbiology_matrix": {
       "tier": "boot",
       "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
-      "raw_bytes": 99803,
-      "gz_bytes": 14011,
-      "gz_sha256": "6e66959d7ccf322d3faaa709d9e69c04927861428d87f15344f500f6ca6eb7da",
+      "raw_bytes": 125649,
+      "gz_bytes": 17808,
+      "gz_sha256": "4d4f06cf995effbee951f761ee12f485428214027eb32dde3d1b6aaabe5d104f",
       "parts": [
         {
           "file": "data/microbiology_matrix.json.gz.part0",
-          "bytes": 14011,
-          "sha256": "6e66959d7ccf322d3faaa709d9e69c04927861428d87f15344f500f6ca6eb7da"
+          "bytes": 17808,
+          "sha256": "4d4f06cf995effbee951f761ee12f485428214027eb32dde3d1b6aaabe5d104f"
         }
       ]
     },
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 4525829,
-      "gz_bytes": 577276,
-      "gz_sha256": "2ca6adb89be5ce23f8f00159460df9b89b553b4c24ee6b960327b2ec1a75d4ce",
+      "raw_bytes": 4527097,
+      "gz_bytes": 577552,
+      "gz_sha256": "737ea414c11635178f0384fb9d5c63f6244a7cf6764084fc78fee5f8bc61d70e",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 577276,
-          "sha256": "2ca6adb89be5ce23f8f00159460df9b89b553b4c24ee6b960327b2ec1a75d4ce"
+          "bytes": 577552,
+          "sha256": "737ea414c11635178f0384fb9d5c63f6244a7cf6764084fc78fee5f8bc61d70e"
         }
       ]
     },
