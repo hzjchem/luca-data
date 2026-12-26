@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-26",
-  "built_at_iso": "2026-12-26T11:01:06Z",
-  "build_sha256": "96e7929608be4686e865b566dde0715a647e6a36ee23e670a893e3016d436cb8",
+  "built_at_iso": "2026-12-26T11:52:24Z",
+  "build_sha256": "7502bec5bd824d365908f7f96e4da2bea551836a1267118e2c2b89ff3852710c",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 2975336,
-  "all_total_bytes": 5465116,
+  "boot_total_bytes": 3035393,
+  "all_total_bytes": 5525173,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 2972758,
-      "gz_bytes": 439890,
-      "gz_sha256": "64a8207cb871effa5724487b2924cc16331e937e024f51b2b9d175718e2d140a",
+      "raw_bytes": 3644859,
+      "gz_bytes": 499947,
+      "gz_sha256": "9a09efc625e0cf9295502d69b01cc886481418897b309069298a5fef18eaa66c",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 439890,
-          "sha256": "64a8207cb871effa5724487b2924cc16331e937e024f51b2b9d175718e2d140a"
+          "bytes": 499947,
+          "sha256": "9a09efc625e0cf9295502d69b01cc886481418897b309069298a5fef18eaa66c"
         }
       ]
     },
