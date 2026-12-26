@@ -17854,40 +17854,48 @@ const App = {
       return;
     }
     if (tab === "biology") {
+      const mmSeq = ((state.db.microbiology_matrix && state.db.microbiology_matrix.global_seq_samples) || []).length;
       setChildren(strip,
-        pill("已核验宏基因组 (Table 1)", `${audit.bio_verified_mg_samples || 15} 件`, "highlight"),
+        pill("测序-流体配对样本", `${(mmSeq + (audit.bio_verified_mg_samples || 15)).toLocaleString("zh-CN")} 件`, "highlight"),
         pill("已核验宏转录组", `${audit.bio_verified_mt_samples || 10} 件 (5 件仅 MG)`),
         pill("原位代谢速率", "0 件", "warn"),
-        pill("InterRidge 生物备注", "328 区（多为宏观观察）")
+        pill("热液区生物观测备注", "328 区（多为宏观观察）")
       );
       return;
     }
     if (tab === "volatiles" || tab === "volatiles_iso" || tab === "volatiles_ml" || tab === "solar_water" || tab === "exo_water" || tab === "water_matrix" || tab === "volatiles_refs") {
       const vc = (state.db.earth_volatiles && state.db.earth_volatiles.counts) || {};
       const ea = (state.db.earth_volatiles && state.db.earth_volatiles.exoplanet_audit_stats) || {};
+      const exoN = (state.db.earth_volatiles && state.db.earth_volatiles.exoplanet_water_worlds && state.db.earth_volatiles.exoplanet_water_worlds.length) || vc.exoplanet_water_world_records || 6414;
+      const isoN = vc.isotope_master_rows || (state.db.earth_volatiles && state.db.earth_volatiles.isotope_rows && state.db.earth_volatiles.isotope_rows.length) || vc.isotope_records || 7577;
+      const petN = vc.petrology_volatiles_shard_records || 5653;
+      const petH2O = vc.petrology_volatiles_h2o_positive || vc.petrology_volatiles_with_H2O || 3872;
+      const litN = vc.literature_12k_unique_dois || vc.literature_12k_total_dois || 11599;
       if (tab === "solar_water" || tab === "exo_water" || tab === "water_matrix") {
         setChildren(strip,
           pill("太阳系独立样本", `${vc.planetary_independent_non_crism || 200} 条`, "highlight"),
-          pill("CRISM 火星光谱", `${vc.crism_unique_scenes || 27} 场景 · ${(vc.crism_valid_channels || 14785).toLocaleString("zh-CN")} 有效通道`),
-          pill("系外复合表", `${(vc.exoplanet_water_world_records || 3932).toLocaleString("zh-CN")} 颗`),
-          pill("严苛双侧误差初筛", `${ea.screen_err4 || 607} 颗 · Teq 180–340 K: ${ea.screen_err4_teq_180_340 || 17} 颗`, "highlight")
+          pill("火星近红外光谱", `${vc.crism_unique_scenes || 27} 场景 · ${(vc.crism_valid_channels || 14785).toLocaleString("zh-CN")} 有效通道`),
+          pill("系外行星全量核验表", `${exoN.toLocaleString("zh-CN")} 颗`, "highlight"),
+          pill("严苛双侧误差初筛", `${ea.screen_err4 || 607} 颗 · Teq 180–340 K: ${ea.screen_err4_teq_180_340 || 39} 颗`, "highlight")
         );
         return;
       }
       setChildren(strip,
-        pill("实测挥发分大库", `${((vc.petrology_volatiles_shard_records || 5653) + (vc.experimental_unique_ids || 1740)).toLocaleString("zh-CN")} 条（H₂O ${(vc.petrology_volatiles_with_H2O || 3872).toLocaleString("zh-CN")}+）`, "highlight"),
-        pill("同位素体系", `${vc.isotope_systems_count || 14} 类 · ${(vc.isotope_records || 7577).toLocaleString("zh-CN")} 条`, "highlight"),
-        pill("跨圈层成因参照", `${vc.cross_sphere_methane_refs || 23} 处 + ${vc.solar_system_water_iso_refs || 26} 太阳系端元`),
-        pill("跨学科总文献", `${(vc.literature_12k_total_dois || 11599).toLocaleString("zh-CN")} 唯一 DOI`, "highlight")
+        pill("实测挥发分大库", `${(petN + (vc.experimental_unique_ids || 1740)).toLocaleString("zh-CN")} 条（H₂O ${petH2O.toLocaleString("zh-CN")}+）`, "highlight"),
+        pill("同位素体系", `${vc.isotope_systems_count || 14} 类 · ${isoN.toLocaleString("zh-CN")} 条`, "highlight"),
+        pill("公开专利与原表", `${((state.db.earth_volatiles && state.db.earth_volatiles.patents && state.db.earth_volatiles.patents.length) || 1600).toLocaleString("zh-CN")} 专利 · ${((state.db.lit_extracted_tables && state.db.lit_extracted_tables.meta && state.db.lit_extracted_tables.meta.n_tables) || 784).toLocaleString("zh-CN")} 原表`),
+        pill("全域实名文献库", `${litN.toLocaleString("zh-CN")} 唯一 DOI`, "highlight")
       );
       return;
     }
     if (tab === "mantle") {
       const gmt = (state.db.global_marine_terrestrial || {}).totals || {};
+      const ltMeta = (state.db.lit_extracted_tables && state.db.lit_extracted_tables.meta) || {};
+      const ltRows = ltMeta.master_total_rows || ltMeta.n_rows || gmt.lit_extracted_table_rows || 1685;
       setChildren(strip,
         pill("海洋记录", `${(gmt.marine_records || 18280).toLocaleString("zh-CN")}`, "highlight"),
         pill("陆地记录", `${(gmt.terrestrial_records || 28167).toLocaleString("zh-CN")}`, "highlight"),
-        pill("原文献实测表", `${(gmt.lit_extracted_table_rows || 1685).toLocaleString("zh-CN")} 条`),
+        pill("原文献实测表", `${ltRows.toLocaleString("zh-CN")} 行（${ltMeta.n_tables || 784} 表）`, "highlight"),
         pill("跨对象海陆总库", `${(gmt.grand_total_inventory || 74340).toLocaleString("zh-CN")} 条`)
       );
       return;
