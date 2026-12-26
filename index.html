@@ -11801,13 +11801,13 @@ const VolatilesView = {
     const subBar = el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" },
       ...[
         ["data_table", `① 地球挥发分实测表（${((c.experimental_pt_records || 0) + (c.mantle_melt_records || 0)).toLocaleString("zh-CN")} 条）`],
-        ["planetary", `② 行星含水与电磁波光谱（月/火/小行星/冰卫星 · ${c.planetary_water_records || 0} 条 / ${(c.crism_spectral_channels || 0).toLocaleString("zh-CN")} 波段）`],
+        ["planetary", `② 土卫二/冰卫星与行星电磁波光谱（${c.planetary_water_records || 0} 条 · 冰卫星 ${c.icy_ocean_world_records || 0} 条）`],
         ["exoplanets", `③ 系外行星水世界库（NASA ${(c.exoplanet_water_world_records || 0).toLocaleString("zh-CN")} 颗）`],
         ["isotopes", `④ 稳定同位素体系（6 类 · ${(c.isotope_records || 0).toLocaleString("zh-CN")} 条）`],
-        ["ml_fit", `⑤ 机器学习拟合、物理反推与深部预测`],
+        ["ml_fit", `⑤ 物理约束 ML 拟合、热力学反推与适用边界`],
         ["literature", `⑥ 经典综述与引文网络（${c.classic_reviews || 0} / ${c.total_unique_literature || 0}）`],
         ["patents", `⑦ 专利库（${c.patents || 0}）`],
-        ["ref_dict", `⑧ 位点字典与红外/拉曼谱带（${c.spectroscopy_bands || 0}）`],
+        ["ref_dict", `⑧ 权威教材概念、位点字典与光谱库`],
       ].map(([k, lbl]) =>
         el("button", {
           type: "button",
@@ -11857,7 +11857,8 @@ const VolatilesView = {
             el("span", { class: "badge", style: "font-size:.68rem" }, `${(byEl[em.id] || 0).toLocaleString("zh-CN")} 条`)
           ),
           el("div", { style: "font-weight:700;font-size:.82rem;margin-top:3px" }, em.name_zh),
-          el("div", { style: "font-size:.71rem;color:var(--text-muted);margin-top:2px" }, (em.main_carriers || []).slice(0, 3).join(" · "))
+          em.T50_K ? el("div", { style: "font-size:.69rem;color:var(--cat-primary);margin-top:2px" }, `T₅₀: ${em.T50_K}`) : null,
+          el("div", { style: "font-size:.70rem;color:var(--text-muted);margin-top:2px" }, em.cosmochem_class || (em.main_carriers || []).slice(0, 3).join(" · "))
         );
       })
     );
@@ -11865,7 +11866,7 @@ const VolatilesView = {
     const activeEm = elems.find(e => e.id === this.selectedElem);
     const elemStrip = activeEm
       ? el("div", { class: "notice-box info", style: "margin-bottom:10px;font-size:.8rem" },
-          el("strong", null, `${activeEm.symbol}（${activeEm.name_en}）：`),
+          el("strong", null, `${activeEm.symbol}（${activeEm.name_en} · T₅₀: ${activeEm.T50_K || "—"} · ${activeEm.cosmochem_class || ""}）：`),
           activeEm.substitution_zh, " ", activeEm.key_tension_zh
         )
       : null;
@@ -12105,12 +12106,12 @@ const VolatilesView = {
     setChildren(host, isoCards, bar, tbl);
   },
 
-  /* ===================== ③ 机器学习拟合、物理反推与地球 0–660 km 预测 ===================== */
+  /* ===================== ⑤ 物理约束 ML 拟合、热力学反推与适用边界 ===================== */
   renderMLFit(host, db) {
     const ml = db.ml_benchmarks || {};
     const m1 = ml.nams_h2o;
-    const m2 = ml.mantle_melt_p;
-    if (!m1 || !m2) {
+    const scopeAudit = ml.ml_scope_audit || [];
+    if (!m1) {
       setChildren(host, el("div", { class: "card" }, "机器学习拟合结果尚未生成。"));
       return;
     }
@@ -12124,21 +12125,20 @@ const VolatilesView = {
       return n;
     };
 
-    const buildTaskCard = (task, svgId, isNams) => {
+    const buildTaskCard = (task, svgId) => {
       const pts = task.scatter || [];
       const obs = pts.map(p => p.obs_log10);
       const prd = pts.map(p => p.pred_log10);
       const lo = Math.floor(Math.min(...obs, ...prd) * 2) / 2 - 0.1;
       const hi = Math.ceil(Math.max(...obs, ...prd) * 2) / 2 + 0.1;
 
-      const W = 500, H = 320, padL = 56, padR = 22, padT = 28, padB = 46;
+      const W = 520, H = 320, padL = 56, padR = 22, padT = 28, padB = 46;
       const svg = mk("svg", { id: svgId, viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
       svg.appendChild(mk("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
       const sx = v => padL + ((v - lo) / (hi - lo)) * (W - padL - padR);
       const sy = v => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
 
-      const step = isNams ? 1.0 : 0.5;
-      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      for (let v = Math.ceil(lo); v <= hi; v += 1.0) {
         const xx = sx(v), yy = sy(v);
         svg.appendChild(mk("line", { x1: xx, y1: padT, x2: xx, y2: H - padB, stroke: pal.grid, "stroke-dasharray": "3 3" }));
         svg.appendChild(mk("line", { x1: padL, y1: yy, x2: W - padR, y2: yy, stroke: pal.grid, "stroke-dasharray": "3 3" }));
@@ -12149,23 +12149,17 @@ const VolatilesView = {
       svg.appendChild(mk("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: pal.axis }));
       svg.appendChild(mk("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: pal.axis }));
 
-      const groupCols = isNams
-        ? { olivine: "#2563EB", wadsleyite: "#0D9488", ringwoodite: "#D97706" }
-        : { "Global MORB Glass": "#2563EB", "Hawaii OIB": "#D97706", "Intraplate Mafic": "#7C3AED", "Olivine-Hosted MI (CO2-rich)": "#0D9488" };
-
+      const groupCols = { olivine: "#2563EB", wadsleyite: "#0D9488", ringwoodite: "#D97706" };
       pts.forEach(pt => {
-        const col = groupCols[isNams ? pt.group : pt.setting] || pal.accent;
-        const c = mk("circle", { cx: sx(pt.obs_log10), cy: sy(pt.pred_log10), r: isNams ? 3.8 : 2.6, fill: col, "fill-opacity": isNams ? 0.78 : 0.62, stroke: pal.bg, "stroke-width": 0.4 });
-        c.appendChild(mk("title", {}, isNams
-          ? `${pt.id} (${pt.mineral}, ${pt.P} GPa, ${pt.T}°C, Ref:${pt.ref}) | obs=${pt.obs_log10}, pred=${pt.pred_log10}`
-          : `${pt.sample} (${pt.setting}) | obs=${pt.obs_log10}, pred=${pt.pred_log10}`
-        ));
+        const col = groupCols[pt.group] || pal.accent;
+        const c = mk("circle", { cx: sx(pt.obs_log10), cy: sy(pt.pred_log10), r: 3.8, fill: col, "fill-opacity": 0.78, stroke: pal.bg, "stroke-width": 0.4 });
+        c.appendChild(mk("title", {}, `${pt.id} (${pt.mineral}, ${pt.P} GPa, ${pt.T}°C, Ref:${pt.ref}) | obs=${pt.obs_log10}, pred=${pt.pred_log10}`));
         svg.appendChild(c);
       });
 
       const best = (task.metrics || []).find(m => m.model === task.best_model) || (task.metrics || [])[0] || {};
       svg.appendChild(mk("text", { x: padL + 8, y: padT + 14, fill: pal.text, "font-size": 10.5, "font-weight": 700 },
-        `${task.best_model}: R² = ${best.r2} · RMSE = ${best.rmse_log10} · ρ = ${best.spearman}`
+        `${task.best_model}: GroupCV R² = ${best.r2} · RMSE = ${best.rmse_log10} · ρ = ${best.spearman}`
       ));
       svg.appendChild(mk("text", { x: (padL + W - padR) / 2, y: H - 10, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `Observed ${task.target}`));
       svg.appendChild(mk("text", { x: 15, y: (padT + H - padB) / 2, transform: `rotate(-90 15 ${(padT + H - padB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, `Predicted ${task.target}`));
@@ -12186,7 +12180,7 @@ const VolatilesView = {
         legBar,
         el("div", { class: "data-table-wrap", style: "margin-top:8px" },
           el("table", { class: "dark-table", style: "font-size:.76rem" },
-            el("thead", null, el("tr", null, el("th", null, "模型"), el("th", null, "CV R²"), el("th", null, "RMSE"), el("th", null, "Spearman ρ"))),
+            el("thead", null, el("tr", null, el("th", null, "模型"), el("th", null, "GroupCV R²"), el("th", null, "RMSE"), el("th", null, "Spearman ρ"))),
             el("tbody", null, ...(task.metrics || []).map(m => el("tr", null,
               el("td", { style: `font-weight:${m.model === task.best_model ? "700" : "400"}` }, m.model),
               el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, m.r2.toFixed(3)),
@@ -12198,16 +12192,15 @@ const VolatilesView = {
       );
     };
 
-    // Earth 0-660 km Forward Water Storage Profile SVG + Inverted Physics Scaling Law Card
+    // Earth 0-660 km Forward Water Storage Profile SVG + Inverted Physics Scaling Law Card (Keppler & Smyth 2006)
     const prof = m1.earth_profile_0_660km || [];
     const law = m1.physics_scaling_law || {};
-    const Wp = 560, Hp = 300, pL = 56, pR = 24, pT = 26, pB = 42;
+    const Wp = 540, Hp = 320, pL = 56, pR = 24, pT = 26, pB = 42;
     const svgP = mk("svg", { id: "volatiles-earth-profile-svg", viewBox: `0 0 ${Wp} ${Hp}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
     svgP.appendChild(mk("rect", { x: 0, y: 0, width: Wp, height: Hp, fill: pal.bg }));
     const xP = logv => pL + ((logv - 1.0) / (4.6 - 1.0)) * (Wp - pL - pR);
     const yD = d => pT + (d / 680.0) * (Hp - pT - pB);
 
-    // 410 km & 520 km phase boundaries
     svgP.appendChild(mk("rect", { x: pL, y: yD(410), width: Wp - pL - pR, height: yD(660) - yD(410), fill: pal.isLight ? "rgba(13,148,136,0.08)" : "rgba(45,212,191,0.10)" }));
     [410, 520, 660].forEach(d => {
       svgP.appendChild(mk("line", { x1: pL, y1: yD(d), x2: Wp - pR, y2: yD(d), stroke: pal.grid, "stroke-dasharray": "4 3" }));
@@ -12235,143 +12228,57 @@ const VolatilesView = {
     svgP.appendChild(mk("text", { x: Wp - pR - 6, y: yD(475), "text-anchor": "end", fill: pal.accent, "font-size": 9.5, "font-weight": 700 }, "地幔过渡带 (Wd / Rw 储水跃升)"));
     svgP.appendChild(mk("text", { x: pL + 10, y: pT + 14, fill: pal.orange, "font-size": 9.8, "font-weight": 700 }, "— 正常地幔地温线 (Fe#=0.10)"));
     svgP.appendChild(mk("text", { x: pL + 10, y: pT + 29, fill: pal.blue, "font-size": 9.8, "font-weight": 700 }, "-- 冷俯冲板片地温线 (−350 °C)"));
-    svgP.appendChild(mk("text", { x: (pL + Wp - pR) / 2, y: Hp - 8, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "ML 预测矿物储水容量 H₂O (wt ppm, 对数刻度)"));
+    svgP.appendChild(mk("text", { x: (pL + Wp - pR) / 2, y: Hp - 8, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "热力学约束 ML 预测储水容量 H₂O (wt ppm, 对数)"));
     svgP.appendChild(mk("text", { x: 14, y: (pT + Hp - pB) / 2, transform: `rotate(-90 14 ${(pT + Hp - pB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 10.5, "font-weight": 700 }, "深度 Depth (km)"));
 
-    const physCard = el("div", { class: "card", style: "margin-top:12px" },
+    const physCard = el("div", { class: "card", style: "margin:0" },
       el("div", { class: "card-head" },
-        el("h3", null, "从拟合函数反推物理机制与地球 0–660 km 深部储水剖面预测"),
-        el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svgP, "earth_mantle_water_0_660km.svg") }, "导出深部剖面 SVG")
+        el("h3", null, "对应教材热力学溶解度律（Keppler & Smyth 2006）与 0–660 km 深部剖面"),
+        el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svgP, "earth_mantle_water_0_660km.svg") }, "导出剖面 SVG")
       ),
-      el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start" },
-        el("div", null, svgP),
-        el("div", null,
-          el("div", { class: "eq-box", style: "padding:10px 12px;border-radius:8px;font-family:var(--font-mono);font-size:.82rem;margin-bottom:10px" },
-            `log10(H₂O ppm) = ${law.intercept} + ${law.log10_P}·log10(P) + ${law.inv_T_1000K}·(1000/T_K) + ${law.Fe_num}·Fe# + ${law.I_wadsleyite}·I_Wd + ${law.I_ringwoodite}·I_Rw`
-          ),
-          el("ul", { style: "margin:0;padding-left:18px;font-size:.8rem;line-height:1.65;color:var(--text-secondary)" },
-            el("li", null, el("strong", null, "压力幂律（+1.24 log10 P）："), "静水压力升高驱动羟基缺陷稳定，与经典水逸度幂律一致。"),
-            el("li", null, el("strong", null, "负温度效应（+3.10 × 1000/T）："), "高压下冷俯冲板片（蓝色虚线）较高温正常地幔保留更高储水容量。"),
-            el("li", null, el("strong", null, "铁含量正效应（+1.40 Fe#）："), "Fe 替代通过价态/阳离子空位耦合提升晶格容水能力。"),
-            el("li", null, el("strong", null, "410 km 相变跃升（+1.00 / +0.82）："), "橄榄石转变为瓦兹利石/林伍德石带来近 1 个量级的本征晶格容水阶跃。")
-          )
-        )
+      svgP,
+      el("div", { class: "eq-box", style: "padding:9px 11px;border-radius:8px;font-family:var(--font-mono);font-size:.78rem;margin:9px 0" },
+        `理论律：C_H2O = A · f_H2O^n · exp[−(ΔE + PΔV)/RT]`,
+        el("br"),
+        `反演式：log₁₀(H₂O ppm) = ${law.intercept} + ${law.log10_P}·log₁₀P + ${law.inv_T_1000K}·(1000/T_K) + ${law.Fe_num}·Fe# + ${law.I_wadsleyite}·I_Wd + ${law.I_ringwoodite}·I_Rw`
+      ),
+      el("ul", { style: "margin:0;padding-left:18px;font-size:.78rem;line-height:1.6;color:var(--text-secondary)" },
+        el("li", null, el("strong", null, "注意概念边界："), "此处预测的是水饱和条件（f_H2O 缓冲）下的晶格最大储水容量（Solubility），而非天然未饱和岩石的实际含水量。"),
+        el("li", null, el("strong", null, "410 km 相变跃升（+1.00 / +0.82）："), "橄榄石→瓦兹利石/林伍德石转变带来近 1 个量级的本征羟基缺陷容水阶跃。")
       )
     );
 
-    const grid = el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(390px,1fr));gap:12px" },
-      buildTaskCard(m1, "volatiles-ml-nams-h2o", true),
-      buildTaskCard(m2, "volatiles-ml-melt-p", false)
+    const topGrid = el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(410px,1fr));gap:12px" },
+      buildTaskCard(m1, "volatiles-ml-nams-h2o"),
+      physCard
     );
 
-    // Extra 2 brand-new Water-Focused ML Benchmarks: Earth Glass/MI H2O + Mars CRISM IR Spectral Classifier
-    const mGlass = ml.earth_glass_h2o;
-    const mCrism = ml.mars_crism_hydration;
-    const extraCards = [];
-
-    if (mGlass && (mGlass.scatter || []).length) {
-      const pts = mGlass.scatter;
-      const obs = pts.map(p => p.obs_log10), prd = pts.map(p => p.pred_log10);
-      const lo = Math.floor(Math.min(...obs, ...prd) * 2) / 2 - 0.1;
-      const hi = Math.ceil(Math.max(...obs, ...prd) * 2) / 2 + 0.1;
-      const W = 500, H = 310, padL = 56, padR = 22, padT = 28, padB = 46;
-      const svgG = mk("svg", { id: "volatiles-ml-glass-h2o", viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border:1px solid ${pal.border};border-radius:8px` });
-      svgG.appendChild(mk("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
-      const sx = v => padL + ((v - lo) / (hi - lo)) * (W - padL - padR);
-      const sy = v => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
-      for (let v = Math.ceil(lo * 2) / 2; v <= hi; v += 0.5) {
-        const xx = sx(v), yy = sy(v);
-        svgG.appendChild(mk("line", { x1: xx, y1: padT, x2: xx, y2: H - padB, stroke: pal.grid, "stroke-dasharray": "3 3" }));
-        svgG.appendChild(mk("line", { x1: padL, y1: yy, x2: W - padR, y2: yy, stroke: pal.grid, "stroke-dasharray": "3 3" }));
-        svgG.appendChild(mk("text", { x: xx, y: H - padB + 15, "text-anchor": "middle", fill: pal.textMuted, "font-size": 10 }, v.toFixed(1)));
-        svgG.appendChild(mk("text", { x: padL - 7, y: yy + 3.5, "text-anchor": "end", fill: pal.textMuted, "font-size": 10 }, v.toFixed(1)));
-      }
-      svgG.appendChild(mk("line", { x1: sx(lo), y1: sy(lo), x2: sx(hi), y2: sy(hi), stroke: pal.axis, "stroke-width": 1.3, "stroke-dasharray": "5 3" }));
-      svgG.appendChild(mk("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: pal.axis }));
-      svgG.appendChild(mk("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: pal.axis }));
-      const gCols = { submarine_glass: "#2563EB", silicate_glass: "#0D9488", "Olivine-Hosted MI (CO2-rich)": "#D97706" };
-      pts.forEach(pt => {
-        const col = gCols[pt.setting] || "#7C3AED";
-        const c = mk("circle", { cx: sx(pt.obs_log10), cy: sy(pt.pred_log10), r: 3.1, fill: col, "fill-opacity": 0.72, stroke: pal.bg, "stroke-width": 0.4 });
-        c.appendChild(mk("title", {}, `${pt.id} (${pt.dataset}, ${pt.setting}) | H₂O=${pt.obs_wt} wt% | obs=${pt.obs_log10}, pred=${pt.pred_log10}`));
-        svgG.appendChild(c);
-      });
-      const bestG = [...(mGlass.metrics || [])].sort((a, b) => b.r2 - a.r2)[0] || {};
-      svgG.appendChild(mk("text", { x: padL + 8, y: padT + 14, fill: pal.text, "font-size": 10.5, "font-weight": 700 },
-        `${bestG.model || "RF"}: R² = ${bestG.r2} · RMSE = ${bestG.rmse_log10} · ρ = ${bestG.spearman}`
-      ));
-      svgG.appendChild(mk("text", { x: (padL + W - padR) / 2, y: H - 10, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, "Observed log₁₀(H₂O wt%)"));
-      svgG.appendChild(mk("text", { x: 15, y: (padT + H - padB) / 2, transform: `rotate(-90 15 ${(padT + H - padB) / 2})`, "text-anchor": "middle", fill: pal.text, "font-size": 11, "font-weight": 700 }, "Predicted log₁₀(H₂O wt%)"));
-
-      extraCards.push(el("div", { class: "card", style: "margin:0" },
-        el("div", { class: "card-head" },
-          el("h3", null, mGlass.title_zh),
-          el("button", { type: "button", class: "ctrl-btn", onClick: () => exportSVG(svgG, "volatiles-ml-glass-h2o.svg") }, "导出 SVG")
-        ),
-        el("div", { style: "font-size:.76rem;color:var(--text-muted);margin-bottom:8px" }, `${mGlass.cv_scheme} · ${mGlass.dataset_doi}`),
-        svgG,
-        el("div", { class: "data-table-wrap", style: "margin-top:8px" },
-          el("table", { class: "dark-table", style: "font-size:.76rem" },
-            el("thead", null, el("tr", null, el("th", null, "模型"), el("th", null, "GroupCV R²"), el("th", null, "RMSE"), el("th", null, "Spearman ρ"))),
-            el("tbody", null, ...(mGlass.metrics || []).map(m => el("tr", null,
-              el("td", null, m.model),
-              el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, m.r2.toFixed(3)),
-              el("td", { style: "font-family:var(--font-mono)" }, m.rmse_log10.toFixed(3)),
-              el("td", { style: "font-family:var(--font-mono)" }, m.spearman.toFixed(3))
-            )))
-          )
-        )
-      ));
-    }
-
-    if (mCrism && (mCrism.feature_importance || []).length) {
-      const fi = mCrism.feature_importance;
-      const preds = mCrism.predictions || [];
-      extraCards.push(el("div", { class: "card", style: "margin:0" },
-        el("div", { class: "card-head" },
-          el("h3", null, mCrism.title_zh),
-          el("button", { type: "button", class: "ctrl-btn", onClick: () => { this.sub = "planetary"; this.render(host.parentElement); } }, "打开火星交互光谱仪")
-        ),
-        el("div", { style: "font-size:.76rem;color:var(--text-muted);margin-bottom:8px" }, `${mCrism.cv_scheme} · DOI: ${mCrism.dataset_doi}`),
-        el("div", { class: "data-table-wrap", style: "margin-bottom:10px" },
-          el("table", { class: "dark-table", style: "font-size:.76rem" },
-            el("thead", null, el("tr", null, el("th", null, "光谱分类模型"), el("th", null, "LOOCV AUROC"), el("th", null, "LOOCV 准确率"))),
-            el("tbody", null, ...(mCrism.metrics || []).map(m => el("tr", null,
-              el("td", null, m.model),
-              el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, m.auroc.toFixed(3)),
-              el("td", { style: "font-family:var(--font-mono)" }, `${(m.accuracy * 100).toFixed(1)}%`)
-            )))
-          )
-        ),
-        el("div", { style: "font-size:.78rem;font-weight:700;margin-bottom:5px" }, "电磁波吸收带特征重要性（RF）"),
-        el("div", { style: "display:flex;flex-direction:column;gap:5px;margin-bottom:10px" },
-          ...fi.map(item => el("div", { style: "display:grid;grid-template-columns:165px 1fr 46px;gap:6px;align-items:center;font-size:.73rem" },
-            el("span", { style: "color:var(--text-secondary)" }, item.feature),
-            el("div", { style: "height:9px;background:var(--bg-muted,rgba(128,128,128,.16));border-radius:4px;overflow:hidden" },
-              el("div", { style: `height:100%;width:${Math.min(100, item.importance * 260).toFixed(1)}%;background:var(--cat-primary,#45C9B0);border-radius:4px` })
+    const auditCard = scopeAudit.length ? el("div", { class: "card", style: "margin-top:12px" },
+      el("h3", { style: "margin-top:0" }, "机器学习适用边界与『反盲目建模』审计（何时该用教材物理方程，而非强行套 ML）"),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table", style: "font-size:.77rem" },
+          el("thead", null, el("tr", null, el("th", null, "数据任务"), el("th", null, "建模决策"), el("th", null, "地球化学 / 行星物理依据"))),
+          el("tbody", null, ...scopeAudit.map(a => el("tr", null,
+            el("td", { style: "font-weight:700;text-align:left;white-space:normal;min-width:210px" }, a.task),
+            el("td", { style: "white-space:nowrap" },
+              el("span", { class: a.status === "approved" ? "badge badge-teal" : "badge" }, a.verdict)
             ),
-            el("span", { style: "font-family:var(--font-mono);text-align:right" }, `${(item.importance * 100).toFixed(1)}%`)
-          ))
-        ),
-        el("div", { style: "font-size:.74rem;color:var(--text-muted)" },
-          `典型含水相留一概率示例：` +
-          preds.filter(p => /SERPENTINE|H2O_ICE|GYPSUM|AL_SMECTITE|ANALCIME/i.test(p.id))
-            .map(p => `${p.mineral_zh.split(" ")[0]} ${(p.pred_prob * 100).toFixed(0)}%`).join(" · ")
+            el("td", { style: "text-align:left;white-space:normal" }, a.reason_zh)
+          )))
         )
-      ));
-    }
+      )
+    ) : null;
 
-    const extraGrid = extraCards.length
-      ? el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(390px,1fr));gap:12px;margin-top:12px" }, ...extraCards)
-      : null;
-
-    setChildren(host, grid, extraGrid, physCard);
+    setChildren(host, topGrid, auditCard);
   },
 
   /* ===================== ② 行星含水与电磁波光谱（月/火/小行星/冰卫星 + NASA CRISM 光谱仪） ===================== */
   renderPlanetary(host, db) {
     const spectra = db.planetary_spectra_crism || [];
     const recs = db.planetary_water_records || [];
+    const owRows = db.ocean_worlds_comparison || [];
+    const inmsRows = db.enceladus_inms_compilation || [];
+    const serpRows = db.enceladus_serp_experiments || [];
     const pal = themePalette();
     const ns = "http://www.w3.org/2000/svg";
     const mk = (tag, attrs, txt) => {
@@ -12380,6 +12287,97 @@ const VolatilesView = {
       if (txt !== undefined) n.textContent = txt;
       return n;
     };
+
+    // 0A. Ocean Worlds Interior Structure & High-Pressure Ice Phase Boundary Table (Vance 2018; de Pater & Lissauer 2015)
+    const owCard = owRows.length ? el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, "太阳系冰卫星海洋内部结构与高压冰相界对比（土卫二 / 木卫二 / 木卫三 / 土卫六 / 木卫四 / 谷神星）"),
+        el("button", {
+          type: "button", class: "ctrl-btn",
+          onClick: () => exportCSV(
+            "solar_system_ocean_worlds_interior.csv",
+            ["body", "parent", "radius_km", "bulk_density", "ice_shell_km", "ocean_depth_km", "seafloor_P_MPa", "hp_ice", "rock_water_contact", "key_detections", "probes", "doi"],
+            owRows.map(r => [r.body, r.parent, r.radius_km, r.bulk_density, r.ice_shell_km, r.ocean_depth_km, r.seafloor_P_MPa, r.hp_ice, r.rock_water_contact, r.key_detections, r.probes, r.doi])
+          ),
+        }, "导出冰卫星对比 CSV")
+      ),
+      el("div", { class: "notice-box info", style: "margin-bottom:8px;font-size:.77rem" },
+        el("strong", null, "行星物理核心判据（Vance et al. 2018 JGR; de Pater & Lissauer 2015）："),
+        "海底静水压低于 ~210 MPa 的中小冰卫星（", el("strong", null, "土卫二 1–30 MPa、木卫二 100–200 MPa"),
+        "）无高压冰阻隔，液态海洋直接接触硅酸盐岩核，可发生持续海底热液蛇纹石化；而土卫六（~800 MPa）与木卫三（900–1,500 MPa）洋底进入 ",
+        el("strong", null, "Ice V / Ice VI 高压冰稳态区"), "，水岩直接交换受限。"
+      ),
+      el("div", { class: "data-table-wrap" },
+        el("table", { class: "dark-table", style: "font-size:.75rem" },
+          el("thead", null, el("tr", null,
+            ...["冰卫星/矮行星", "半径 (km)", "冰壳厚度 (km)", "洋底深度 (km)", "洋底静水压", "高压冰相", "水–岩直接接触与蛇纹石化", "核心实测组分与探测手段"].map(h => el("th", null, h))
+          )),
+          el("tbody", null, ...owRows.map(r => el("tr", null,
+            el("td", { style: "font-weight:700;white-space:nowrap" }, r.body),
+            el("td", { style: "font-family:var(--font-mono)" }, String(r.radius_km)),
+            el("td", { style: "white-space:nowrap" }, r.ice_shell_km),
+            el("td", { style: "white-space:nowrap" }, r.ocean_depth_km),
+            el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary);white-space:nowrap" }, r.seafloor_P_MPa),
+            el("td", { style: "white-space:nowrap" }, r.hp_ice),
+            el("td", { style: "text-align:left;white-space:normal;max-width:190px;font-weight:600" }, r.rock_water_contact),
+            el("td", { style: "text-align:left;white-space:normal;min-width:240px;font-size:.72rem" },
+              r.key_detections,
+              el("div", { style: "color:var(--text-muted);margin-top:2px" }, `${r.probes} · `, el("a", { href: `https://doi.org/${r.doi}`, target: "_blank", rel: "noopener", style: "color:var(--link-color)" }, r.doi))
+            )
+          )))
+        )
+      )
+    ) : null;
+
+    // 0B. Dedicated Enceladus Showcase (Cassini INMS 12-species compilation + 50°C/50 bar serpentinization experiments)
+    const encCard = (inmsRows.length || serpRows.length) ? el("div", { class: "card" },
+      el("h3", { style: "margin-top:0" }, "土卫二（Enceladus）深海热液专题：Cassini INMS 十年羽流实测 × 50 °C/50 bar 蛇纹石化产氢"),
+      el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(390px,1fr));gap:12px" },
+        el("div", null,
+          el("div", { style: "font-size:.77rem;font-weight:700;color:var(--cat-primary);margin-bottom:5px" }, "Cassini INMS 南极羽流 12 种挥发分体积混合比（vol% · Taubner 2018 / Waite 2006–2017）"),
+          el("div", { class: "data-table-wrap", style: "max-height:290px" },
+            el("table", { class: "dark-table", style: "font-size:.73rem" },
+              el("thead", null, el("tr", null,
+                ...["组分", "Waite 2009", "Waite 2011", "Perry 2015", "Bouquet 2015", "Waite 2017"].map(h => el("th", null, h))
+              )),
+              el("tbody", null, ...inmsRows.map(r => el("tr", null,
+                el("td", { style: "font-weight:700;font-family:var(--font-mono)" }, r.species),
+                el("td", { style: "font-family:var(--font-mono)" }, r.waite_2009),
+                el("td", { style: "font-family:var(--font-mono)" }, r.waite_2011),
+                el("td", { style: "font-family:var(--font-mono)" }, r.perry_2015),
+                el("td", { style: "font-family:var(--font-mono)" }, r.bouquet_2015),
+                el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, r.waite_2017)
+              )))
+            )
+          )
+        ),
+        el("div", null,
+          el("div", { style: "font-size:.77rem;font-weight:700;color:var(--cat-relation);margin-bottom:5px" }, "土卫二岩核条件（50 °C, 50 bar）橄榄石蛇纹石化产氢/产甲烷实验速率（Nat. Commun. 2018）"),
+          el("div", { class: "data-table-wrap" },
+            el("table", { class: "dark-table", style: "font-size:.73rem" },
+              el("thead", null, el("tr", null,
+                ...["矿物组合", "pH", "H₂ 速率 (nmol/g/L/d)", "CH₄ 速率", "水岩比", "mol H₂/mol Ol"].map(h => el("th", null, h))
+              )),
+              el("tbody", null, ...serpRows.map(r => el("tr", null,
+                el("td", { style: "font-weight:700" }, r.assemblage),
+                el("td", { style: "font-family:var(--font-mono)" }, r.pH),
+                el("td", { style: "font-family:var(--font-mono);font-weight:700;color:var(--cat-primary)" }, r.h2_rate),
+                el("td", { style: "font-family:var(--font-mono)" }, r.ch4_rate),
+                el("td", { style: "font-family:var(--font-mono)" }, r.w_r_ratio),
+                el("td", { style: "font-family:var(--font-mono)" }, r.mol_h2_per_ol)
+              )))
+            )
+          ),
+          el("div", { class: "notice-box info", style: "margin-top:8px;font-size:.74rem;line-height:1.55" },
+            el("strong", null, "土卫二四重热液与生源要素实证："),
+            "① ", el("strong", null, "纳米 SiO₂ (2–8 nm)"), " 证明岩核界面 ≥90–150 °C、pH 8–10（Hsu 2015 Nature）；",
+            "② ", el("strong", null, "溶解正磷酸盐 0.8–21 mM"), " 达地球海洋 100–1,000×（Postberg 2023 Nature）；",
+            "③ ", el("strong", null, "83 条 HMOC (>200 u) 大分子有机冰粒"), " 已全量收录于下方实测表（Postberg 2018 Nature）；",
+            "④ 羽流检出 ", el("strong", null, "HCN、C₂H₂、C₃H₆"), " 扩展氧化还原梯度（Peter 2024 Nat. Astron.）。"
+          )
+        )
+      )
+    ) : null;
 
     // 1. Interactive NASA PDS MRO CRISM 1.0–3.9 µm Hyperspectral Reflectance Viewer
     const activeSp = spectra.find(s => s.id === this.selectedCrismId) || spectra[0];
@@ -12588,7 +12586,7 @@ const VolatilesView = {
       )
     );
 
-    setChildren(host, crismCard, filterBar, tbl);
+    setChildren(host, owCard, encCard, crismCard, filterBar, tbl);
   },
 
   /* ===================== ③ 系外行星水世界库（NASA Exoplanet Archive 3,932 颗） ===================== */
@@ -12883,11 +12881,24 @@ const VolatilesView = {
     setChildren(host, bar, tbl);
   },
 
-  /* ===================== ⑥ 独立晶体位点字典与光谱库 ===================== */
+  /* ===================== ⑧ 权威教材概念、独立位点字典与光谱库 ===================== */
   renderRefDict(host, db) {
     const sites = db.crystal_site_dictionaries || {};
     const bands = db.spectroscopy_bands || [];
+    const textbooks = db.textbook_foundations || [];
     const fBands = bands.filter(b => this.specFilter === "ALL" || b.element === this.specFilter);
+
+    const tbCard = textbooks.length ? el("div", { class: "card" },
+      el("h3", { style: "margin-top:0" }, "权威教材与核心概念口径（防止概念混淆与盲目建模）"),
+      el("div", { style: "display:flex;flex-direction:column;gap:8px" },
+        ...textbooks.map(t => el("div", { style: "padding:9px 12px;border:1px solid var(--border-color);border-radius:8px;border-left:4px solid var(--cat-primary)" },
+          el("div", { style: "font-weight:700;font-size:.84rem" }, t.topic_zh),
+          el("div", { style: "font-size:.73rem;color:var(--text-muted);margin:2px 0 5px" }, `权威参考教材/专著：${t.textbook}`),
+          el("div", { class: "eq-box", style: "padding:6px 10px;border-radius:6px;font-family:var(--font-mono);font-size:.75rem;margin-bottom:5px" }, t.equation),
+          el("div", { style: "font-size:.77rem;line-height:1.58;color:var(--text-secondary)" }, t.core_concepts_zh)
+        ))
+      )
+    ) : null;
 
     const siteCard = el("div", { class: "card" },
       el("h3", { style: "margin-top:0" }, "独立晶体位点字典：正交橄榄石 (Pbnm) vs 立方林伍德石 (Fd3̄m)"),
@@ -12952,7 +12963,7 @@ const VolatilesView = {
         )
       )
     );
-    setChildren(host, siteCard, specCard);
+    setChildren(host, tbCard, siteCard, specCard);
   },
 };
 
