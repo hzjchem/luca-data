@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-27",
-  "built_at_iso": "2026-12-27T05:05:35Z",
-  "build_sha256": "bd7a8f286cd1ce8a5a5a466b578af6e1a39436e33146ecc4d1b0056140be7d7f",
+  "built_at_iso": "2026-12-27T07:05:13Z",
+  "build_sha256": "f86912e46a0df5a482d531d336244ab997a62ba714912906d6a229a2984312a0",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 4912002,
-  "all_total_bytes": 9778922,
+  "boot_total_bytes": 4987354,
+  "all_total_bytes": 9854273,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -347,14 +347,14 @@
     "microbiology_matrix": {
       "tier": "boot",
       "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
-      "raw_bytes": 1255649,
-      "gz_bytes": 83896,
-      "gz_sha256": "94e9b749c8eb79d87625af2de7214ba6314923fcd455ec38039a81046150237e",
+      "raw_bytes": 1283520,
+      "gz_bytes": 85880,
+      "gz_sha256": "f0515dfdfe36662aa419b355c23da8c0c13e80f84f45080a8f4232b28631958d",
       "parts": [
         {
           "file": "data/microbiology_matrix.json.gz.part0",
-          "bytes": 83896,
-          "sha256": "94e9b749c8eb79d87625af2de7214ba6314923fcd455ec38039a81046150237e"
+          "bytes": 85880,
+          "sha256": "f0515dfdfe36662aa419b355c23da8c0c13e80f84f45080a8f4232b28631958d"
         }
       ]
     },
@@ -377,12 +377,12 @@
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
       "raw_bytes": 8188178,
       "gz_bytes": 935502,
-      "gz_sha256": "6b462abaf7bf41f6e026fa38d49f29854d2ef414152aa4275c1fb9aa1a08d35e",
+      "gz_sha256": "d68ed5c461b798e64bf3f148b37aa5edf556b28b3f50d56aa8a13a4b44ff8429",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
           "bytes": 935502,
-          "sha256": "6b462abaf7bf41f6e026fa38d49f29854d2ef414152aa4275c1fb9aa1a08d35e"
+          "sha256": "d68ed5c461b798e64bf3f148b37aa5edf556b28b3f50d56aa8a13a4b44ff8429"
         }
       ]
     },
@@ -431,28 +431,28 @@
     "lit_extracted_tables": {
       "tier": "boot",
       "desc": "LUCA-Data 原文献逐表实测数据抽取库（保留原表列名与原值写法）",
-      "raw_bytes": 13944603,
-      "gz_bytes": 1562152,
-      "gz_sha256": "21abf733c32125bae173cbdb0e769cefdd623fe62d4ced3015655961310603df",
+      "raw_bytes": 14256754,
+      "gz_bytes": 1635354,
+      "gz_sha256": "ed36c808feea174abe3cfab811538eb42cd71e255c3f6971ec6a9fa0e3c527c8",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 1562152,
-          "sha256": "21abf733c32125bae173cbdb0e769cefdd623fe62d4ced3015655961310603df"
+          "bytes": 1635354,
+          "sha256": "ed36c808feea174abe3cfab811538eb42cd71e255c3f6971ec6a9fa0e3c527c8"
         }
       ]
     },
     "expansion_ml_fits": {
       "tier": "boot",
       "desc": "LUCA-Data 全板块实测数据汇总、分组 CV 机器学习拟合与原始训练归档索引",
-      "raw_bytes": 86868,
-      "gz_bytes": 17936,
-      "gz_sha256": "7b040022bb5f591a09e86fd73a012a0ea305eb1d8d814698ebec3f3b9233d3c3",
+      "raw_bytes": 86711,
+      "gz_bytes": 18102,
+      "gz_sha256": "07e9ee54849d58c8764aa2b7157519b4be5ade20ce33384a0907a05874687002",
       "parts": [
         {
           "file": "data/expansion_ml_fits.json.gz.part0",
-          "bytes": 17936,
-          "sha256": "7b040022bb5f591a09e86fd73a012a0ea305eb1d8d814698ebec3f3b9233d3c3"
+          "bytes": 18102,
+          "sha256": "07e9ee54849d58c8764aa2b7157519b4be5ade20ce33384a0907a05874687002"
         }
       ]
     },
@@ -572,13 +572,13 @@
       "tier": "lazy",
       "desc": "LUCA-Data 实测岩石与熔体挥发分大库（H₂O/CO₂/S/主量元素）",
       "raw_bytes": 4812135,
-      "gz_bytes": 376113,
-      "gz_sha256": "06d618a2dad4c74f7dd06505145c18cf068292a9e4ba8e198dbcc8f8e814756d",
+      "gz_bytes": 376112,
+      "gz_sha256": "581dd026516bad95ce2aa6dead246954233192c34cccd4ef744861beac7ab0b5",
       "parts": [
         {
           "file": "data/volatiles_petrology_10k.json.gz.part0",
-          "bytes": 376113,
-          "sha256": "06d618a2dad4c74f7dd06505145c18cf068292a9e4ba8e198dbcc8f8e814756d"
+          "bytes": 376112,
+          "sha256": "581dd026516bad95ce2aa6dead246954233192c34cccd4ef744861beac7ab0b5"
         }
       ]
     },
