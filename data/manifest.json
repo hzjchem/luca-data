@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-27",
-  "built_at_iso": "2026-12-27T03:06:02Z",
-  "build_sha256": "0773676d382321dae1ca745a470ec5d1769451f24e60b4aa2bb666900cbdbd7a",
+  "built_at_iso": "2026-12-27T04:05:10Z",
+  "build_sha256": "20b977e2fc784f6e6225c7fb6b89c0026b8e1a1f8788f39b933b981b49ff7623",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 4822874,
-  "all_total_bytes": 9689791,
+  "boot_total_bytes": 4826312,
+  "all_total_bytes": 9693229,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -431,28 +431,28 @@
     "lit_extracted_tables": {
       "tier": "boot",
       "desc": "LUCA-Data 原文献逐表实测数据抽取库（保留原表列名与原值写法）",
-      "raw_bytes": 13551010,
-      "gz_bytes": 1478879,
-      "gz_sha256": "eb6674e53d62c201cbe1adce33692f9ac0fb5f81de1c03f5b2fde2d322d5fb3e",
+      "raw_bytes": 13567614,
+      "gz_bytes": 1482322,
+      "gz_sha256": "bedfcab99156d814595e51e104952817187c9f9e76cb1534c43cd926f6016b55",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 1478879,
-          "sha256": "eb6674e53d62c201cbe1adce33692f9ac0fb5f81de1c03f5b2fde2d322d5fb3e"
+          "bytes": 1482322,
+          "sha256": "bedfcab99156d814595e51e104952817187c9f9e76cb1534c43cd926f6016b55"
         }
       ]
     },
     "expansion_ml_fits": {
       "tier": "boot",
       "desc": "LUCA-Data 全板块实测数据汇总、分组 CV 机器学习拟合与原始训练归档索引",
-      "raw_bytes": 86920,
-      "gz_bytes": 17886,
-      "gz_sha256": "febe6f59cede91b178816fa8fc7f3b34cf1dfcfd7651a9304e32c5b4c14d06b2",
+      "raw_bytes": 86921,
+      "gz_bytes": 17881,
+      "gz_sha256": "93200f1fbe161c7f6101ce387de22ccb676dcb2d71fe3aeeeeb9897414c59852",
       "parts": [
         {
           "file": "data/expansion_ml_fits.json.gz.part0",
-          "bytes": 17886,
-          "sha256": "febe6f59cede91b178816fa8fc7f3b34cf1dfcfd7651a9304e32c5b4c14d06b2"
+          "bytes": 17881,
+          "sha256": "93200f1fbe161c7f6101ce387de22ccb676dcb2d71fe3aeeeeb9897414c59852"
         }
       ]
     },
