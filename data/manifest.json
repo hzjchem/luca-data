@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-27",
-  "built_at_iso": "2026-12-27T13:39:41Z",
-  "build_sha256": "3b51f2f486f319c774d625011c7d163ccba0d69abccb38e868b241223e9eb336",
+  "built_at_iso": "2026-12-27T15:04:25Z",
+  "build_sha256": "bd36f35da20e799b6790e2d5433f2ad9d332f76928d94dab355151e5db304469",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 5225958,
-  "all_total_bytes": 10092873,
+  "boot_total_bytes": 5233276,
+  "all_total_bytes": 10100191,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -347,14 +347,14 @@
     "microbiology_matrix": {
       "tier": "boot",
       "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
-      "raw_bytes": 1439754,
-      "gz_bytes": 95454,
-      "gz_sha256": "a6425c924d65d285068b65a393565390aceb4d86742fe0e54e99a40759ea6096",
+      "raw_bytes": 1445510,
+      "gz_bytes": 96017,
+      "gz_sha256": "c3235bc9cb94f1df0a92aa57c4341207ab1cf54acee11c12e3e94ed5e8516be3",
       "parts": [
         {
           "file": "data/microbiology_matrix.json.gz.part0",
-          "bytes": 95454,
-          "sha256": "a6425c924d65d285068b65a393565390aceb4d86742fe0e54e99a40759ea6096"
+          "bytes": 96017,
+          "sha256": "c3235bc9cb94f1df0a92aa57c4341207ab1cf54acee11c12e3e94ed5e8516be3"
         }
       ]
     },
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 8833913,
-      "gz_bytes": 954555,
-      "gz_sha256": "5ff9013bc8ab31d259354dfefadfd09e2bd0a705f0948692b19133a81b4149a1",
+      "raw_bytes": 8202955,
+      "gz_bytes": 940055,
+      "gz_sha256": "ecaabde0318effeb727da1f6ed378d2707bbb979f38e1eba1298f07d072a4d08",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 954555,
-          "sha256": "5ff9013bc8ab31d259354dfefadfd09e2bd0a705f0948692b19133a81b4149a1"
+          "bytes": 940055,
+          "sha256": "ecaabde0318effeb727da1f6ed378d2707bbb979f38e1eba1298f07d072a4d08"
         }
       ]
     },
@@ -431,28 +431,28 @@
     "lit_extracted_tables": {
       "tier": "boot",
       "desc": "LUCA-Data 原文献逐表实测数据抽取库（保留原表列名与原值写法）",
-      "raw_bytes": 15255443,
-      "gz_bytes": 1845074,
-      "gz_sha256": "37559f235636169ba2ed7c013ff14944db55409cffe65ca9665d09c76ac85251",
+      "raw_bytes": 15355494,
+      "gz_bytes": 1866454,
+      "gz_sha256": "c1800f435ab6924785753034eeb8c12f0179f085f978ecf35efddbbda49b9614",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 1845074,
-          "sha256": "37559f235636169ba2ed7c013ff14944db55409cffe65ca9665d09c76ac85251"
+          "bytes": 1866454,
+          "sha256": "c1800f435ab6924785753034eeb8c12f0179f085f978ecf35efddbbda49b9614"
         }
       ]
     },
     "expansion_ml_fits": {
       "tier": "boot",
       "desc": "LUCA-Data 全板块实测数据汇总、分组 CV 机器学习拟合与原始训练归档索引",
-      "raw_bytes": 87817,
-      "gz_bytes": 18359,
-      "gz_sha256": "e1f7589544a0039b114df0afb63a359f122f9ba6d058f1b2b40f90d10e1c5441",
+      "raw_bytes": 87757,
+      "gz_bytes": 18234,
+      "gz_sha256": "b6c501443653c5221809639a8f17bbcb3e9886dbe72c6fc55548aae018796de2",
       "parts": [
         {
           "file": "data/expansion_ml_fits.json.gz.part0",
-          "bytes": 18359,
-          "sha256": "e1f7589544a0039b114df0afb63a359f122f9ba6d058f1b2b40f90d10e1c5441"
+          "bytes": 18234,
+          "sha256": "b6c501443653c5221809639a8f17bbcb3e9886dbe72c6fc55548aae018796de2"
         }
       ]
     },
