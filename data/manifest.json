@@ -2,7 +2,7 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R5",
   "built_at": "2026-12-27",
-  "built_at_iso": "2026-12-27T15:04:25Z",
+  "built_at_iso": "2026-12-27T15:06:30Z",
   "build_sha256": "bd36f35da20e799b6790e2d5433f2ad9d332f76928d94dab355151e5db304469",
   "chunk_limit_bytes": 3000000,
   "boot_total_bytes": 5233276,
