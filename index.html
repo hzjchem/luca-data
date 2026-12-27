@@ -12277,7 +12277,8 @@ const VolatilesView = {
   hideMeltFMirror: true,  // hide 122 mirrored Z10036600-*-F rows by default to prevent double counting
   namsFacetPhase: "ALL",  // "ALL" | "olivine" | "wadsleyite" | "ringwoodite"
   namsFacetMethod: "ALL", // "ALL" | "FTIR" | "SIMS"
-  tableMode: "exp",       // "exp" | "melt" | "petrology"
+  tableMode: "exp",       // "exp" | "melt" | "petrology" | "crystals"
+  crystalGroup: "ALL",
   tableSearch: "",
   tablePage: 0,
   petSource: "ALL",
@@ -12567,6 +12568,10 @@ const VolatilesView = {
             type: "button", class: `ctrl-btn${this.tableMode === "melt" ? " active" : ""}`,
             onClick: () => { this.tableMode = "melt"; this.tablePage = 0; this.renderDataTable(host, db); },
           }, `地幔熔体宽表（${meltRows.length.toLocaleString("zh-CN")}）`),
+          el("button", {
+            type: "button", class: `ctrl-btn${this.tableMode === "crystals" ? " active" : ""}`,
+            onClick: () => { this.tableMode = "crystals"; this.tablePage = 0; this.renderDataTable(host, db); },
+          }, `地幔与热液矿物晶体结构库（${((db.mantle_crystal_structures && db.mantle_crystal_structures.length) || 24)} 种）`),
           this.tableMode === "exp" ? phaseSelect : null,
           this.tableMode === "exp" ? pBandSelect : null,
           this.tableMode === "exp" ? qKindSelect : null,
@@ -12729,6 +12734,63 @@ const VolatilesView = {
           )
         );
       }
+    } else if (this.tableMode === "crystals") {
+      const crysAll = db.mantle_crystal_structures || [];
+      const grpSet = Array.from(new Set(crysAll.map(r => r.group))).sort();
+      const filt = crysAll.filter(r => {
+        if (this.crystalGroup !== "ALL" && r.group !== this.crystalGroup) return false;
+        if (q) {
+          const hay = `${r.id} ${r.mineral_zh} ${r.mineral_en} ${r.formula} ${r.space_group} ${r.crystal_system} ${r.defect_mechanism} ${r.source}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      tableCard = el("div", { class: "card" },
+        el("div", { class: "card-head" },
+          el("h3", null, `地幔与海底热液核心矿物晶体结构库（${filt.length} / ${crysAll.length} 种 · 供双分支晶体图大模型调用，不含沸石）`),
+          el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" },
+            el("select", {
+              class: "ctrl-select", style: "font-size:.74rem",
+              onChange: ev => { this.crystalGroup = ev.target.value; this.renderDataTable(host, db); },
+            },
+              el("option", { value: "ALL", selected: this.crystalGroup === "ALL" }, `全部矿物族 (${grpSet.length})`),
+              ...grpSet.map(g => el("option", { value: g, selected: this.crystalGroup === g }, g))
+            ),
+            el("button", {
+              type: "button", class: "ctrl-btn",
+              onClick: () => exportCSV(
+                "mantle_hydrothermal_crystal_structures.csv",
+                ["id", "mineral_zh", "mineral_en", "formula", "group", "crystal_system", "space_group", "Vm_cm3", "density_g_cm3", "CN_Si", "CN_M", "O_sites_inequiv", "d_SiO_A", "d_MO_A", "packing_eff", "underbonded_O", "lewis_acid_idx", "P_range_GPa", "defect_mechanism", "source"],
+                filt.map(r => [r.id, r.mineral_zh, r.mineral_en, r.formula, r.group, r.crystal_system, r.space_group, r.Vm_cm3, r.density_g_cm3, r.CN_Si, r.CN_M, r.O_sites_inequiv, r.d_SiO_A, r.d_MO_A, r.packing_eff, r.underbonded_O, r.lewis_acid_idx, r.P_range_GPa, r.defect_mechanism, r.source])
+              ),
+            }, `导出晶体结构 CSV (${filt.length})`)
+          )
+        ),
+        el("div", { class: "notice-box info", style: "margin-bottom:8px;font-size:.74rem;line-height:1.5" },
+          "收录上地幔、过渡带、下地幔及海底热液典型矿物之三维晶体学拓扑与化学描述符（空间群、摩尔体积 Vm、氧堆积效率、不等价氧位、欠键合氧数、路易斯酸强度及键长），直接支撑「环境–晶体图」双分支大模型训练。"
+        ),
+        el("div", { class: "data-table-wrap", style: "max-height:460px" },
+          el("table", { class: "dark-table", style: "font-size:.74rem" },
+            el("thead", null, el("tr", null,
+              ...["矿物名称", "化学式", "空间群", "Vm (cm³/mol)", "氧堆积率", "不等价 O 位", "欠键合 O", "路易斯酸度", "Si-O / M-O (Å)", "稳定压力 (GPa)", "关键储水/缺陷机制", "晶体学来源"].map(h => el("th", null, h))
+            )),
+            el("tbody", null, ...filt.map(r => el("tr", null,
+              el("td", { style: "white-space:nowrap;font-weight:700;color:var(--cat-primary)" }, `${r.mineral_zh} (${r.mineral_en})`),
+              el("td", { style: "font-family:var(--font-mono);white-space:nowrap" }, r.formula),
+              el("td", { style: "font-family:var(--font-mono);white-space:nowrap" }, `${r.space_group}`),
+              el("td", { style: "font-family:var(--font-mono)" }, fmtNum(r.Vm_cm3, 2)),
+              el("td", { style: "font-family:var(--font-mono)" }, fmtNum(r.packing_eff, 3)),
+              el("td", { style: "font-family:var(--font-mono)" }, String(r.O_sites_inequiv)),
+              el("td", { style: `font-family:var(--font-mono);font-weight:700;color:${r.underbonded_O > 0 ? "#F59E0B" : "var(--text-muted)"}` }, String(r.underbonded_O)),
+              el("td", { style: "font-family:var(--font-mono);color:#38BDF8" }, fmtNum(r.lewis_acid_idx, 2)),
+              el("td", { style: "font-family:var(--font-mono);white-space:nowrap" }, `${r.d_SiO_A > 0 ? fmtNum(r.d_SiO_A, 3) : "—"} / ${r.d_MO_A > 0 ? fmtNum(r.d_MO_A, 3) : "—"}`),
+              el("td", { style: "font-family:var(--font-mono);white-space:nowrap" }, r.P_range_GPa || "—"),
+              el("td", { style: "text-align:left;white-space:normal;min-width:210px;max-width:290px" }, r.defect_mechanism || "—"),
+              el("td", { style: "text-align:left;white-space:normal;min-width:170px;max-width:240px;font-size:.69rem;color:var(--text-muted)" }, r.source || "—")
+            )))
+          )
+        )
+      );
     } else {
       const filt = meltRows.filter(row => !q || `${row[0]} ${row[1]} ${row[2]}`.toLowerCase().includes(q));
       const totalPages = Math.max(1, Math.ceil(filt.length / pageSize));
