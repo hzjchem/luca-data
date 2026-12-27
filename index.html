@@ -6229,7 +6229,7 @@ const ExpansionFits = {
   },
 
   _scatterFrame({ pts, xKey, yKey, xLabel, yLabel, title, colorFn, tipFn, fitLine, diagLine, bandHalf, width = 620, height = 340 }) {
-    const pal = getChartTheme();
+    const pal = typeof themePalette === "function" ? themePalette() : { bg: "#07141c", grid: "#183645", axis: "#4b6472", text: "#e6f1f3", textMuted: "#a6bec8" };
     const pad = { l: 58, r: 22, t: 30, b: 44 };
     const pw = width - pad.l - pad.r, ph = height - pad.t - pad.b;
     const xs = pts.map(p => p[xKey]).filter(v => Number.isFinite(v));
@@ -6308,7 +6308,7 @@ const ExpansionFits = {
 
     // SiO2 binned median & IQR trend SVG
     const bins = fit.sio2_trend_bins || [];
-    const pal = getChartTheme();
+    const pal = typeof themePalette === "function" ? themePalette() : { bg: "#07141c", grid: "#183645", axis: "#4b6472", text: "#e6f1f3", textMuted: "#a6bec8" };
     const W = 620, H = 340, pad = { l: 58, r: 22, t: 30, b: 44 };
     const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
     const [xMin, xMax] = padAxisDomain(Math.min(...bins.map(b => b.sio2_mid)), Math.max(...bins.map(b => b.sio2_mid)), false, 0.10);
@@ -6441,8 +6441,9 @@ const ExpansionFits = {
 
   /* 3. 专属微生物板块：2,000+ 测序-流体配对样本 T–pH 生态位与分组 CV 判别拟合 */
   buildMicrobioFitCard() {
-    const fit = state.db.expansion_ml_fits && state.db.expansion_ml_fits.microbiology_ml;
-    if (!fit || !fit.domain_summary) return null;
+    try {
+      const fit = state.db.expansion_ml_fits && state.db.expansion_ml_fits.microbiology_ml;
+      if (!fit || !fit.domain_summary) return null;
     const sc = (fit.tph_pts && fit.tph_pts.length) ? this._scatterFrame({
       pts: fit.tph_pts, xKey: "T", yKey: "pH",
       xLabel: "实测流体温度 T (°C)", yLabel: "实测流体 pH",
@@ -6493,6 +6494,7 @@ const ExpansionFits = {
         )
       )
     );
+    } catch (e) { console.error("buildMicrobioFitCard error:", e); return null; }
   },
 
   /* 4. 专属机器学习工作台总览：全库 1:1 原始训练归档与各板块拟合跳转台账 */
@@ -9381,70 +9383,62 @@ const CouplingView = {
   },
 
   /* ==================== ③ H₂–H₂S 实测浓度散点与可选 300 °C 示意相界 ==================== */
-  renderRedoxPhase(host, cm) {
-    const rd = cm.redox_phase_diagram || {};
-    const pts = rd.vent_points || [];
-    if (this.showPhaseOverlay === undefined) this.showPhaseOverlay = false;
-    const svg = this.buildRedoxPhaseSVG(rd, this.showPhaseOverlay);
-
-    const card = el("div", { class: "card" },
-      el("div", { class: "card-head" },
-        el("h3", null, "实测流体 log₁₀ m(H₂) vs log₁₀ m(ΣH₂S) 分布（浓度坐标与热力学相界解耦展示）"),
-        el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" },
-          el("label", { class: "chk", style: "font-size:.82rem" },
-            el("input", { type: "checkbox", checked: this.showPhaseOverlay, onChange: e => { this.showPhaseOverlay = e.target.checked; this.renderRedoxPhase(host, cm); } }),
-            "叠加 300 °C / 50 MPa 示意相界（仅示意）"
-          ),
-          el("button", { class: "ctrl-btn", onClick: () => Dialogs.openChartViewer("log₁₀ m(H₂) vs log₁₀ m(ΣH₂S) 实测分布", svg, { note: rd.domain_caveat }) }, "放大 / 导出图"),
-          el("button", {
-            class: "ctrl-btn",
-            onClick: () => exportCSV("marhys_h2_h2s_redox_vents.csv",
-              ["热液区ID", "热液区", "宿主岩", "采用类型", "样品数", "log10_H2_mol_kg", "log10_H2S_mol_kg", "H2中位数_umol_kg", "H2S中位数_mmol_kg", "T中位数_C", "pH中位数", "Fe中位数_umol_kg", "位于150_400C域内"],
-              pts.map(p => [p.vent_id, p.vent_name, p.host_rock_zh, p.stype_used, p.n_samples, p.log10_H2_mol, p.log10_H2S_mol, p.H2_umol_med, p.H2S_mmol_med, p.T_med ?? "", p.pH_med ?? "", p.Fe_umol_med ?? "", p.in_300C_domain ? "是" : "否(低温/越域)"])
-            ),
-          }, "导出 CSV")
-        )
-      ),
-      el("div", { class: "notice-box", style: "margin:0 0 10px" },
-        el("strong", null, "浓度 vs 活度严格区分（适用条件声明）："),
-        "本图默认仅展示 MARHYS 实测总浓度 log₁₀ m(H₂) 与 log₁₀ m(ΣH₂S)（mol/kg），不将各热液区定量归入单一温压稳定域。勾选上方选项叠加的示意相界仅对应 ",
-        el("strong", null, "T = 300 °C、P = 50 MPa、水相中性物种 H₂(aq)/H₂S(aq) 参考条件（参考热力学数据库：SUPCRT92 / Klein & Bach 2009 / Kawasumi & Chiba 2017）"),
-        "，适用域限定于 150–400 °C 高温系统；低温碱性体系（如 Lost City，以空心虚线圈标出）超出该温压与物种适用范围（强碱下 HS⁻ 主导），严禁直接套用 300 °C 相界。",
-        rd.domain_caveat ? ` ${rd.domain_caveat}` : ""
-      ),
-      (() => { const fr = el("div", { class: "svg-frame" }, svg); attachSVGZoomPan(svg, fr); return fr; })(),
-      el("p", { class: "card-sub", style: "margin:8px 0 0;font-size:.78rem" },
-        `参考文献：${(rd.citations || []).join("；")}。点击图中任意热液区圆点可查看并跳转至该热液区。空心虚线圈表示中位温度不在 150–400 °C 范围内（如 Lost City，不可套用 300 °C 相界）。`
-      )
-    );
-    // Newly ingested Schwarzenbach 2021 (Zenodo 4700157, 251 spots: Awaruite Ni3Fe & Pentlandite) + Lucky Strike δ34S (58) + Logatchev/Atlantis carbonates (375)
+  buildSchwarzenbachCard(cm, onRerender) {
     const sw = cm.schwarzenbach_2021_emp || {};
     const swRecs = sw.records || [];
+    if (!swRecs.length) return null;
+    if (!this.swPhaseFilter) this.swPhaseFilter = "ALL";
+    if (this.swPage === undefined) this.swPage = 0;
     const ls22 = (cm.additional_open_compilations || {}).lucky_strike_mor_2022 || {};
     const ucarb = (cm.additional_open_compilations || {}).ultramafic_carbonate_isotopes || {};
-    const swCard = swRecs.length ? el("div", { class: "card" },
+
+    const phaseEntries = Object.entries(sw.phase_counts || {});
+    const filtered = this.swPhaseFilter === "ALL"
+      ? swRecs
+      : swRecs.filter(r => r.phase_group === this.swPhaseFilter);
+    const pageSize = 50;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const page = Math.min(this.swPage, totalPages - 1);
+    const slice = filtered.slice(page * pageSize, (page + 1) * pageSize);
+
+    return el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, `蛇纹岩铁镍合金（Awaruite Ni₃Fe）与镍黄铁矿微区电子探针扩展库（Schwarzenbach et al., 2021 · ${swRecs.length} 条）`),
-        el("button", {
-          class: "ctrl-btn",
-          onClick: () => exportCSV("schwarzenbach2021_serpentinite_awaruite_pentlandite_epma.csv",
-            ["DOI", "site", "sample", "spot_id", "phase_group", "mineral_raw", "Ni_wt%", "Fe_wt%", "S_wt%", "Co_wt%", "Cu_wt%", "Zn_wt%", "Total_wt%", "BDL_cols"],
-            swRecs.map(r => [r.source_doi, r.site, r.sample, r.spot_id, r.phase_group, r.mineral_raw, r.Ni_wt ?? "", r.Fe_wt ?? "", r.S_wt ?? "", r.Co_wt ?? "", r.Cu_wt ?? "", r.Zn_wt ?? "", r.Total_wt ?? "", (r.bdl_elements || []).join("/")])
-          ),
-        }, `导出 ${swRecs.length} 条微区 CSV`)
-      ),
-      el("div", { class: "notice-box info", style: "margin:0 0 8px;font-size:.8rem" },
-        el("strong", null, `数据源：Zenodo ${sw.source_doi} (${sw.license}) — `), sw.caveat
-      ),
-      el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px" },
-        ...Object.entries(sw.phase_counts || {}).slice(0, 9).map(([ph, cnt]) =>
-          el("span", { class: ph.includes("awaruite") ? "badge badge-accent" : "badge" }, `${ph}: ${cnt}`)
+        el("h3", null, `蛇纹岩铁镍合金（Awaruite Ni₃Fe）与镍黄铁矿微区电子探针扩展库（Schwarzenbach et al., 2021 · 筛选 ${filtered.length} / ${swRecs.length} 条，第 ${page + 1}/${totalPages} 页）`),
+        el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+          el("button", {
+            type: "button", class: "ctrl-btn",
+            onClick: () => exportCSV(`schwarzenbach2021_epma_${this.swPhaseFilter.replace(/[^A-Za-z0-9_-]+/g, "_")}.csv`,
+              ["DOI", "site", "sample", "spot_id", "phase_group", "mineral_raw", "Ni_wt%", "Fe_wt%", "S_wt%", "Co_wt%", "Cu_wt%", "Zn_wt%", "Total_wt%", "BDL_cols"],
+              filtered.map(r => [r.source_doi, r.site, r.sample, r.spot_id, r.phase_group, r.mineral_raw, r.Ni_wt ?? "", r.Fe_wt ?? "", r.S_wt ?? "", r.Co_wt ?? "", r.Cu_wt ?? "", r.Zn_wt ?? "", r.Total_wt ?? "", (r.bdl_elements || []).join("/")])
+            ),
+          }, `导出当前 ${filtered.length} 条 CSV`),
+          totalPages > 1 ? el("button", { type: "button", class: "ctrl-btn", disabled: page <= 0, onClick: () => { this.swPage = Math.max(0, page - 1); onRerender(); } }, "上一页") : null,
+          totalPages > 1 ? el("button", { type: "button", class: "ctrl-btn", disabled: page >= totalPages - 1, onClick: () => { this.swPage = Math.min(totalPages - 1, page + 1); onRerender(); } }, "下一页") : null
         )
       ),
-      el("div", { class: "data-table-wrap", style: "max-height:300px" },
+      el("div", { class: "notice-box info", style: "margin:0 0 8px;font-size:.8rem" },
+        el("strong", null, `原始来源：${sw.source_doi} (${sw.license}) — `), sw.caveat, " 点击下方任意矿相标签即可实时切换筛选表格数据。"
+      ),
+      el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px" },
+        el("button", {
+          type: "button",
+          class: `ctrl-btn${this.swPhaseFilter === "ALL" ? " active" : ""}`,
+          style: "font-size:.74rem;padding:3px 9px",
+          onClick: () => { this.swPhaseFilter = "ALL"; this.swPage = 0; onRerender(); },
+        }, `全部矿相 (${swRecs.length})`),
+        ...phaseEntries.map(([ph, cnt]) =>
+          el("button", {
+            type: "button",
+            class: `ctrl-btn${this.swPhaseFilter === ph ? " active" : ""}`,
+            style: "font-size:.74rem;padding:3px 9px",
+            onClick: () => { this.swPhaseFilter = (this.swPhaseFilter === ph ? "ALL" : ph); this.swPage = 0; onRerender(); },
+          }, `${ph}: ${cnt}`)
+        )
+      ),
+      el("div", { class: "data-table-wrap", style: "max-height:320px" },
         el("table", { class: "dark-table", style: "font-size:.78rem" },
           el("thead", null, el("tr", null, ...["测点", "矿相分类", "Ni (wt%)", "Fe (wt%)", "S (wt%)", "Co (wt%)", "Cu (wt%)", "总量 (%)", "低于检出限 (<LOD)"].map(h => el("th", null, h)))),
-          el("tbody", null, ...swRecs.slice(0, 60).map(r =>
+          el("tbody", null, ...slice.map(r =>
             el("tr", null,
               el("td", null, el("code", null, r.spot_id)),
               el("td", null, el("strong", { style: r.phase_group.includes("awaruite") ? "color:#6af1c8" : "" }, r.phase_group)),
@@ -9460,16 +9454,55 @@ const CouplingView = {
         )
       ),
       el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:10px" },
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "Zenodo 6035032 · Lucky Strike & 全球 MOR 矿床"), el("span", { class: "kpi-mini-val" }, `MOR 汇集 ${ls22.n_mor_compilation || 0} 条 · LS 原位 δ³⁴S ${ls22.n_ls_d34s || 0} 条`), el("span", { style: "font-size:.75rem;color:var(--text-muted)" }, "Sánchez Mora et al. (2022) CC-BY-4.0")),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "PANGAEA 超基性碳酸盐与亚特兰蒂斯团簇同位素"), el("span", { class: "kpi-mini-val" }, `Logatchev ${ucarb.logatchev_n || 0} 条 · IODP 357 脉体/碳 ${((ucarb.atlantis_aragonite_n || 0) + (ucarb.atlantis_calcite_n || 0) + (ucarb.atlantis_carbon_n || 0))} 条`), el("span", { style: "font-size:.75rem;color:var(--text-muted)" }, "Eickmann 2009 + PANGAEA 935357/935358/935278"))
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "Lucky Strike & 全球 MOR 矿床汇总"), el("span", { class: "kpi-mini-val" }, `MOR 汇集 ${ls22.n_mor_compilation || 0} 条 · LS 原位 δ³⁴S ${ls22.n_ls_d34s || 0} 条`), el("span", { style: "font-size:.75rem;color:var(--text-muted)" }, "Sánchez Mora et al. (2022) CC-BY-4.0")),
+        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "超基性碳酸盐与亚特兰蒂斯团簇同位素"), el("span", { class: "kpi-mini-val" }, `Logatchev ${ucarb.logatchev_n || 0} 条 · 亚特兰蒂斯脉体/碳 ${((ucarb.atlantis_aragonite_n || 0) + (ucarb.atlantis_calcite_n || 0) + (ucarb.atlantis_carbon_n || 0))} 条`), el("span", { style: "font-size:.75rem;color:var(--text-muted)" }, "Eickmann 2009 + 公开团簇同位素原表"))
       )
-    ) : null;
+    );
+  },
 
+  renderRedoxPhase(host, cm) {
+    const rd = cm.redox_phase_diagram || {};
+    const pts = rd.vent_points || [];
+    if (this.showPhaseOverlay === undefined) this.showPhaseOverlay = true;
+    const svg = this.buildRedoxPhaseSVG(rd, this.showPhaseOverlay);
+
+    const card = el("div", { class: "card" },
+      el("div", { class: "card-head" },
+        el("h3", null, "实测流体 log₁₀ m(H₂) vs log₁₀ m(ΣH₂S) 分布（浓度坐标与热力学相界解耦展示）"),
+        el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" },
+          el("label", { class: "chk", style: "font-size:.82rem" },
+            el("input", { type: "checkbox", checked: this.showPhaseOverlay, onChange: e => { this.showPhaseOverlay = e.target.checked; this.renderRedoxPhase(host, cm); } }),
+            "叠加 300 °C / 50 MPa 示意相界（仅示意）"
+          ),
+          el("button", { class: "ctrl-btn", onClick: () => Dialogs.openChartViewer("log₁₀ m(H₂) vs log₁₀ m(ΣH₂S) 实测分布", svg, { note: rd.domain_caveat }) }, "放大 / 导出图"),
+          el("button", {
+            class: "ctrl-btn",
+            onClick: () => exportCSV("luca_h2_h2s_redox_vents.csv",
+              ["热液区ID", "热液区", "宿主岩", "采用类型", "样品数", "log10_H2_mol_kg", "log10_H2S_mol_kg", "H2中位数_umol_kg", "H2S中位数_mmol_kg", "T中位数_C", "pH中位数", "Fe中位数_umol_kg", "位于150_400C域内"],
+              pts.map(p => [p.vent_id, p.vent_name, p.host_rock_zh, p.stype_used, p.n_samples, p.log10_H2_mol, p.log10_H2S_mol, p.H2_umol_med, p.H2S_mmol_med, p.T_med ?? "", p.pH_med ?? "", p.Fe_umol_med ?? "", p.in_300C_domain ? "是" : "否(低温/越域)"])
+            ),
+          }, "导出 CSV")
+        )
+      ),
+      el("div", { class: "notice-box", style: "margin:0 0 10px" },
+        el("strong", null, "浓度 vs 活度严格区分（适用条件声明）："),
+        "本图展示实测总浓度 log₁₀ m(H₂) 与 log₁₀ m(ΣH₂S)（mol/kg），不将各热液区定量归入单一温压稳定域。叠加的示意相界（黄虚线 Py/Po、紫虚线 Po/Mag 与 Py/Mag）仅对应 ",
+        el("strong", null, "T = 300 °C、P = 50 MPa、水相中性物种 H₂(aq)/H₂S(aq) 参考条件（参考：Klein & Bach 2009 / Kawasumi & Chiba 2017）"),
+        "，适用域限定于 150–400 °C 高温系统；低温碱性体系（如 Lost City，以空心虚线圈标出）超出该温压与物种适用范围（强碱下 HS⁻ 主导），严禁直接套用 300 °C 相界。",
+        rd.domain_caveat ? ` ${rd.domain_caveat}` : ""
+      ),
+      (() => { const fr = el("div", { class: "svg-frame" }, svg); attachSVGZoomPan(svg, fr); return fr; })(),
+      el("p", { class: "card-sub", style: "margin:8px 0 0;font-size:.78rem" },
+        `参考文献：${(rd.citations || []).join("；")}。点击图中任意热液区圆点可查看并跳转至该热液区。空心虚线圈表示中位温度不在 150–400 °C 范围内（如 Lost City，不可套用 300 °C 相界）。`
+      )
+    );
+    const swCard = this.buildSchwarzenbachCard(cm, () => this.renderRedoxPhase(host, cm));
     host.replaceChildren(...[card, swCard].filter(Boolean));
   },
 
-  buildRedoxPhaseSVG(rd, showOverlay = false) {
-    const W = 790, H = 446, ml = 68, mr = 172, mt = 36, mb = 52;
+  buildRedoxPhaseSVG(rd, showOverlay = true) {
+    const pal = typeof themePalette === "function" ? themePalette() : { isLight: false, bg: "#07141c", grid: "#183645", axis: "#4b6472", text: "#e6f1f3", textMuted: "#a6bec8" };
+    const W = 790, H = 446, ml = 68, mr = 178, mt = 36, mb = 52;
     const pw = W - ml - mr, ph = H - mt - mb;
     const ptsRaw = rd.vent_points || [];
     const dataMinX = ptsRaw.length ? Math.min(...ptsRaw.map(p => p.log10_H2_mol)) : -5.2;
@@ -9484,55 +9517,72 @@ const CouplingView = {
     const yMap = y => mt + ph - ((y - yMin) / (yMax - yMin)) * ph;
 
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: "max-height:455px" });
-    svg.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "#07141c", rx: 8 }));
-    svg.appendChild(svgEl("text", { x: ml, y: 22, fill: "#e6f1f3", "font-size": 12.0, "font-weight": 600 }, showOverlay ? "log₁₀ m(H₂) vs log₁₀ m(ΣH₂S)（全量 54 区 · 含 300 °C / 50 MPa 示意线）" : "MARHYS 实测热液区中位浓度：log₁₀ m(H₂) vs log₁₀ m(ΣH₂S)（全量 54 区无裁剪）"));
+    const clipId = `redox-clip-${Math.random().toString(36).slice(2, 7)}`;
+    const defs = svgEl("defs");
+    defs.appendChild(svgEl("clipPath", { id: clipId }, svgEl("rect", { x: ml, y: mt, width: pw, height: ph })));
+    svg.appendChild(defs);
+
+    svg.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg, rx: 8 }));
+    svg.appendChild(svgEl("text", { x: ml, y: 22, fill: pal.text, "font-size": 12.0, "font-weight": 600 }, showOverlay ? "log₁₀ m(H₂) vs log₁₀ m(ΣH₂S)（全量 54 区 · 叠加 300 °C / 50 MPa 示意相界）" : "实测热液区中位浓度：log₁₀ m(H₂) vs log₁₀ m(ΣH₂S)（全量 54 区 · 未叠加相界）"));
 
     // Grid
     for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
       const px = xMap(x);
-      svg.appendChild(svgEl("line", { x1: px, y1: mt, x2: px, y2: mt + ph, stroke: "#183645" }));
-      svg.appendChild(svgEl("text", { x: px, y: mt + ph + 18, fill: "#a6bec8", "font-size": 10.5, "text-anchor": "middle" }, String(x)));
+      svg.appendChild(svgEl("line", { x1: px, y1: mt, x2: px, y2: mt + ph, stroke: pal.grid }));
+      svg.appendChild(svgEl("text", { x: px, y: mt + ph + 18, fill: pal.textMuted, "font-size": 10.5, "text-anchor": "middle" }, String(x)));
     }
     for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y++) {
       const py = yMap(y);
-      svg.appendChild(svgEl("line", { x1: ml, y1: py, x2: ml + pw, y2: py, stroke: "#183645" }));
-      svg.appendChild(svgEl("text", { x: ml - 8, y: py + 4, fill: "#a6bec8", "font-size": 10.5, "text-anchor": "end" }, String(y)));
+      svg.appendChild(svgEl("line", { x1: ml, y1: py, x2: ml + pw, y2: py, stroke: pal.grid }));
+      svg.appendChild(svgEl("text", { x: ml - 8, y: py + 4, fill: pal.textMuted, "font-size": 10.5, "text-anchor": "end" }, String(y)));
     }
-    svg.appendChild(svgEl("text", { x: ml + pw / 2, y: H - 10, fill: "#e6f1f3", "font-size": 11.5, "text-anchor": "middle" }, "log₁₀ m(H₂) [mol/kg]  （向右还原性增强 →）"));
-    svg.appendChild(svgEl("text", { x: 18, y: mt + ph / 2, fill: "#e6f1f3", "font-size": 11.5, "text-anchor": "middle", transform: `rotate(-90 18 ${mt + ph / 2})` }, "log₁₀ m(ΣH₂S) [mol/kg]  （向上富硫 →）"));
+    svg.appendChild(svgEl("rect", { x: ml, y: mt, width: pw, height: ph, fill: "none", stroke: pal.axis }));
+    svg.appendChild(svgEl("text", { x: ml + pw / 2, y: H - 10, fill: pal.text, "font-size": 11.5, "text-anchor": "middle" }, "log₁₀ m(H₂) [mol/kg]  （向右还原性增强 →）"));
+    svg.appendChild(svgEl("text", { x: 18, y: mt + ph / 2, fill: pal.text, "font-size": 11.5, "text-anchor": "middle", transform: `rotate(-90 18 ${mt + ph / 2})` }, "log₁₀ m(ΣH₂S) [mol/kg]  （向上富硫 →）"));
 
+    const colPyPo = pal.isLight ? "#b45309" : "#ffc27a";
+    const colPoMag = pal.isLight ? "#7c3aed" : "#c5a3f2";
+    const colAw = pal.isLight ? "#0f766e" : "#45C9B0";
     const b = rd.boundaries_300C_50MPa || {};
     if (showOverlay) {
+      const bGroup = svgEl("g", { "clip-path": `url(#${clipId})` });
       if (b.awaruite_domain_box) {
         const a = b.awaruite_domain_box;
-        svg.appendChild(svgEl("rect", {
+        bGroup.appendChild(svgEl("rect", {
           x: xMap(a.x_min), y: yMap(a.y_max), width: xMap(a.x_max) - xMap(a.x_min), height: yMap(a.y_min) - yMap(a.y_max),
-          fill: "rgba(69,201,176,0.08)", stroke: "#45C9B0", "stroke-width": 1, "stroke-dasharray": "4 3", rx: 4,
+          fill: pal.isLight ? "rgba(15,118,110,0.09)" : "rgba(69,201,176,0.09)", stroke: colAw, "stroke-width": 1.1, "stroke-dasharray": "4 3", rx: 4,
         }));
-        svg.appendChild(svgEl("text", { x: xMap((a.x_min + a.x_max) / 2), y: yMap(a.y_min) - 10, fill: "#45C9B0", "font-size": 9.8, "text-anchor": "middle" }, "Awaruite (Ni₃Fe) 示意强还原低硫域"));
+        bGroup.appendChild(svgEl("text", { x: xMap((a.x_min + a.x_max) / 2), y: yMap(a.y_min) - 10, fill: colAw, "font-size": 9.4, "text-anchor": "middle", "font-weight": 600 }, "Awaruite (Ni₃Fe) 域"));
       }
-      const drawBoundary = (pts, stroke, dash = "6 4") => {
+      const drawBoundary = (pts, stroke, dash = "6 4", lbl = "") => {
         if (!pts || pts.length < 2) return;
-        svg.appendChild(svgEl("line", {
-          x1: xMap(pts[0][0]), y1: yMap(pts[0][1]), x2: xMap(pts[1][0]), y2: yMap(pts[1][1]),
-          stroke, "stroke-width": 1.6, "stroke-dasharray": dash,
+        const x1 = xMap(pts[0][0]), y1 = yMap(pts[0][1]), x2 = xMap(pts[1][0]), y2 = yMap(pts[1][1]);
+        bGroup.appendChild(svgEl("line", {
+          x1, y1, x2, y2, stroke, "stroke-width": 2.0, "stroke-dasharray": dash,
         }));
+        if (lbl) {
+          bGroup.appendChild(svgEl("text", {
+            x: (x1 + x2) / 2 + 4, y: (y1 + y2) / 2 - 6,
+            fill: stroke, "font-size": 9.3, "font-weight": 700,
+          }, lbl));
+        }
       };
-      drawBoundary(b.pyrite_pyrrhotite, "#E7B85A");
-      drawBoundary(b.pyrrhotite_magnetite, "#70B9F4");
-      drawBoundary(b.pyrite_magnetite, "#70B9F4");
+      drawBoundary(b.pyrite_pyrrhotite, colPyPo, "6 4", "Py / Po");
+      drawBoundary(b.pyrrhotite_magnetite, colPoMag, "6 4", "Po / Mag");
+      drawBoundary(b.pyrite_magnetite, colPoMag, "4 3", "Py / Mag");
 
       [
-        [b.pyrite_label_pos, "#E7B85A"],
-        [b.pentlandite_label_pos, "#45C9B0"],
-        [b.magnetite_label_pos, "#70B9F4"],
+        [b.pyrite_label_pos, colPyPo],
+        [b.pentlandite_label_pos, colAw],
+        [b.magnetite_label_pos, colPoMag],
       ].forEach(([pos, col]) => {
         if (!pos) return;
-        svg.appendChild(svgEl("text", { x: xMap(pos.x), y: yMap(pos.y), fill: col, "font-size": 10.2, opacity: 0.9 }, pos.label));
+        bGroup.appendChild(svgEl("text", { x: xMap(pos.x), y: yMap(pos.y), fill: col, "font-size": 10.0, opacity: 0.92, "font-weight": 600 }, pos.label));
       });
+      svg.appendChild(bGroup);
     }
 
-    // Plot authentic MARHYS vent points (smaller crisp dots + anti-overlap dispersion + label de-collision)
+    // Plot authentic vent points (smaller crisp dots + anti-overlap dispersion + label de-collision)
     const highlightNames = new Set(["Rainbow", "Lost City", "Logatchev-1", "Von Damm", "Kairei Field", "TAG", "Beebe", "Lucky Strike", "Broken Spur", "Main Endeavour Field"]);
     const phasePts = (rd.vent_points || []).map(p => ({
       ...p,
@@ -9552,7 +9602,7 @@ const CouplingView = {
       const circle = makeDataPtShape("circle", cx, cy, r, {
         fill: p.in_300C_domain ? col : "none",
         "fill-opacity": 0.78,
-        stroke: p.in_300C_domain ? "#080f20" : col,
+        stroke: p.in_300C_domain ? pal.bg : col,
         "stroke-width": p.in_300C_domain ? 0.65 : 1.4,
         "stroke-dasharray": p.in_300C_domain ? "" : "2.5 1.8",
         style: "cursor:pointer",
@@ -9576,27 +9626,32 @@ const CouplingView = {
           if (Math.abs(prev.x - cx) < 62 && Math.abs(prev.y - ly) < 10.5) ly += 10.5;
         }
         usedLbl.push({ x: cx, y: ly });
-        svg.appendChild(svgEl("text", { class: "data-lbl", "data-bfs": "9.0", x: cx + r + 3, y: ly, fill: "#e7edf5", "font-size": 9.0 }, p.vent_name));
+        svg.appendChild(svgEl("text", { class: "data-lbl", "data-bfs": "9.0", x: cx + r + 3, y: ly, fill: pal.text, "font-size": 9.0 }, p.vent_name));
       }
     });
 
     // Right legend (placed cleanly below top-right zoom HUD at y=58)
     let ly = mt + 24;
-    svg.appendChild(svgEl("text", { x: ml + pw + 12, y: ly, fill: "#cbd5e1", "font-size": 10.5, "font-weight": 600 }, "宿主岩分类"));
+    svg.appendChild(svgEl("text", { x: ml + pw + 12, y: ly, fill: pal.text, "font-size": 10.5, "font-weight": 600 }, "宿主岩分类"));
     HOST_ROCK_ORDER.slice(0, 6).forEach(([cat, lbl]) => {
       ly += 20;
       svg.appendChild(svgEl("circle", { cx: ml + pw + 18, cy: ly - 3, r: 4.5, fill: COLORS.hostRock[cat] }));
-      svg.appendChild(svgEl("text", { x: ml + pw + 28, y: ly + 1, fill: "#bbc9dc", "font-size": 10 }, lbl));
+      svg.appendChild(svgEl("text", { x: ml + pw + 28, y: ly + 1, fill: pal.textMuted, "font-size": 10 }, lbl));
     });
     ly += 28;
     svg.appendChild(svgEl("circle", { cx: ml + pw + 18, cy: ly - 3, r: 5, fill: "none", stroke: "#72c7c8", "stroke-width": 2, "stroke-dasharray": "3 2" }));
-    svg.appendChild(svgEl("text", { x: ml + pw + 28, y: ly + 1, fill: "#ffc27a", "font-size": 9.6 }, "虚线圈：T<150°C 越域"));
-    ly += 22;
-    svg.appendChild(svgEl("line", { x1: ml + pw + 12, y1: ly - 3, x2: ml + pw + 26, y2: ly - 3, stroke: "#ffc27a", "stroke-width": 1.6, "stroke-dasharray": "5 3" }));
-    svg.appendChild(svgEl("text", { x: ml + pw + 30, y: ly + 1, fill: "#ffc27a", "font-size": 9.5 }, "Py / Po 示意相界"));
-    ly += 18;
-    svg.appendChild(svgEl("line", { x1: ml + pw + 12, y1: ly - 3, x2: ml + pw + 26, y2: ly - 3, stroke: "#c5a3f2", "stroke-width": 1.6, "stroke-dasharray": "5 3" }));
-    svg.appendChild(svgEl("text", { x: ml + pw + 30, y: ly + 1, fill: "#c5a3f2", "font-size": 9.5 }, "Po / Mag 示意相界"));
+    svg.appendChild(svgEl("text", { x: ml + pw + 28, y: ly + 1, fill: colPyPo, "font-size": 9.5 }, "虚线圈：T<150°C 越域"));
+    if (showOverlay) {
+      ly += 22;
+      svg.appendChild(svgEl("line", { x1: ml + pw + 12, y1: ly - 3, x2: ml + pw + 26, y2: ly - 3, stroke: colPyPo, "stroke-width": 2.0, "stroke-dasharray": "5 3" }));
+      svg.appendChild(svgEl("text", { x: ml + pw + 30, y: ly + 1, fill: colPyPo, "font-size": 9.5 }, "Py / Po 示意相界"));
+      ly += 19;
+      svg.appendChild(svgEl("line", { x1: ml + pw + 12, y1: ly - 3, x2: ml + pw + 26, y2: ly - 3, stroke: colPoMag, "stroke-width": 2.0, "stroke-dasharray": "5 3" }));
+      svg.appendChild(svgEl("text", { x: ml + pw + 30, y: ly + 1, fill: colPoMag, "font-size": 9.5 }, "Po/Mag · Py/Mag 相界"));
+    } else {
+      ly += 22;
+      svg.appendChild(svgEl("text", { x: ml + pw + 12, y: ly + 1, fill: pal.textMuted, "font-size": 9.2 }, "相界已隐藏（可勾选上方叠加）"));
+    }
 
     return svg;
   },
@@ -9667,54 +9722,7 @@ const CouplingView = {
         )
       )
     );
-    // Newly ingested Schwarzenbach 2021 (Zenodo 4700157, 251 spots: Awaruite Ni3Fe & Pentlandite) + Lucky Strike δ34S (58) + Logatchev/Atlantis carbonates (375)
-    const sw = cm.schwarzenbach_2021_emp || {};
-    const swRecs = sw.records || [];
-    const ls22 = (cm.additional_open_compilations || {}).lucky_strike_mor_2022 || {};
-    const ucarb = (cm.additional_open_compilations || {}).ultramafic_carbonate_isotopes || {};
-    const swCard = swRecs.length ? el("div", { class: "card" },
-      el("div", { class: "card-head" },
-        el("h3", null, `蛇纹岩铁镍合金（Awaruite Ni₃Fe）与镍黄铁矿微区电子探针扩展库（Schwarzenbach et al., 2021 · ${swRecs.length} 条）`),
-        el("button", {
-          class: "ctrl-btn",
-          onClick: () => exportCSV("schwarzenbach2021_serpentinite_awaruite_pentlandite_epma.csv",
-            ["DOI", "site", "sample", "spot_id", "phase_group", "mineral_raw", "Ni_wt%", "Fe_wt%", "S_wt%", "Co_wt%", "Cu_wt%", "Zn_wt%", "Total_wt%", "BDL_cols"],
-            swRecs.map(r => [r.source_doi, r.site, r.sample, r.spot_id, r.phase_group, r.mineral_raw, r.Ni_wt ?? "", r.Fe_wt ?? "", r.S_wt ?? "", r.Co_wt ?? "", r.Cu_wt ?? "", r.Zn_wt ?? "", r.Total_wt ?? "", (r.bdl_elements || []).join("/")])
-          ),
-        }, `导出 ${swRecs.length} 条微区 CSV`)
-      ),
-      el("div", { class: "notice-box info", style: "margin:0 0 8px;font-size:.8rem" },
-        el("strong", null, `数据源：Zenodo ${sw.source_doi} (${sw.license}) — `), sw.caveat
-      ),
-      el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px" },
-        ...Object.entries(sw.phase_counts || {}).slice(0, 9).map(([ph, cnt]) =>
-          el("span", { class: ph.includes("awaruite") ? "badge badge-accent" : "badge" }, `${ph}: ${cnt}`)
-        )
-      ),
-      el("div", { class: "data-table-wrap", style: "max-height:300px" },
-        el("table", { class: "dark-table", style: "font-size:.78rem" },
-          el("thead", null, el("tr", null, ...["测点", "矿相分类", "Ni (wt%)", "Fe (wt%)", "S (wt%)", "Co (wt%)", "Cu (wt%)", "总量 (%)", "低于检出限 (<LOD)"].map(h => el("th", null, h)))),
-          el("tbody", null, ...swRecs.slice(0, 60).map(r =>
-            el("tr", null,
-              el("td", null, el("code", null, r.spot_id)),
-              el("td", null, el("strong", { style: r.phase_group.includes("awaruite") ? "color:#6af1c8" : "" }, r.phase_group)),
-              el("td", { style: (r.Ni_wt || 0) > 60 ? "color:#6af1c8;font-weight:700" : "" }, fmtNum(r.Ni_wt, 2)),
-              el("td", null, fmtNum(r.Fe_wt, 2)),
-              el("td", null, fmtNum(r.S_wt, 2)),
-              el("td", { style: (r.Co_wt || 0) >= 1.0 ? "color:#ffc27a;font-weight:700" : "" }, fmtNum(r.Co_wt, 2)),
-              el("td", null, fmtNum(r.Cu_wt, 2)),
-              el("td", null, fmtNum(r.Total_wt, 2)),
-              el("td", { style: "color:var(--text-muted);font-size:.74rem" }, (r.bdl_elements || []).join(", ") || "—")
-            )
-          ))
-        )
-      ),
-      el("div", { class: "kpi-mini-grid", style: "grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:10px" },
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "Zenodo 6035032 · Lucky Strike & 全球 MOR 矿床"), el("span", { class: "kpi-mini-val" }, `MOR 汇集 ${ls22.n_mor_compilation || 0} 条 · LS 原位 δ³⁴S ${ls22.n_ls_d34s || 0} 条`), el("span", { style: "font-size:.75rem;color:var(--text-muted)" }, "Sánchez Mora et al. (2022) CC-BY-4.0")),
-        el("div", { class: "kpi-mini" }, el("span", { class: "kpi-mini-label" }, "PANGAEA 超基性碳酸盐与亚特兰蒂斯团簇同位素"), el("span", { class: "kpi-mini-val" }, `Logatchev ${ucarb.logatchev_n || 0} 条 · IODP 357 脉体/碳 ${((ucarb.atlantis_aragonite_n || 0) + (ucarb.atlantis_calcite_n || 0) + (ucarb.atlantis_carbon_n || 0))} 条`), el("span", { style: "font-size:.75rem;color:var(--text-muted)" }, "Eickmann 2009 + PANGAEA 935357/935358/935278"))
-      )
-    ) : null;
-
+    const swCard = this.buildSchwarzenbachCard(cm, () => this.renderMicroprobe(host, cm));
     host.replaceChildren(...[card, swCard].filter(Boolean));
   },
 
