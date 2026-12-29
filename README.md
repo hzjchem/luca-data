@@ -1,8 +1,8 @@
-# guasstasp's LUCA data · 海底热液与蛇纹石化科研整合库
+# guasstasp's LUCA data · 行星水、深地挥发分、矿物水岩反应与生命的化学起源科研数据库 (R9.0 AI-Ready Edition)
 
 🌐 **线上公网访问（GitHub Pages）**：https://hzjchem.github.io/luca-data/
 
-本站点是一个**纯前端、无后端、可完全离线运行**的学术科研数据库网站，面向海底热液、蛇纹石化、水岩反应–过渡金属迁移耦合与早期生命起源（LUCA）研究及可解释机器学习分析。系统整合了全球海底热液空间分布、0–1000 Ma GPlates 全球板块重建与古地理演化、喷口流体化学（含未合并记录与检出限 BDL 原值）、海底块状硫化物矿床与电子探针实测数据、热液–海水混合模型对照数据、IODP 357 蛇纹岩深海钻探、InterRidge 官方热液生物记录，以及经强相关初审与结构化摘要抽取的文献与专利知识库。
+本站点是一个**纯前端、无后端、遵循 MLCommons Croissant 1.0 标准且可完全离线运行**的跨尺度 AI for Science 科研数据库网站，围绕“**水如何进入一颗行星、储存在矿物晶格、驱动蛇纹石化水岩反应并孕育前生物分子**”构建。系统融合了全球海底热液空间分布、0–1000 Ma GPlates 全球板块重建、喷口流体化学与块状硫化物、地球深部矿物与熔体挥发分大库、64 种地幔/俯冲带/热液矿物三维实测晶胞（COD CIF，不含沸石）、矿物–熔体挥发分分配系数与氢晶格扩散动力学、65 种生命起源核心前生物分子化学信息学图谱（PubChem 核碱基/氨基酸/rTCA 中间体）、多体系稳定与团簇同位素、太阳系与 JWST 系外行星大气挥发分光谱基准，以及基于 `TabPFN-v2`（*Nature* 2025）、`TabICL-v2`（2026）与 `CHGNet` 三维晶体图预训练大模型的物理状态方程残差微调基准（`PhysCrystal-TabPFN★` / `Thermo-TabPFN★`）。视觉配色遵循 *Science* (2026, `10.1126/science.adt3130`) 学术色彩体系。
 
 ## 一、数据底座、来源与许可证
 
@@ -22,6 +22,7 @@
 | 公开专利文献强相关库 | 2026-12 | 42 项核验公开专利（蛇纹石化产氢固碳、地质氢、深海气密采样器、高压生物反应器与 SMS 矿床） | 公共领域政府专利文献 | `patents.google.com` |
 | Peter Bird PB2002 Plate Boundaries | 2003 (`fraxen/tectonicplates`) | 1,687 条洋中脊 / 海沟 / 转换断层矢量线 | ODC-By 1.0 | `10.1029/2001GC000252` |
 | Natural Earth Land & Bathymetry | 50m / 10m | 陆地海岸线 + 200m / 2000m / 6000m / 8000m 深海等深线 | Public Domain | `naturalearthdata.com` |
+| R9.0 跨尺度扩展与 AI4S 预训练基准层 | 2026.12.R9 | 64 种 COD 三维矿物晶胞 CIF + 34 组矿物–熔体分配系数 + 16 组氢扩散动力学 + 65 种 PubChem 前生物分子图谱 (3,799 条有机实测) + 58,940 条岩石挥发分主库 + 142,687 条同位素主库 + 9,948 张原文献表 + 129,274 唯一 DOI + 9 颗 JWST 系外大气光谱基准 + 1,000 条分层随机抽样质检审计 + Croissant 1.0 元数据 | CC-BY-NC-SA-4.0 / CC-BY-4.0 | COD / PubChem / PANGAEA / EuropePMC / Zenodo / NASA |
 
 ## 二、目录结构
 

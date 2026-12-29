@@ -1,12 +1,12 @@
 {
   "site_name": "guasstasp's LUCA data",
-  "build_version": "2026.12.R5",
+  "build_version": "2026.12.R9",
   "built_at": "2026-12-29",
-  "built_at_iso": "2026-12-29T07:41:55Z",
-  "build_sha256": "4a88697722bfc1bf509753492f937fdfdd19593f755b9bb158c255b33ba1054d",
+  "built_at_iso": "2026-12-29T13:54:25Z",
+  "build_sha256": "decf949981781b28be3b3d13b43f9cbf62aadda1e60c0007a55de5f7bc5278d2",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 5435523,
-  "all_total_bytes": 10304431,
+  "boot_total_bytes": 5646212,
+  "all_total_bytes": 11701939,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -95,14 +95,14 @@
     "ml_readiness": {
       "tier": "boot",
       "desc": "机器学习数据就绪度审计统计",
-      "raw_bytes": 6930,
-      "gz_bytes": 2062,
-      "gz_sha256": "b3fc072b561cab780a678a3634dfecea801a20d2b65adf6ebeed208a211832df",
+      "raw_bytes": 12085,
+      "gz_bytes": 2304,
+      "gz_sha256": "9e9cb2bdb02bbac5057605be900780ba5e5d97349aab21445747a456d7892de2",
       "parts": [
         {
           "file": "data/ml_readiness.json.gz.part0",
-          "bytes": 2062,
-          "sha256": "b3fc072b561cab780a678a3634dfecea801a20d2b65adf6ebeed208a211832df"
+          "bytes": 2304,
+          "sha256": "9e9cb2bdb02bbac5057605be900780ba5e5d97349aab21445747a456d7892de2"
         }
       ]
     },
@@ -333,14 +333,14 @@
     "molecules_db": {
       "tier": "boot",
       "desc": "生命小分子长表、同一样品共测矩阵、Von Damm 甲酸–Mg 混合与候选关联表",
-      "raw_bytes": 5452021,
-      "gz_bytes": 334204,
-      "gz_sha256": "9297544409fc90301894e6d66d55b111072f9fe6dce879141e4be378c1566a68",
+      "raw_bytes": 5512752,
+      "gz_bytes": 346982,
+      "gz_sha256": "1b4180c3c5be5190174dd56493b21d46fcd371f28a8a78e0ff096027e6e2fddd",
       "parts": [
         {
           "file": "data/molecules_db.json.gz.part0",
-          "bytes": 334204,
-          "sha256": "9297544409fc90301894e6d66d55b111072f9fe6dce879141e4be378c1566a68"
+          "bytes": 346982,
+          "sha256": "1b4180c3c5be5190174dd56493b21d46fcd371f28a8a78e0ff096027e6e2fddd"
         }
       ]
     },
@@ -375,14 +375,14 @@
     "earth_volatiles": {
       "tier": "boot",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 8202955,
-      "gz_bytes": 940061,
-      "gz_sha256": "77ca220b0a017f4171fb9767c4bf6983b8f406ccb28077740a64b1aea94d1029",
+      "raw_bytes": 8916884,
+      "gz_bytes": 976318,
+      "gz_sha256": "cf6ae0e85e182653ff114f79c152f5b048c27c657d5d3b3843755830f2b7c48f",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 940061,
-          "sha256": "77ca220b0a017f4171fb9767c4bf6983b8f406ccb28077740a64b1aea94d1029"
+          "bytes": 976318,
+          "sha256": "cf6ae0e85e182653ff114f79c152f5b048c27c657d5d3b3843755830f2b7c48f"
         }
       ]
     },
@@ -431,28 +431,70 @@
     "lit_extracted_tables": {
       "tier": "boot",
       "desc": "LUCA-Data 原文献逐表实测数据抽取库（保留原表列名与原值写法）",
-      "raw_bytes": 16206161,
-      "gz_bytes": 2040989,
-      "gz_sha256": "702b9f1fa9792b92415915997f606e5afbcaeb74015232978ae7b3fa0643c8c1",
+      "raw_bytes": 17476180,
+      "gz_bytes": 2198610,
+      "gz_sha256": "f7c26f4905733e9aa2fa20166e0b7c8c3d7e24ac9562c94434c89c4bc8d3f6a5",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 2040989,
-          "sha256": "702b9f1fa9792b92415915997f606e5afbcaeb74015232978ae7b3fa0643c8c1"
+          "bytes": 2198610,
+          "sha256": "f7c26f4905733e9aa2fa20166e0b7c8c3d7e24ac9562c94434c89c4bc8d3f6a5"
         }
       ]
     },
     "expansion_ml_fits": {
       "tier": "boot",
       "desc": "LUCA-Data 全板块实测数据汇总、分组 CV 机器学习拟合与原始训练归档索引",
-      "raw_bytes": 89176,
-      "gz_bytes": 18595,
-      "gz_sha256": "b81d5764cf2ed5343813c5d5564b8b018eade2c97eefd8c9b3f4981ec4be1868",
+      "raw_bytes": 89129,
+      "gz_bytes": 18619,
+      "gz_sha256": "1ee3fc0c0255eafd46cd88ab64ad385147ca47c2480356757cfc889826d7d49f",
       "parts": [
         {
           "file": "data/expansion_ml_fits.json.gz.part0",
-          "bytes": 18595,
-          "sha256": "b81d5764cf2ed5343813c5d5564b8b018eade2c97eefd8c9b3f4981ec4be1868"
+          "bytes": 18619,
+          "sha256": "1ee3fc0c0255eafd46cd88ab64ad385147ca47c2480356757cfc889826d7d49f"
+        }
+      ]
+    },
+    "ai4s_smart_hub": {
+      "tier": "boot",
+      "desc": "AI4S 智能语义检索、1000 条分层随机抽样质检与 Croissant 架构总览",
+      "raw_bytes": 8522,
+      "gz_bytes": 3767,
+      "gz_sha256": "3ee3c619758bb1b1972879a585ef70c73aed7933e0e7c08b578cae17f3c41c7b",
+      "parts": [
+        {
+          "file": "data/ai4s_smart_hub.json.gz.part0",
+          "bytes": 3767,
+          "sha256": "3ee3c619758bb1b1972879a585ef70c73aed7933e0e7c08b578cae17f3c41c7b"
+        }
+      ]
+    },
+    "foundation_model_benchmarks": {
+      "tier": "lazy",
+      "desc": "TabPFN-v2 / TabICL-v2 / CHGNet 预训练基础大模型微调与物理残差评测基准",
+      "raw_bytes": 170357,
+      "gz_bytes": 12797,
+      "gz_sha256": "d8f8ec14c7119510133ddc1c91360cd258b242f06c901ee613259f7d65a73727",
+      "parts": [
+        {
+          "file": "data/foundation_model_benchmarks.json.gz.part0",
+          "bytes": 12797,
+          "sha256": "d8f8ec14c7119510133ddc1c91360cd258b242f06c901ee613259f7d65a73727"
+        }
+      ]
+    },
+    "croissant_metadata": {
+      "tier": "lazy",
+      "desc": "MLCommons Croissant 1.0 AI-Ready 数据集 JSON-LD 元数据",
+      "raw_bytes": 4051,
+      "gz_bytes": 1460,
+      "gz_sha256": "6e4cb9127162a375043f03037ccbfd683f74238541b97ae063fd18a3dd735203",
+      "parts": [
+        {
+          "file": "data/croissant_metadata.json.gz.part0",
+          "bytes": 1460,
+          "sha256": "6e4cb9127162a375043f03037ccbfd683f74238541b97ae063fd18a3dd735203"
         }
       ]
     },
@@ -571,28 +613,33 @@
     "volatiles_petrology_10k": {
       "tier": "lazy",
       "desc": "LUCA-Data 实测岩石与熔体挥发分大库（H₂O/CO₂/S/主量元素）",
-      "raw_bytes": 4812135,
-      "gz_bytes": 376110,
-      "gz_sha256": "b61f5cd75ec963f164379b5e356f293a2122f7b90a760f9dd73e5405350b7860",
+      "raw_bytes": 4864728,
+      "gz_bytes": 380919,
+      "gz_sha256": "53533588afbfcaf78c02387c8a4def140fb12dddd9cbb9997f6f4fb3ce464011",
       "parts": [
         {
           "file": "data/volatiles_petrology_10k.json.gz.part0",
-          "bytes": 376110,
-          "sha256": "b61f5cd75ec963f164379b5e356f293a2122f7b90a760f9dd73e5405350b7860"
+          "bytes": 380919,
+          "sha256": "53533588afbfcaf78c02387c8a4def140fb12dddd9cbb9997f6f4fb3ce464011"
         }
       ]
     },
     "literature_12k": {
       "tier": "lazy",
       "desc": "OpenAlex + 人工精核 11,599 篇唯一 DOI 六大支柱跨学科文献总库",
-      "raw_bytes": 6093625,
-      "gz_bytes": 2003018,
-      "gz_sha256": "811bdadac618a5e64adfb527799f395a846e77718eda211dd7c17d403d916003",
+      "raw_bytes": 9291300,
+      "gz_bytes": 3170771,
+      "gz_sha256": "c20a4159971f24b51700b66bbb441345efff7fd23e6ceaed357e2b146d25156d",
       "parts": [
         {
           "file": "data/literature_12k.json.gz.part0",
-          "bytes": 2003018,
-          "sha256": "811bdadac618a5e64adfb527799f395a846e77718eda211dd7c17d403d916003"
+          "bytes": 3000000,
+          "sha256": "6caa4a69671316792bb05aa29e55fbc4f7b03807267252ac28dff4a3f970566d"
+        },
+        {
+          "file": "data/literature_12k.json.gz.part1",
+          "bytes": 170771,
+          "sha256": "81a760c9146da7ccbc0c195ecf2ea1f34aa85828d5016cb967d71dd26e74248d"
         }
       ]
     }
