@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23081923' stroke='%2345C9B0' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2370B9F4'/%3E%3C/svg%3E">
 <title>guasstasp's LUCA data · 深地水循环、热液蛇纹石化、关键成矿稀土与油气盆地 AI4S 数据库</title>
@@ -527,6 +530,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 1040px) {
   .earth-twin-cockpit {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .earth-3d-viewport-col {
+    border-right: none;
+    border-bottom: 1px solid var(--border-map);
+  }
+  .earth-telemetry-dock {
+    max-height: none;
+    overflow-y: visible;
   }
 }
 .earth-3d-viewport-col {
@@ -2254,11 +2265,45 @@ function exportPNG(svgEl, filename, scale = 2) {
 
 /* ============================== 分块、校验、缓存与解压载入器 ============================== */
 const DataLoader = {
-  cacheName: "luca-data-cache-20261223c",
+  cacheName: "luca-data-cache-20261230-r113",
+  basePrefix: "",
+  remoteMirror: "https://hzjchem.github.io/luca-data/",
   pendingPromises: new Map(),
   failedKeys: new Set(),
   loadedBytes: 0,
   totalBootBytes: 0,
+  _fileArchiveProbed: false,
+
+  async purgeLegacyCaches() {
+    if (!("caches" in window)) return;
+    try {
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter(n => n.startsWith("luca-data-cache-") && n !== this.cacheName)
+          .map(n => caches.delete(n))
+      );
+    } catch (_) {}
+  },
+
+  async ensureFileProtocolReady() {
+    if (window.__LUCA_OFFLINE_ARCHIVE__ || this._fileArchiveProbed) return;
+    if (typeof location === "undefined" || location.protocol !== "file:") return;
+    this._fileArchiveProbed = true;
+    await new Promise(resolve => {
+      let settled = false;
+      const done = () => { if (!settled) { settled = true; resolve(); } };
+      const timer = setTimeout(done, 4500);
+      const s = document.createElement("script");
+      s.src = "offline_data.js";
+      s.onload = () => { clearTimeout(timer); done(); };
+      s.onerror = () => { clearTimeout(timer); done(); };
+      document.head.appendChild(s);
+    });
+    if (!window.__LUCA_OFFLINE_ARCHIVE__) {
+      this.basePrefix = this.remoteMirror;
+    }
+  },
 
   async sha256Hex(uint8) {
     if (!window.crypto || !window.crypto.subtle) return null;
@@ -2294,17 +2339,29 @@ const DataLoader = {
   },
 
   async fetchPartWithRetry(part, onProgress) {
-    // 1. Offline embedded archive (used when opened via file:// from offline ZIP)
-    if (window.__LUCA_OFFLINE_ARCHIVE__ && window.__LUCA_OFFLINE_ARCHIVE__.files[part.file]) {
+    if (typeof location !== "undefined" && location.protocol === "file:" && !window.__LUCA_OFFLINE_ARCHIVE__) {
+      await this.ensureFileProtocolReady();
+    }
+    // 1. Offline embedded archive (used when opened via file:// from local site/ or offline ZIP)
+    if (window.__LUCA_OFFLINE_ARCHIVE__ && window.__LUCA_OFFLINE_ARCHIVE__.files && window.__LUCA_OFFLINE_ARCHIVE__.files[part.file]) {
       const bytes = this.decodeBase64(window.__LUCA_OFFLINE_ARCHIVE__.files[part.file]);
       if (onProgress) onProgress(bytes.byteLength);
       return bytes;
     }
 
+    const effectivePrefix = (typeof location !== "undefined" && location.protocol === "file:")
+      ? this.remoteMirror
+      : this.basePrefix;
+    const shaTag = (part.sha256 || "").slice(0, 12);
+    const versionedUrl = `${effectivePrefix}${part.file}${shaTag ? `?v=${shaTag}` : ""}`;
+
     // 2. Cache Storage keyed by file + SHA-256 hash
-    const cacheKey = new URL(`${part.file}?sha=${part.sha256}`, location.href).href;
+    let cacheKey = versionedUrl;
+    try {
+      cacheKey = new URL(`${part.file}?sha=${part.sha256}`, effectivePrefix || location.href).href;
+    } catch (_) {}
     let cache = null;
-    if ("caches" in window) {
+    if ("caches" in window && (typeof location === "undefined" || location.protocol !== "file:")) {
       try {
         cache = await caches.open(this.cacheName);
         const hit = await cache.match(cacheKey);
@@ -2315,16 +2372,18 @@ const DataLoader = {
             if (onProgress) onProgress(buf.byteLength);
             return buf;
           }
+          try { await cache.delete(cacheKey); } catch (_) {}
         }
       } catch (_) { /* ignore cache storage failure in opaque origins */ }
     }
 
-    // 3. Network fetch with up to 4 retries and increasing backoff
-    const delays = [800, 1800, 3500, 6500];
+    // 3. Network fetch with cache-busting query + up to 4 retries and increasing backoff
+    const delays = [600, 1500, 3000, 5500];
     let lastErr = null;
     for (let attempt = 0; attempt <= delays.length; attempt++) {
       try {
-        const resp = await fetch(part.file, { cache: "no-store" });
+        const bustUrl = attempt === 0 ? versionedUrl : `${versionedUrl}${versionedUrl.includes("?") ? "&" : "?"}retry=${attempt}_${Date.now()}`;
+        const resp = await fetch(bustUrl, { cache: "no-store" });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const buf = new Uint8Array(await resp.arrayBuffer());
         const actualSha = await this.sha256Hex(buf);
@@ -2406,10 +2465,16 @@ const DataLoader = {
 
   async boot() {
     this.updateProgressUI("正在读取数据库清单…", 4);
-    if (window.__LUCA_OFFLINE_ARCHIVE__) {
+    this.purgeLegacyCaches();
+    await this.ensureFileProtocolReady();
+    if (window.__LUCA_OFFLINE_ARCHIVE__ && window.__LUCA_OFFLINE_ARCHIVE__.manifest) {
       state.manifest = window.__LUCA_OFFLINE_ARCHIVE__.manifest;
     } else {
-      const resp = await fetch("data/manifest.json", { cache: "no-store" });
+      const effectivePrefix = (typeof location !== "undefined" && location.protocol === "file:")
+        ? this.remoteMirror
+        : this.basePrefix;
+      const manifestUrl = `${effectivePrefix}data/manifest.json?t=${Date.now()}`;
+      const resp = await fetch(manifestUrl, { cache: "no-store" });
       if (!resp.ok) throw new Error(`清单读取失败：HTTP ${resp.status}`);
       state.manifest = await resp.json();
     }
@@ -2429,22 +2494,44 @@ const DataLoader = {
       const pct = (this.loadedBytes / this.totalBootBytes) * 100;
       this.updateProgressUI(`正在载入数据库 ${curMB.toFixed(2)} / ${totalMB} MB`, pct);
     };
-    const results = await Promise.allSettled(keys.map(k => this.loadDataset(k, onChunk)));
-    const failed = results.filter(r => r.status === "rejected");
+
+    const priorityOrder = ["vents", "geo_land", "geo_plates", "geo_bathymetry", "samples_core"];
+    const orderedKeys = [
+      ...priorityOrder.filter(k => keys.includes(k)),
+      ...keys.filter(k => !priorityOrder.includes(k)),
+    ];
+    const results = new Array(orderedKeys.length);
+    let cursor = 0;
+    const concurrency = Math.min(6, orderedKeys.length || 1);
+    await Promise.all(
+      Array.from({ length: concurrency }, async () => {
+        while (cursor < orderedKeys.length) {
+          const idx = cursor++;
+          try {
+            const val = await this.loadDataset(orderedKeys[idx], onChunk);
+            results[idx] = { status: "fulfilled", value: val };
+          } catch (reason) {
+            results[idx] = { status: "rejected", reason };
+          }
+        }
+      })
+    );
+
+    const failed = results.filter(r => r && r.status === "rejected");
     if (failed.length > 0) {
       this.updateProgressUI(
-        `部分数据下载中断（${failed.length} 项未完成），请点击顶栏「继续下载」仅补下未完成部分`,
+        `部分数据分片待续传（${failed.length} 项未完成，核心三维地球与已载入模块可正常浏览），点击顶栏「续传」即可补齐`,
         (this.loadedBytes / this.totalBootBytes) * 100,
         true
       );
       return false;
     }
-    const modeTag = window.__LUCA_OFFLINE_ARCHIVE__ ? "离线模式" : "SHA-256 校验通过 · 已写入本地缓存";
+    const modeTag = window.__LUCA_OFFLINE_ARCHIVE__ ? "本地免服务直读模式" : "SHA-256 校验通过 · 已写入本地缓存";
     this.updateProgressUI(`数据库载入完成（首屏 ${totalMB} MB，${modeTag}）`, 100);
     setTimeout(() => {
       const banner = document.getElementById("load-banner");
       if (banner && this.failedKeys.size === 0) banner.hidden = true;
-    }, 1800);
+    }, 1600);
     return true;
   },
 
@@ -2569,6 +2656,9 @@ const Router = {
       state.selectedVentId = params.get("id");
     }
     if (tab === "map") {
+      if (params.get("view") && ["3d", "dual", "2d"].includes(params.get("view")) && typeof MapView !== "undefined") {
+        MapView.displayMode = params.get("view");
+      }
       if (params.get("color")) state.filters.colorMode = params.get("color");
       if (params.has("ocean")) state.filters.ocean = params.get("ocean");
       if (params.has("tectonic")) state.filters.tectonic = params.get("tectonic");
@@ -5740,7 +5830,7 @@ const Earth3DCutawayView = {
   buildLiveBoreholeLogSVG(inf, pal) {
     const W = 340, H = 98, pL = 40, pR = 14, pT = 12, pB = 18;
     const maxD = this.probe.depthKm <= 15 ? 15 : (this.probe.depthKm <= 800 ? 800 : 6371);
-    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, style: `width:100%;height:auto;background:${pal.bg};border-radius:6px;cursor:crosshair` });
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, style: `width:100%;max-height:118px;height:auto;background:${pal.bg};border-radius:6px;cursor:crosshair` });
     svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
 
     const sy = d => pT + (Math.min(maxD, Math.max(0, d)) / maxD) * (H - pT - pB);
@@ -6071,7 +6161,8 @@ const Earth3DCutawayView = {
       ? "radial-gradient(circle at 50% 48%, #f7fbff 0%, #e4eff9 62%, #d2e2f0 100%)"
       : "radial-gradient(circle at 50% 48%, #0f2942 0%, #071423 58%, #02070f 100%)";
 
-    this.camera.position.set(0, 0, 4.38 / Math.max(0.68, this.zoom));
+    const aspectBoost = this.w < 1080 ? 1.13 : 1.0;
+    this.camera.position.set(0, 0, (4.38 * aspectBoost) / Math.max(0.68, this.zoom));
     this.camera.lookAt(0, 0, 0);
     this.pitchGroup.rotation.x = (this.pitchDeg * Math.PI) / 180;
     this.globeGroup.rotation.y = (this.yawDeg * Math.PI) / 180;
@@ -6161,10 +6252,10 @@ const Earth3DCutawayView = {
     // 3. Zero-Overlap, Zero-Clipping Peripheral Mineral Callouts Strictly OUTSIDE True Projected Globe Radius!
     const cx = this.w * 0.5;
     const trueGlobeR = this.computeExactScreenGlobeRadiusPx();
-    const availMargin = cx - trueGlobeR - 26;
+    const availMargin = cx - trueGlobeR - 20;
     if (availMargin < 118) return; // Screen too narrow for peripheral cards -> keep 3D globe 100% unobstructed!
 
-    const boxW = Math.min(208, Math.max(128, availMargin - 6));
+    const boxW = Math.min(226, Math.max(134, availMargin - 4));
     const maxPerSide = this.hudMode === "smart" ? 4 : 6;
     const leftItems = [], rightItems = [];
 
@@ -7321,6 +7412,7 @@ const MapView = {
         )
       );
 
+      this._applyDisplayMode = applyDisplayMode;
       setChildren(container, viewModeBar, map2dWrap);
       this.ctx = this.canvas.getContext("2d");
       this.bindEvents();
@@ -7330,6 +7422,7 @@ const MapView = {
         this.resizeObserver.observe(stage);
       }
     } else {
+      if (this._applyDisplayMode) this._applyDisplayMode(this.displayMode);
       const band3d = document.getElementById("earth-3d-fullbleed-band");
       if (band3d) {
         band3d.hidden = (state.tab !== "map") || (this.displayMode === "2d");
@@ -26753,11 +26846,15 @@ const App = {
       RelationsPanel.render();
     });
 
+    this.renderNav();
     try {
-      const ok = await DataLoader.boot();
-      if (ok) this.afterDataReady();
+      await DataLoader.boot();
+      if (!state.db.vents) state.db.vents = [];
+      this.afterDataReady();
     } catch (err) {
-      DataLoader.updateProgressUI(`启动载入异常：${err.message}`, 0, true);
+      DataLoader.updateProgressUI(`启动载入异常：${err.message}（已启用降级视图，可点击刷新或使用本地预览）`, 0, true);
+      if (!state.db.vents) state.db.vents = [];
+      this.afterDataReady();
     }
   },
 
