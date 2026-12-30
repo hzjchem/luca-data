@@ -8,10 +8,10 @@
   },
   "@type": "sc:Dataset",
   "name": "LUCA-Data: Planetary Water, Mantle Volatiles, Serpentinization, Critical Ore/REE Metallogeny, Petroleum Basins & Prebiotic Chemistry AI-Ready Benchmark",
-  "alternateName": "guasstasp's LUCA data (R10.0 Multi-Domain AI4S Edition)",
+  "alternateName": "guasstasp's LUCA data (R11.0 WebGL Physics & 2024-2026 Full-Spectrum AI4S Edition)",
   "description": "Cross-scale AI-ready scientific database linking deep-Earth mineral lattice water & crystal structures (COD CIFs), magmatic & metamorphic volatiles, global marine/terrestrial serpentinization & hydrothermal fluids, prebiotic nucleobases/amino acids/rTCA intermediates (PubChem-linked), multi-system stable/clumped isotopes, and Solar System / JWST exoplanet volatile observations, with leak-free GroupKFold identifiers and stratified QC audits.",
-  "version": "2026.12.R10",
-  "dateModified": "2026-12-30T02:14:20Z",
+  "version": "2026.12.R11",
+  "dateModified": "2026-12-30T05:35:25Z",
   "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
   "url": "https://hzjchem.github.io/luca-data/",
   "conformsTo": "http://mlcommons.org/croissant/1.0",
@@ -93,7 +93,7 @@
       "@type": "cr:RecordSet",
       "@id": "high_pressure_mineral_volatiles",
       "name": "High-Pressure Mantle Mineral & Melt Volatiles",
-      "description": "1778 high-P-T experimental records + 64 COD 3D crystal structures + 34 partitioning & 16 H-diffusion laws. GroupKFold key: doi."
+      "description": "1778 high-P-T experimental records + 126 COD 3D crystal structures + 34 partitioning & 16 H-diffusion laws. GroupKFold key: doi."
     },
     {
       "@type": "cr:RecordSet",
@@ -123,13 +123,13 @@
       "@type": "cr:RecordSet",
       "@id": "global_ore_metallogeny_ree_paragenesis",
       "name": "Global Ore Deposits, 10,243 IMA Mineral Paragenesis & REE-Volatile Coupling",
-      "description": "8785 global mineral deposits, 10243 IMA/Mindat mineral species across 66 paragenetic modes, and 9320 whole-rock/ore lanthanide x volatile records. GroupKFold key: source_db."
+      "description": "21947 global mineral deposits, 10243 IMA/Mindat mineral species across 66 paragenetic modes, and 62552 whole-rock/ore lanthanide x volatile records. GroupKFold key: source_db."
     },
     {
       "@type": "cr:RecordSet",
       "@id": "global_petroleum_basins_well_logs_rockeval",
       "name": "World Petroleum Provinces, Multi-Well Petrophysical Logs & Rock-Eval Pyrolysis",
-      "description": "937 geologic provinces, 181346 multi-well intervals across SEG/Volve/FORCE-2020, and 3029 Rock-Eval pyrolysis records. GroupKFold key: well / basin::unit."
+      "description": "937 geologic provinces, 2382199 multi-well intervals across SEG/Volve/FORCE-2020, and 4972 Rock-Eval pyrolysis records. GroupKFold key: well / basin::unit."
     }
   ]
 }

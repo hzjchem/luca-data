@@ -1,12 +1,12 @@
 {
   "site_name": "guasstasp's LUCA data",
-  "build_version": "2026.12.R10",
+  "build_version": "2026.12.R11",
   "built_at": "2026-12-30",
-  "built_at_iso": "2026-12-30T03:06:10Z",
-  "build_sha256": "1dd375099c963637db1169b600df929d671a4b3ce45078d39344d3fa520d5beb",
+  "built_at_iso": "2026-12-30T05:45:54Z",
+  "build_sha256": "b09d45ec4e196121332e89551e7c5eb63ca568a76df83e40c9bb12a102dc2cc0",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 5646380,
-  "all_total_bytes": 12721357,
+  "boot_total_bytes": 1475960,
+  "all_total_bytes": 13639597,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -218,48 +218,6 @@
         }
       ]
     },
-    "literature_screened": {
-      "tier": "boot",
-      "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
-      "raw_bytes": 1329424,
-      "gz_bytes": 333651,
-      "gz_sha256": "3f33db6866a9f070c1595fbb6dfcfa8d1e6d1915a756d3001fee1ebd5968bfa7",
-      "parts": [
-        {
-          "file": "data/literature_screened.json.gz.part0",
-          "bytes": 333651,
-          "sha256": "3f33db6866a9f070c1595fbb6dfcfa8d1e6d1915a756d3001fee1ebd5968bfa7"
-        }
-      ]
-    },
-    "patents": {
-      "tier": "boot",
-      "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
-      "raw_bytes": 740795,
-      "gz_bytes": 78969,
-      "gz_sha256": "d6c2ae1d6bbc57c72dcc8dd33d2672ede04641a1635ca4e1c1e2117659322faa",
-      "parts": [
-        {
-          "file": "data/patents.json.gz.part0",
-          "bytes": 78969,
-          "sha256": "d6c2ae1d6bbc57c72dcc8dd33d2672ede04641a1635ca4e1c1e2117659322faa"
-        }
-      ]
-    },
-    "iodp_serpentinite": {
-      "tier": "boot",
-      "desc": "IODP Exp 357 亚特兰蒂斯地块蛇纹岩深钻化学与微生物层",
-      "raw_bytes": 18020,
-      "gz_bytes": 2630,
-      "gz_sha256": "ec2128c08233345004c4aa59b88240cf55d66892e42e1880244f1b5fdd6062d9",
-      "parts": [
-        {
-          "file": "data/iodp_serpentinite.json.gz.part0",
-          "bytes": 2630,
-          "sha256": "ec2128c08233345004c4aa59b88240cf55d66892e42e1880244f1b5fdd6062d9"
-        }
-      ]
-    },
     "biology_summary": {
       "tier": "boot",
       "desc": "全球海底热液生物群落与微生物专题汇总（InterRidge + IODP 357）",
@@ -302,90 +260,6 @@
         }
       ]
     },
-    "lost_city_showcase": {
-      "tier": "boot",
-      "desc": "Lost City 可追溯实体-采样-分样-重测样例（Evans 2024 + PANGAEA 744519 + Lang 2018 + 水岩实验）",
-      "raw_bytes": 27504,
-      "gz_bytes": 8695,
-      "gz_sha256": "cfd1806fb71d3e9f07e3b8a38f3292e71158fc151ab648193154f5c70bae6ce2",
-      "parts": [
-        {
-          "file": "data/lost_city_showcase.json.gz.part0",
-          "bytes": 8695,
-          "sha256": "cfd1806fb71d3e9f07e3b8a38f3292e71158fc151ab648193154f5c70bae6ce2"
-        }
-      ]
-    },
-    "coupling_module": {
-      "tier": "boot",
-      "desc": "水岩反应与金属迁移耦合层（Mozgova 2005 微区 + Sevgen 2025 Zenodo + PL-06-G2 谱系 + 氧化还原相图）",
-      "raw_bytes": 317350,
-      "gz_bytes": 45514,
-      "gz_sha256": "413bcc4f52da41e753734497eb0b981af35d144ba64726c367a6ec82c23e72e5",
-      "parts": [
-        {
-          "file": "data/coupling_module.json.gz.part0",
-          "bytes": 45514,
-          "sha256": "413bcc4f52da41e753734497eb0b981af35d144ba64726c367a6ec82c23e72e5"
-        }
-      ]
-    },
-    "molecules_db": {
-      "tier": "boot",
-      "desc": "生命小分子长表、同一样品共测矩阵、Von Damm 甲酸–Mg 混合与候选关联表",
-      "raw_bytes": 5512752,
-      "gz_bytes": 346982,
-      "gz_sha256": "1b4180c3c5be5190174dd56493b21d46fcd371f28a8a78e0ff096027e6e2fddd",
-      "parts": [
-        {
-          "file": "data/molecules_db.json.gz.part0",
-          "bytes": 346982,
-          "sha256": "1b4180c3c5be5190174dd56493b21d46fcd371f28a8a78e0ff096027e6e2fddd"
-        }
-      ]
-    },
-    "microbiology_matrix": {
-      "tier": "boot",
-      "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
-      "raw_bytes": 1818924,
-      "gz_bytes": 119302,
-      "gz_sha256": "2d2fcb3eb46c6b01a7bec980bca6f0b73dd4637a962a1423e818f28861b144b9",
-      "parts": [
-        {
-          "file": "data/microbiology_matrix.json.gz.part0",
-          "bytes": 119302,
-          "sha256": "2d2fcb3eb46c6b01a7bec980bca6f0b73dd4637a962a1423e818f28861b144b9"
-        }
-      ]
-    },
-    "mantle_geoh2": {
-      "tier": "boot",
-      "desc": "地幔水化（IODP 399 U1601C 剖面）、法国土壤气删失审计、Bourakebougou 与地质氢证据表",
-      "raw_bytes": 90874,
-      "gz_bytes": 18963,
-      "gz_sha256": "6296aa76bf4768bf83b57706c34126824f490971561569514bd71d654eae3281",
-      "parts": [
-        {
-          "file": "data/mantle_geoh2.json.gz.part0",
-          "bytes": 18963,
-          "sha256": "6296aa76bf4768bf83b57706c34126824f490971561569514bd71d654eae3281"
-        }
-      ]
-    },
-    "earth_volatiles": {
-      "tier": "boot",
-      "desc": "地球与行星挥发分（H/F/N/C/S/P）、多源 P–T 实测表、火星 CRISM 红外光谱、NASA PSCompPars 系外复合参数表与同位素库",
-      "raw_bytes": 8916884,
-      "gz_bytes": 976318,
-      "gz_sha256": "cf6ae0e85e182653ff114f79c152f5b048c27c657d5d3b3843755830f2b7c48f",
-      "parts": [
-        {
-          "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 976318,
-          "sha256": "cf6ae0e85e182653ff114f79c152f5b048c27c657d5d3b3843755830f2b7c48f"
-        }
-      ]
-    },
     "review3_audit": {
       "tier": "boot",
       "desc": "文献 DOI 去重审计、跨对象库存口径、专利族汇总与版本日志",
@@ -397,20 +271,6 @@
           "file": "data/review3_audit.json.gz.part0",
           "bytes": 2104,
           "sha256": "9d333e7830c5b9468afba6c3dc63b93de4188facf0dd7bf427dcea802f3bbd8d"
-        }
-      ]
-    },
-    "cayman_research": {
-      "tier": "boot",
-      "desc": "中开曼 2012 左删失敏感性、Shrimp Hole 双参考残差、J2-619-IGT3 铁冲突、科学假设与镍黄铁矿交代事件层",
-      "raw_bytes": 117599,
-      "gz_bytes": 18232,
-      "gz_sha256": "1c5c24ee1320db6f2798b739060cb408b62d04cbc67e28da660b56c19732b42d",
-      "parts": [
-        {
-          "file": "data/cayman_research.json.gz.part0",
-          "bytes": 18232,
-          "sha256": "1c5c24ee1320db6f2798b739060cb408b62d04cbc67e28da660b56c19732b42d"
         }
       ]
     },
@@ -428,8 +288,148 @@
         }
       ]
     },
+    "literature_screened": {
+      "tier": "lazy",
+      "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
+      "raw_bytes": 1329424,
+      "gz_bytes": 333651,
+      "gz_sha256": "3f33db6866a9f070c1595fbb6dfcfa8d1e6d1915a756d3001fee1ebd5968bfa7",
+      "parts": [
+        {
+          "file": "data/literature_screened.json.gz.part0",
+          "bytes": 333651,
+          "sha256": "3f33db6866a9f070c1595fbb6dfcfa8d1e6d1915a756d3001fee1ebd5968bfa7"
+        }
+      ]
+    },
+    "patents": {
+      "tier": "lazy",
+      "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
+      "raw_bytes": 740795,
+      "gz_bytes": 78969,
+      "gz_sha256": "d6c2ae1d6bbc57c72dcc8dd33d2672ede04641a1635ca4e1c1e2117659322faa",
+      "parts": [
+        {
+          "file": "data/patents.json.gz.part0",
+          "bytes": 78969,
+          "sha256": "d6c2ae1d6bbc57c72dcc8dd33d2672ede04641a1635ca4e1c1e2117659322faa"
+        }
+      ]
+    },
+    "iodp_serpentinite": {
+      "tier": "lazy",
+      "desc": "IODP Exp 357 亚特兰蒂斯地块蛇纹岩深钻化学与微生物层",
+      "raw_bytes": 18020,
+      "gz_bytes": 2630,
+      "gz_sha256": "ec2128c08233345004c4aa59b88240cf55d66892e42e1880244f1b5fdd6062d9",
+      "parts": [
+        {
+          "file": "data/iodp_serpentinite.json.gz.part0",
+          "bytes": 2630,
+          "sha256": "ec2128c08233345004c4aa59b88240cf55d66892e42e1880244f1b5fdd6062d9"
+        }
+      ]
+    },
+    "lost_city_showcase": {
+      "tier": "lazy",
+      "desc": "Lost City 可追溯实体-采样-分样-重测样例（Evans 2024 + PANGAEA 744519 + Lang 2018 + 水岩实验）",
+      "raw_bytes": 27504,
+      "gz_bytes": 8695,
+      "gz_sha256": "cfd1806fb71d3e9f07e3b8a38f3292e71158fc151ab648193154f5c70bae6ce2",
+      "parts": [
+        {
+          "file": "data/lost_city_showcase.json.gz.part0",
+          "bytes": 8695,
+          "sha256": "cfd1806fb71d3e9f07e3b8a38f3292e71158fc151ab648193154f5c70bae6ce2"
+        }
+      ]
+    },
+    "coupling_module": {
+      "tier": "lazy",
+      "desc": "水岩反应与金属迁移耦合层（Mozgova 2005 微区 + Sevgen 2025 Zenodo + PL-06-G2 谱系 + 氧化还原相图）",
+      "raw_bytes": 317350,
+      "gz_bytes": 45514,
+      "gz_sha256": "413bcc4f52da41e753734497eb0b981af35d144ba64726c367a6ec82c23e72e5",
+      "parts": [
+        {
+          "file": "data/coupling_module.json.gz.part0",
+          "bytes": 45514,
+          "sha256": "413bcc4f52da41e753734497eb0b981af35d144ba64726c367a6ec82c23e72e5"
+        }
+      ]
+    },
+    "molecules_db": {
+      "tier": "lazy",
+      "desc": "生命小分子长表、同一样品共测矩阵、Von Damm 甲酸–Mg 混合与候选关联表",
+      "raw_bytes": 5512752,
+      "gz_bytes": 346982,
+      "gz_sha256": "1b4180c3c5be5190174dd56493b21d46fcd371f28a8a78e0ff096027e6e2fddd",
+      "parts": [
+        {
+          "file": "data/molecules_db.json.gz.part0",
+          "bytes": 346982,
+          "sha256": "1b4180c3c5be5190174dd56493b21d46fcd371f28a8a78e0ff096027e6e2fddd"
+        }
+      ]
+    },
+    "microbiology_matrix": {
+      "tier": "lazy",
+      "desc": "热液微生物四级证据拆分、中开曼 BioProject 与代谢证据矩阵",
+      "raw_bytes": 1818924,
+      "gz_bytes": 119302,
+      "gz_sha256": "2d2fcb3eb46c6b01a7bec980bca6f0b73dd4637a962a1423e818f28861b144b9",
+      "parts": [
+        {
+          "file": "data/microbiology_matrix.json.gz.part0",
+          "bytes": 119302,
+          "sha256": "2d2fcb3eb46c6b01a7bec980bca6f0b73dd4637a962a1423e818f28861b144b9"
+        }
+      ]
+    },
+    "mantle_geoh2": {
+      "tier": "lazy",
+      "desc": "地幔水化（IODP 399 U1601C 剖面）、法国土壤气删失审计、Bourakebougou 与地质氢证据表",
+      "raw_bytes": 90874,
+      "gz_bytes": 18963,
+      "gz_sha256": "6296aa76bf4768bf83b57706c34126824f490971561569514bd71d654eae3281",
+      "parts": [
+        {
+          "file": "data/mantle_geoh2.json.gz.part0",
+          "bytes": 18963,
+          "sha256": "6296aa76bf4768bf83b57706c34126824f490971561569514bd71d654eae3281"
+        }
+      ]
+    },
+    "earth_volatiles": {
+      "tier": "lazy",
+      "desc": "地球与行星挥发分（H/F/N/C/S/P）、126 种三维矿物晶胞 (MACE-MP-0 + CHGNet)、火星 CRISM 光谱、系外复合参数表与同位素库",
+      "raw_bytes": 9004884,
+      "gz_bytes": 997936,
+      "gz_sha256": "88eba45a88c9838e4ff28059a549d6fdc41cac8efa693eac73bd2e03e929d2f2",
+      "parts": [
+        {
+          "file": "data/earth_volatiles.json.gz.part0",
+          "bytes": 997936,
+          "sha256": "88eba45a88c9838e4ff28059a549d6fdc41cac8efa693eac73bd2e03e929d2f2"
+        }
+      ]
+    },
+    "cayman_research": {
+      "tier": "lazy",
+      "desc": "中开曼 2012 左删失敏感性、Shrimp Hole 双参考残差、J2-619-IGT3 铁冲突、科学假设与镍黄铁矿交代事件层",
+      "raw_bytes": 117599,
+      "gz_bytes": 18232,
+      "gz_sha256": "1c5c24ee1320db6f2798b739060cb408b62d04cbc67e28da660b56c19732b42d",
+      "parts": [
+        {
+          "file": "data/cayman_research.json.gz.part0",
+          "bytes": 18232,
+          "sha256": "1c5c24ee1320db6f2798b739060cb408b62d04cbc67e28da660b56c19732b42d"
+        }
+      ]
+    },
     "lit_extracted_tables": {
-      "tier": "boot",
+      "tier": "lazy",
       "desc": "LUCA-Data 原文献逐表实测数据抽取库（保留原表列名与原值写法）",
       "raw_bytes": 17476180,
       "gz_bytes": 2198610,
@@ -443,7 +443,7 @@
       ]
     },
     "expansion_ml_fits": {
-      "tier": "boot",
+      "tier": "lazy",
       "desc": "LUCA-Data 全板块实测数据汇总、分组 CV 机器学习拟合与原始训练归档索引",
       "raw_bytes": 89129,
       "gz_bytes": 18619,
@@ -457,86 +457,86 @@
       ]
     },
     "ai4s_smart_hub": {
-      "tier": "boot",
+      "tier": "lazy",
       "desc": "AI4S 智能语义检索、1000 条分层随机抽样质检与 Croissant 架构总览",
-      "raw_bytes": 8847,
-      "gz_bytes": 3935,
-      "gz_sha256": "9ce1778bfd580c82a7136d1e873b120a20cf9c204c4f535cbaa558a53f4debd5",
+      "raw_bytes": 8849,
+      "gz_bytes": 3937,
+      "gz_sha256": "768472a3ed1e562e273f579876cb5a9b5f3c71186cc3035ea1ff6cd055b3d2a6",
       "parts": [
         {
           "file": "data/ai4s_smart_hub.json.gz.part0",
-          "bytes": 3935,
-          "sha256": "9ce1778bfd580c82a7136d1e873b120a20cf9c204c4f535cbaa558a53f4debd5"
+          "bytes": 3937,
+          "sha256": "768472a3ed1e562e273f579876cb5a9b5f3c71186cc3035ea1ff6cd055b3d2a6"
         }
       ]
     },
     "foundation_model_benchmarks": {
       "tier": "lazy",
-      "desc": "TabPFN-v2 / TabICL-v2 / CHGNet 预训练基础大模型微调与物理残差评测基准",
-      "raw_bytes": 170357,
-      "gz_bytes": 12797,
-      "gz_sha256": "d8f8ec14c7119510133ddc1c91360cd258b242f06c901ee613259f7d65a73727",
+      "desc": "MACE-MP-0 / CHGNet / TabPFN-v2 / TabICL-v2 / TabM 预训练大模型微调与物理残差评测基准",
+      "raw_bytes": 172560,
+      "gz_bytes": 13553,
+      "gz_sha256": "d22888dfc319ab476db4eb87705c749f68bcabfdda59826c72ee488f72135f08",
       "parts": [
         {
           "file": "data/foundation_model_benchmarks.json.gz.part0",
-          "bytes": 12797,
-          "sha256": "d8f8ec14c7119510133ddc1c91360cd258b242f06c901ee613259f7d65a73727"
+          "bytes": 13553,
+          "sha256": "d22888dfc319ab476db4eb87705c749f68bcabfdda59826c72ee488f72135f08"
         }
       ]
     },
     "multidomain_model_zoo": {
       "tier": "lazy",
-      "desc": "五大地球科学场景开源框架基线 vs 领域物理升级专模评测总库",
-      "raw_bytes": 175978,
-      "gz_bytes": 13439,
-      "gz_sha256": "789fc3419e76738d36afd7abadb57d56f911af680739b169cd30f95eb2bb975d",
+      "desc": "八大地球科学场景开源框架基线 vs 物理升级专模评测总库与 68 套 2024–2026 AI4S 模型百科",
+      "raw_bytes": 69048,
+      "gz_bytes": 19325,
+      "gz_sha256": "0d2a124c51f7edd70a1d5517e521db7e50e9a4702160892bd74f07eee9d10d26",
       "parts": [
         {
           "file": "data/multidomain_model_zoo.json.gz.part0",
-          "bytes": 13439,
-          "sha256": "789fc3419e76738d36afd7abadb57d56f911af680739b169cd30f95eb2bb975d"
+          "bytes": 19325,
+          "sha256": "0d2a124c51f7edd70a1d5517e521db7e50e9a4702160892bd74f07eee9d10d26"
         }
       ]
     },
     "ore_metallogeny_ree": {
       "tier": "lazy",
-      "desc": "全球 8,785 处成矿与稀土矿床、10,243 种 IMA 矿物共生网络与 9,320 条全镧系×挥发分大库",
-      "raw_bytes": 4141263,
-      "gz_bytes": 702495,
-      "gz_sha256": "fd7c7b6a0c4f8fd11208f091e5a249b51a3fd6b1d13f9c5ad842b3df7a77d22c",
+      "desc": "全球 21,947 处成矿与稀土矿床、10,243 种 IMA 矿物共生网络与 62,552 条全镧系×挥发分大库",
+      "raw_bytes": 8361159,
+      "gz_bytes": 1408524,
+      "gz_sha256": "14e045d70729e08865d23612edbb6cd1dce3a53077bd638d9575a38ac02a0a9f",
       "parts": [
         {
           "file": "data/ore_metallogeny_ree.json.gz.part0",
-          "bytes": 702495,
-          "sha256": "fd7c7b6a0c4f8fd11208f091e5a249b51a3fd6b1d13f9c5ad842b3df7a77d22c"
+          "bytes": 1408524,
+          "sha256": "14e045d70729e08865d23612edbb6cd1dce3a53077bd638d9575a38ac02a0a9f"
         }
       ]
     },
     "petroleum_basins_logs": {
       "tier": "lazy",
-      "desc": "全球 937 个含油气盆地省、18.1 万层段多井测井岩心剖面与 3,029 条烃源岩 Rock-Eval 热解大库",
-      "raw_bytes": 1714249,
-      "gz_bytes": 302955,
-      "gz_sha256": "b14fa8f1916e5bf730286389c45ea24bfdc8bc476350a36c42c457c11a60149a",
+      "desc": "全球 937 个含油气盆地省、142 口井 238.2 万层段测井岩心、4,972 条 Rock-Eval 与 113,135 条油田富锂卤水大库",
+      "raw_bytes": 2699532,
+      "gz_bytes": 486878,
+      "gz_sha256": "6a743b1359c25bf5d51623a769f2bd09edb3cc4873377231bb6daf66e8933366",
       "parts": [
         {
           "file": "data/petroleum_basins_logs.json.gz.part0",
-          "bytes": 302955,
-          "sha256": "b14fa8f1916e5bf730286389c45ea24bfdc8bc476350a36c42c457c11a60149a"
+          "bytes": 486878,
+          "sha256": "6a743b1359c25bf5d51623a769f2bd09edb3cc4873377231bb6daf66e8933366"
         }
       ]
     },
     "croissant_metadata": {
       "tier": "lazy",
       "desc": "MLCommons Croissant 1.0 AI-Ready 数据集 JSON-LD 元数据",
-      "raw_bytes": 5611,
-      "gz_bytes": 1821,
-      "gz_sha256": "09244d65dda696f811d8a759298102efda3391eebed23bf7d79c33a1b0e2fbed",
+      "raw_bytes": 5642,
+      "gz_bytes": 1847,
+      "gz_sha256": "8e0021281aeb6b201b35b11cb5fee06a43401227224348e0035ebd69ec120a0b",
       "parts": [
         {
           "file": "data/croissant_metadata.json.gz.part0",
-          "bytes": 1821,
-          "sha256": "09244d65dda696f811d8a759298102efda3391eebed23bf7d79c33a1b0e2fbed"
+          "bytes": 1847,
+          "sha256": "8e0021281aeb6b201b35b11cb5fee06a43401227224348e0035ebd69ec120a0b"
         }
       ]
     },
