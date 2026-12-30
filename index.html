@@ -2839,11 +2839,17 @@ const GlobalSearch = {
 
 // ===== MODULE: earth_3d_cutaway.js =====
 /* ============================================================================
-   earth_3d_cutaway.js — 首页交互式 3D 地球深部水·矿·油多圈层剖面透视仪 (R10.0)
-   - 支持 3D 球体任意旋转 (Yaw/Pitch)、滚轮缩放、剖切楔角 (60°–160°) 与剖切中心经度实时调节
-   - 双径向比例尺切换：『壳幔成矿/含油气盆地非线性放大透视模式』(0–15 km 地壳放大 36×) vs 『PREM 1:1 真实地球半径比例』
-   - 真实投影：离线海岸线、PB2002 洋脊/俯冲海沟、721 处海底热液区、8,785 处全球成矿与稀土矿床、937 个全球含油气盆地地质省
-   - 剖面定量物理场：PhysCrystal-TabPFN-v2★ 地幔过渡带 (410–660 km) 储水热力层、俯冲板片脱水通道、碳酸岩稀土/斑岩成矿通道、沉积盆地生油气窗 (Oil/Gas Window)
+   earth_3d_cutaway.js — 首页三切面立体 3D 地球深部矿物深度透视仪 + 四大专题地质深度剖面图集 (R10.1)
+   核心升级：
+   1. 真正立体『三切面八分之一球阶梯剖切』(西经向垂直剖面 + 东经向垂直剖面 + 亚赤道水平托盘剖面)，
+      三面独立法向光照 + 3D 发光地核，彻底消除正视同心靶盘失真与被挖空区表层点悬浮在地核前的伪影。
+   2. 深度显式表达：不再把所有要素堆在球面！在三维剖切面内部按真实深度 r(depth_km) 锚定 13 组标志性
+      深部/成矿/储层矿物节点（0.2 km → 5,600 km）并配无重叠引线标注，近剖面矿床/油气盆地向地下绘制真实钻孔/通道垂线。
+   3. 附四大定量二维地质与矿物深度剖面图集（支持『2×2 田字四联同屏总览』与单剖面精细放大）：
+      - 剖面 A：全地幔深部水循环与矿物相变深度剖面 (0–2,900 km / 0–136 GPa)
+      - 剖面 B：壳幔成矿系统与稀土–挥发分矿物侵位深度剖面 (0–160 km 岩石圈 → 0–12 km 地壳放大)
+      - 剖面 C：含油气沉积盆地构造圈闭、成岩矿物转化与生油气窗深度剖面 (0–10 km / 20–240 °C)
+      - 剖面 D：慢速洋脊拆离断层蛇纹石化矿物深度分带与前生物产氢催化剖面 (0–10 km)
    ============================================================================ */
 
 const DEEP_EARTH_SHELLS = [
@@ -2851,48 +2857,48 @@ const DEEP_EARTH_SHELLS = [
     id: "crust_basin",
     name_zh: "地壳与沉积盆地圈 (0–15 km)",
     d0: 0, d1: 15,
-    r0_nl: 0.88, r1_nl: 1.00,
+    r0_nl: 0.87, r1_nl: 1.00,
     p_range: "0–0.45 GPa",
     t_range: "15–420 °C",
-    h2o_cap: "孔隙流体 / 含水层状硅酸盐 0.5–6.5 wt% H₂O",
-    key_phases: "沉积盆地砂泥岩·干酪根 (生油窗 2–4.5 km) ｜ 斑岩 Cu-Au / 碳酸岩氟碳铈矿 REE / 蛇纹石",
-    color_dark: "#2d6a8e",
-    color_light: "#5a9ec4",
+    h2o_cap: "孔隙流体 / 含水硅酸盐 0.5–6.5 wt% H₂O",
+    key_phases: "0–4.5 km 蒙脱石→伊利石·生油窗干酪根 ｜ 2–6 km 氟碳铈矿·萤石·黄铜矿 ｜ 5–9 km 锂辉石·独居石",
+    color_dark: "#2d7298",
+    color_light: "#5da2c8",
   },
   {
     id: "litho_astheno",
-    name_zh: "岩石圈与亏损上地幔 (15–410 km)",
+    name_zh: "岩石圈与上地幔 (15–410 km)",
     d0: 15, d1: 410,
-    r0_nl: 0.70, r1_nl: 0.88,
+    r0_nl: 0.69, r1_nl: 0.87,
     p_range: "0.45–13.5 GPa",
     t_range: "420–1480 °C",
-    h2o_cap: "橄榄石 Fo90 理论上限 150–650 ppm（天然包体实测 50–220 ppm）",
-    key_phases: "镁橄榄石 Olivine + 斜方/单斜辉石 + 镁铝榴石（交代富集带孕育碳酸岩 REE 与金伯利岩源区）",
-    color_dark: "#1f5568",
-    color_light: "#7ab8b8",
+    h2o_cap: "镁橄榄石 Fo90 理论上限 150–650 ppm（天然包体实测 50–220 ppm）",
+    key_phases: "镁橄榄石 Forsterite + 斜方/单斜辉石 + 镁铝榴石 Pyrope + 150 km 金云母/金刚石碳酸岩交代根",
+    color_dark: "#1f5a6e",
+    color_light: "#78b6b8",
   },
   {
     id: "mtz_wads_ring",
-    name_zh: "地幔过渡带『深部隐形水库』(410–660 km)",
+    name_zh: "地幔过渡带储水层 (410–660 km)",
     d0: 410, d1: 660,
-    r0_nl: 0.54, r1_nl: 0.70,
+    r0_nl: 0.53, r1_nl: 0.69,
     p_range: "13.5–23.8 GPa",
     t_range: "1480–1660 °C",
-    h2o_cap: "PhysCrystal-TabPFN★ 预测饱和上限 0.8–1.8 wt%（Pearson 2014 天然林伍德石实测 ~1.4 wt%）",
-    key_phases: "410–520 km 瓦兹利石 Wadsleyite (欠键合 O1 位) + 520–660 km 林伍德石 Ringwoodite",
-    color_dark: "#048c94",
-    color_light: "#1ca3ab",
+    h2o_cap: "PhysCrystal-TabPFN★ 预测上限 0.8–1.8 wt%（Pearson 2014 天然林伍德石实测 ~1.4 wt%）",
+    key_phases: "410–520 km 瓦兹利石 Wadsleyite (欠键合 O1 位) + 520–660 km 林伍德石 Ringwoodite + 超硅石榴石",
+    color_dark: "#04929a",
+    color_light: "#1ca5ad",
   },
   {
     id: "lower_mantle",
-    name_zh: "下地幔与俯冲高压含水相带 (660–2,891 km)",
+    name_zh: "下地幔与深俯冲含水相 (660–2,891 km)",
     d0: 660, d1: 2891,
-    r0_nl: 0.28, r1_nl: 0.54,
+    r0_nl: 0.28, r1_nl: 0.53,
     p_range: "23.8–135.8 GPa",
     t_range: "1660–3700 °C",
-    h2o_cap: "布里奇曼石主相 <200 ppm；冷俯冲板片 DHMS (Phase D / Phase H / δ-AlOOH) 局部携水 1–10 wt%",
-    key_phases: "布里奇曼石 Bridgmanite + 铁方镁石 Ferropericlase + CaSiO₃ 钙钛矿 + D″ 核幔边界层",
-    color_dark: "#5c4338",
+    h2o_cap: "布里奇曼石主相 <200 ppm；冷俯冲板片 Phase D / δ-AlOOH (660–1250 km) 局部携水 10–18 wt%",
+    key_phases: "布里奇曼石 Bridgmanite + 铁方镁石 Ferropericlase + CaSiO₃ 钙钛矿 + 2700 km D″ 后钙钛矿",
+    color_dark: "#634639",
     color_light: "#c49a7c",
   },
   {
@@ -2902,10 +2908,10 @@ const DEEP_EARTH_SHELLS = [
     r0_nl: 0.13, r1_nl: 0.28,
     p_range: "135.8–329 GPa",
     t_range: "3700–5100 °C",
-    h2o_cap: "亲铁氢分配 D_H^(Fe/Silicate) > 20，潜在赋存大量间隙氢 FeHₓ 轻元素",
-    key_phases: "液态 Fe–Ni–(H, S, Si, O) 导电流体（地球发电机地磁场源区）",
-    color_dark: "#b85d28",
-    color_light: "#e38d4b",
+    h2o_cap: "亲铁氢分配 D_H^(Fe/Silicate) > 20，潜在赋存大量亲铁氢 FeHₓ",
+    key_phases: "液态 Fe–Ni–(H, S, Si, O) 导电流体（地磁场发电机）",
+    color_dark: "#c26127",
+    color_light: "#e58e4a",
   },
   {
     id: "inner_core",
@@ -2914,11 +2920,31 @@ const DEEP_EARTH_SHELLS = [
     r0_nl: 0.00, r1_nl: 0.13,
     p_range: "329–364 GPa",
     t_range: "5100–5700 °C",
-    h2o_cap: "超离子态 hcp-FeHₓ 候选储氢核",
-    key_phases: "hcp 结晶 Fe–Ni 合金 + 超离子态轻元素",
-    color_dark: "#e6a940",
-    color_light: "#f4c86a",
+    h2o_cap: "超离子态 hcp-FeHₓ 候选储氢地核",
+    key_phases: "hcp 结晶 Fe–Ni 合金 + 超离子态间隙氢/轻元素",
+    color_dark: "#eab044",
+    color_light: "#f5ca6c",
   },
+];
+
+// 13 Explicit Depth-Anchored Mineral Benchmarks rendered INSIDE the 3D Cutaway Walls at exact radial depth r(depth_km)!
+const DEPTH_MINERAL_ANCHORS_3D = [
+  // Left Meridional Wall (plane: "west", Deep Water & Subduction Mineral Phase Ladder)
+  { id: "dm_serp", plane: "west", lat: 56, depth_km: 5.5, side: "left", color: "#6af1c8", mineral_zh: "利蛇纹石 / 叶蛇纹石 + 磁铁矿", tag_zh: "0.5–10 km · 蛇纹石化产氢 (13 wt% H₂O)", tab: "serpentinization" },
+  { id: "dm_oliv", plane: "west", lat: 42, depth_km: 110, side: "left", color: "#80B1F0", mineral_zh: "镁橄榄石 Fo90 + 辉石 + 石榴石", tag_zh: "15–410 km · 上地幔主相 (80–250 ppm)", tab: "volatiles" },
+  { id: "dm_wads", plane: "west", lat: 28, depth_km: 465, side: "left", color: "#45e3ec", mineral_zh: "瓦兹利石 Wadsleyite (O1 位)", tag_zh: "410–520 km · 过渡带上部 (~1.5 wt% H₂O)", tab: "volatiles_ml" },
+  { id: "dm_ring", plane: "west", lat: 13, depth_km: 590, side: "left", color: "#00d2be", mineral_zh: "林伍德石 Ringwoodite (尖晶石)", tag_zh: "520–660 km · 金刚石包体实测 1.4 wt%", tab: "volatiles_ml" },
+  { id: "dm_phd", plane: "west", lat: -1, depth_km: 920, side: "left", color: "#70B9F4", mineral_zh: "高压含水相 Phase D / δ-AlOOH", tag_zh: "660–1250 km · 冷俯冲携水 10–18 wt%", tab: "volatiles" },
+  { id: "dm_bridg", plane: "west", lat: -11, depth_km: 1850, side: "left", color: "#d8a47f", mineral_zh: "布里奇曼石 Bridgmanite + 方镁石", tag_zh: "660–2700 km · 下地幔主相 (<200 ppm)", tab: "volatiles" },
+
+  // Right Meridional Wall & Horizontal Shelf (plane: "east" / "shelf", Metallogeny, REE, Pegmatite, Diamond & Petroleum)
+  { id: "dm_oil", plane: "shelf", lonFrac: 0.68, depth_km: 3.2, side: "right", color: "#2ECC71", mineral_zh: "伊利石–白云岩 · 干酪根生油窗", tag_zh: "1.8–4.5 km · 生油窗高峰 (60–120 °C)", tab: "petroleum_rockeval" },
+  { id: "dm_gas", plane: "shelf", lonFrac: 0.44, depth_km: 6.8, side: "right", color: "#28AE56", mineral_zh: "深层白云石溶孔 · 湿气/干气窗", tag_zh: "4.5–9.0 km · 裂解天然气窗 (120–200 °C)", tab: "petroleum_logs" },
+  { id: "dm_porph", plane: "east", lat: 54, depth_km: 2.8, side: "right", color: "#ff6b81", mineral_zh: "黄铜矿 + 辉钼矿 (斑岩铜金带)", tag_zh: "1.5–4.5 km · 富水高氧逸度俯冲弧岩浆", tab: "metallogeny" },
+  { id: "dm_ree", plane: "east", lat: 38, depth_km: 4.3, side: "right", color: "#F7AD50", mineral_zh: "氟碳铈矿 Bastnäsite + 萤石", tag_zh: "2.0–6.0 km · 碳酸岩稀土氟磷锁矿锋面", tab: "metallogeny_ree" },
+  { id: "dm_peg", plane: "east", lat: 22, depth_km: 7.2, side: "right", color: "#BFAED0", mineral_zh: "锂辉石 Spodumene + 独居石", tag_zh: "4.0–9.0 km · 高分异富氟花岗伟晶岩带", tab: "metallogeny_para" },
+  { id: "dm_kimb", plane: "east", lat: 7, depth_km: 165, side: "right", color: "#E76F51", mineral_zh: "金云母 Phlogopite + 金刚石", tag_zh: "120–220 km · 克拉通富氟碳酸盐交代根", tab: "metallogeny_ree" },
+  { id: "dm_core", plane: "core", lat: -10, depth_km: 4300, side: "right", color: "#ffd166", mineral_zh: "液态/超离子态 Fe–Ni–Hₓ 地核", tag_zh: "2891–6371 km · 亲铁氢库 (136–364 GPa)", tab: "volatiles_ml" },
 ];
 
 const ORE_SYS_COLORS = {
@@ -2939,25 +2965,27 @@ const Earth3DCutawayView = {
   ctx: null,
   tooltip: null,
   inspectorEl: null,
+  profilesHostEl: null,
   dpr: 1,
   w: 0,
   h: 0,
-  yawDeg: -102,       // Horizontal rotation angle (deg)
-  pitchDeg: 21,       // Tilt angle (deg)
+  // 3-Plane Step-Octant Cutaway: removes lon in [cutLonStart, cutLonStart + wedgeSpanDeg], lat in [cutLatFloor, +82°]
+  cutLonStart: 72,
+  wedgeSpanDeg: 92,
+  cutLatFloor: -14,
+  yawDeg: -116,       // Oblique 3D camera angle looking squarely into the 3-plane octant corner!
+  pitchDeg: 24,
   zoom: 1.0,
-  cutCenterLon: 105,  // Cutaway wedge center longitude (default East Asia / West Pacific subduction + basins + Bayan Obo!)
-  wedgeSpanDeg: 108,  // Cutaway opening span (deg)
   scaleMode: "nonlinear", // "nonlinear" | "true_radius"
+  profileTab: "quad",     // "quad" (2x2 all 4 cross-sections!) | "mantle_water" | "crust_ore" | "basin_oil" | "ridge_serp"
   autoSpin: false,
-  spinRaf: null,
   layers: {
-    waterProfile: true,
-    vents: true,
+    mineralAnchors: true,
+    subsurfaceStems: true,
     oreDeposits: true,
     oreFilterReeOnly: false,
     petroleumBasins: true,
-    plumbingSchematics: true,
-    plates: true,
+    vents: true,
   },
   drag: null,
   hoverHit: null,
@@ -2976,6 +3004,7 @@ const Earth3DCutawayView = {
     try {
       await Promise.all(need.map(k => DataLoader.loadDataset(k)));
       this.draw();
+      this.render2DCrossSections();
       if (this.inspectorEl && !this.selectedHit) this.renderInspector(null);
     } catch (_) {
     } finally {
@@ -2997,51 +3026,43 @@ const Earth3DCutawayView = {
     return 1.0;
   },
 
-  normLonDiff(lonA, lonB) {
-    let d = ((lonA - lonB + 540) % 360) - 180;
-    if (d < -180) d += 360;
-    return d;
+  // Signed longitude offset relative to cutLonStart in [0, 360)
+  relLonFromStart(lon) {
+    return (((lon - this.cutLonStart) % 360) + 360) % 360;
   },
 
   isInsideCutaway(lon, lat) {
-    if (lat > 74 || lat < -70) return false;
-    const dLon = Math.abs(this.normLonDiff(lon, this.cutCenterLon));
-    return dLon < this.wedgeSpanDeg * 0.5;
+    if (lat < this.cutLatFloor || lat > 82) return false;
+    const d = this.relLonFromStart(lon);
+    return d > 0.4 && d < this.wedgeSpanDeg - 0.4;
   },
 
-  // Convert (lonDeg, latDeg, rNorm in [0,1]) -> rotated camera 3D & 2D canvas coordinates
+  // Distance in degrees to the nearest of the 3 cutaway planes (for subsurface drill-stem projection!)
+  nearestCutawayProjection(lon, lat) {
+    const d = this.relLonFromStart(lon);
+    if (lat >= this.cutLatFloor - 2 && lat <= 80) {
+      if (d <= 10 || d >= 350) return { plane: "west", lon: this.cutLonStart, lat: Math.max(this.cutLatFloor, Math.min(78, lat)) };
+      if (Math.abs(d - this.wedgeSpanDeg) <= 10) return { plane: "east", lon: this.cutLonStart + this.wedgeSpanDeg, lat: Math.max(this.cutLatFloor, Math.min(78, lat)) };
+    }
+    if (d >= 2 && d <= this.wedgeSpanDeg - 2 && Math.abs(lat - this.cutLatFloor) <= 8) {
+      return { plane: "shelf", lon, lat: this.cutLatFloor };
+    }
+    return null;
+  },
+
   project3D(lonDeg, latDeg, rNorm, Rpx, cx, cy) {
-    const lon = (lonDeg * Math.PI) / 180;
     const lat = (latDeg * Math.PI) / 180;
     const cl = Math.cos(lat);
-    // World Cartesian: Y up (North), X toward lon=0, Z toward lon=90E
-    const wx = rNorm * cl * Math.cos(lon);
-    const wy = rNorm * Math.sin(lat);
-    const wz = rNorm * cl * Math.sin(lon);
+    const phi = ((lonDeg + this.yawDeg) * Math.PI) / 180;
+    const gx = rNorm * cl * Math.sin(phi);
+    const gy = rNorm * Math.sin(lat);
+    const gz = rNorm * cl * Math.cos(phi);
 
-    // Rotate around Y by yawDeg
-    const yaw = (this.yawDeg * Math.PI) / 180;
-    const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-    const x1 = wx * cyw - wz * syw;
-    const z1 = wx * syw + wz * cyw;
-    const y1 = wy;
-
-    // Tilt around X by pitchDeg (camera looking along -Z, screen X=right, screen Y=down, depth=zCam > 0 toward viewer)
     const pit = (this.pitchDeg * Math.PI) / 180;
     const cp = Math.cos(pit), sp = Math.sin(pit);
-    // Let zCam be toward viewer: when yaw=-90, lon=90E -> wz=1 -> x1 = -sin(-90)=1? Let's make lon = -yawDeg face directly toward viewer!
-    // Check: let viewer direction in world before pitch be lon_view = -yawDeg:
-    // Better standard globe basis:
-    // Let phi = (lonDeg + this.yawDeg) * PI/180 so when lonDeg == -yawDeg, phi = 0 (facing straight toward camera +Z!)
-    const phi = ((lonDeg + this.yawDeg) * Math.PI) / 180;
-    const gx = rNorm * cl * Math.sin(phi);   // right on screen
-    const gy = rNorm * Math.sin(lat);        // north (up)
-    const gz = rNorm * cl * Math.cos(phi);   // toward camera (+Z)
-
     const yCam = gy * cp - gz * sp;
     const zCam = gy * sp + gz * cp;
-    // Slight perspective foreshortening for realistic 3D depth cue
-    const persp = 1.0 / (1.0 - 0.14 * zCam);
+    const persp = 1.0 / (1.0 - 0.16 * zCam);
     return {
       sx: cx + gx * Rpx * persp,
       sy: cy - yCam * Rpx * persp,
@@ -3051,6 +3072,33 @@ const Earth3DCutawayView = {
     };
   },
 
+  focusLongitude(lon, lat = 20) {
+    const cleanLon = Number.isFinite(Number(lon)) ? Math.round(Number(lon)) : 72;
+    this.cutLonStart = cleanLon;
+    this.cutLatFloor = Number.isFinite(Number(lat)) ? Math.max(-55, Math.min(20, Math.round(Number(lat)) - 18)) : -14;
+    this.yawDeg = -((cleanLon + this.wedgeSpanDeg * 0.46 + 540) % 360 - 180);
+    this.pitchDeg = 24;
+  },
+
+  applyPreset(v) {
+    if (v === "east_asia") {
+      this.cutLonStart = 72; this.wedgeSpanDeg = 92; this.cutLatFloor = -14;
+      this.yawDeg = -116; this.pitchDeg = 24;
+    } else if (v === "tethys_mideast") {
+      this.cutLonStart = 18; this.wedgeSpanDeg = 90; this.cutLatFloor = -16;
+      this.yawDeg = -61; this.pitchDeg = 24;
+    } else if (v === "atlantic_serp") {
+      this.cutLonStart = -68; this.wedgeSpanDeg = 88; this.cutLatFloor = -14;
+      this.yawDeg = 24; this.pitchDeg = 23;
+    } else if (v === "americas_andes") {
+      this.cutLonStart = -124; this.wedgeSpanDeg = 92; this.cutLatFloor = -22;
+      this.yawDeg = 78; this.pitchDeg = 22;
+    } else if (v === "north_sea") {
+      this.cutLonStart = -28; this.wedgeSpanDeg = 84; this.cutLatFloor = 8;
+      this.yawDeg = -14; this.pitchDeg = 28;
+    }
+  },
+
   mount(hostEl) {
     this.ensureDomainLayersLoaded();
 
@@ -3058,50 +3106,51 @@ const Earth3DCutawayView = {
       type: "button",
       class: `ctrl-btn${this.scaleMode === val ? " active" : ""}`,
       style: "padding:4px 9px;font-size:.79rem",
+      dataset: { mode: val },
       onClick: () => {
         this.scaleMode = val;
         Array.from(scaleWrap.querySelectorAll("button")).forEach(b => b.classList.toggle("active", b.dataset.mode === val));
         this.draw();
       },
-      dataset: { mode: val },
     }, lbl);
 
     const scaleWrap = el("div", { style: "display:inline-flex;gap:4px;align-items:center" },
-      modeBtn("nonlinear", "🔍 壳幔成矿/盆地透视放大 (0–15 km ×36)"),
-      modeBtn("true_radius", "📏 PREM 1:1 真实地球半径")
+      modeBtn("nonlinear", "🔍 壳幔成矿/盆地分层放大透视 (0–15 km ×36)"),
+      modeBtn("true_radius", "📏 PREM 1:1 真实地球半径比例")
     );
 
     const presetSel = el("select", {
       class: "ctrl-select",
       style: "font-size:.79rem;padding:4px 8px",
-      "aria-label": "剖切地质剖面预设",
+      "aria-label": "三维阶梯剖切地质带预设",
       onChange: e => {
-        const v = e.target.value;
-        if (v === "east_asia") { this.cutCenterLon = 112; this.yawDeg = -105; this.pitchDeg = 21; this.wedgeSpanDeg = 108; }
-        else if (v === "tethys_mideast") { this.cutCenterLon = 50; this.yawDeg = -45; this.pitchDeg = 20; this.wedgeSpanDeg = 110; }
-        else if (v === "atlantic_serp") { this.cutCenterLon = -32; this.yawDeg = 36; this.pitchDeg = 18; this.wedgeSpanDeg = 104; }
-        else if (v === "americas_andes") { this.cutCenterLon = -78; this.yawDeg = 82; this.pitchDeg = 19; this.wedgeSpanDeg = 112; }
-        else if (v === "north_sea") { this.cutCenterLon = 4; this.yawDeg = -2; this.pitchDeg = 28; this.wedgeSpanDeg = 98; }
-        lonSlider.value = String(this.cutCenterLon);
+        this.applyPreset(e.target.value);
+        lonSlider.value = String(this.cutLonStart);
         wedgeSlider.value = String(this.wedgeSpanDeg);
         this.draw();
       },
     },
-      el("option", { value: "east_asia" }, "剖切预设：西太平洋俯冲带 · 白云鄂博稀土 · 中国含油气盆地 (112°E)"),
-      el("option", { value: "tethys_mideast" }, "剖切预设：特提斯中东超级油气盆地 · 东非裂谷碳酸岩稀土 (50°E)"),
-      el("option", { value: "atlantic_serp" }, "剖切预设：大西洋慢速洋脊 Lost City / Rainbow 蛇纹石化带 (32°W)"),
-      el("option", { value: "americas_andes" }, "剖切预设：安第斯俯冲斑岩铜金带 · 二叠/墨西哥湾油气盆地 (78°W)"),
-      el("option", { value: "north_sea" }, "剖切预设：北海 Equinor Volve / FORCE 裂谷油气盆地与欧洲地盾 (4°E)")
+      el("option", { value: "east_asia" }, "三维三切面预设：青藏–华北克拉通 · 白云鄂博稀土 · 西太平洋俯冲带 (72°E–164°E)"),
+      el("option", { value: "tethys_mideast" }, "三维三切面预设：东非裂谷碳酸岩稀土 · 中东波斯湾超级含油气盆地 (18°E–108°E)"),
+      el("option", { value: "atlantic_serp" }, "三维三切面预设：北大西洋慢速洋脊 Lost City / Rainbow 蛇纹石化产氢带 (68°W–20°E)"),
+      el("option", { value: "americas_andes" }, "三维三切面预设：北美二叠/墨西哥湾油气盆地 · 安第斯俯冲斑岩铜金带 (124°W–32°W)"),
+      el("option", { value: "north_sea" }, "三维三切面预设：北海 Equinor Volve / FORCE 深水油气裂谷与欧洲地盾 (28°W–56°E)")
     );
 
     const lonSlider = el("input", {
-      type: "range", min: "-180", max: "180", step: "2", value: String(this.cutCenterLon),
-      style: "width:92px;accent-color:var(--accent-bright)",
-      onInput: e => { this.cutCenterLon = Number(e.target.value); this.draw(); },
+      type: "range", min: "-180", max: "180", step: "2", value: String(this.cutLonStart),
+      style: "width:84px;accent-color:var(--accent-bright)",
+      onInput: e => {
+        const nextLon = Number(e.target.value);
+        const delta = nextLon - this.cutLonStart;
+        this.cutLonStart = nextLon;
+        this.yawDeg = ((this.yawDeg - delta + 540) % 360) - 180;
+        this.draw();
+      },
     });
     const wedgeSlider = el("input", {
-      type: "range", min: "56", max: "160", step: "2", value: String(this.wedgeSpanDeg),
-      style: "width:76px;accent-color:var(--accent-bright)",
+      type: "range", min: "62", max: "128", step: "2", value: String(this.wedgeSpanDeg),
+      style: "width:70px;accent-color:var(--accent-bright)",
       onInput: e => { this.wedgeSpanDeg = Number(e.target.value); this.draw(); },
     });
 
@@ -3124,55 +3173,55 @@ const Earth3DCutawayView = {
         spinBtn.classList.toggle("active", this.autoSpin);
         if (this.autoSpin) this.tickSpin();
       },
-    }, "⟳ 自动巡航");
+    }, "⟳ 旋转演示");
 
     const ctrlBar = el("div", { class: "toolbar", style: "padding:6px 10px;gap:7px;border-radius:10px 10px 0 0" },
       scaleWrap,
       presetSel,
-      el("span", { style: "font-size:.76rem;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px" }, "剖切经度", lonSlider),
-      el("span", { style: "font-size:.76rem;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px" }, "张角", wedgeSlider),
+      el("span", { style: "font-size:.76rem;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px" }, "剖切起始经度", lonSlider),
+      el("span", { style: "font-size:.76rem;color:var(--text-secondary);display:inline-flex;align-items:center;gap:4px" }, "切口张角", wedgeSlider),
       spinBtn
     );
 
     const layerBar = el("div", { class: "toolbar", style: "padding:4px 10px 6px;gap:6px;border-radius:0;border-top:1px solid var(--border-subtle)" },
-      mkChk("waterProfile", "深部结构水 (0–2,891 km)", "#048c94"),
-      mkChk("oreDeposits", "全球成矿与稀土 (8,785)", "#F7AD50"),
-      mkChk("oreFilterReeOnly", "仅高亮稀土 REE 矿床", "#E76F51"),
-      mkChk("petroleumBasins", "全球含油气盆地省 (937)", "#7BC89C"),
-      mkChk("vents", "海底热液与蛇纹石化 (721)", "#50ABAC"),
-      mkChk("plumbingSchematics", "剖面成矿/油气窗/俯冲通道", "#BFAED0")
+      mkChk("mineralAnchors", "剖面矿物深度锚点 (0–5,600 km)", "#45e3ec"),
+      mkChk("subsurfaceStems", "近剖面矿床/油藏地下深度垂线", "#F7AD50"),
+      mkChk("oreDeposits", "未剖切面成矿/稀土点", "#E76F51"),
+      mkChk("oreFilterReeOnly", "仅看稀土 REE 矿床", "#F4A261"),
+      mkChk("petroleumBasins", "未剖切面油气盆地", "#2ECC71"),
+      mkChk("vents", "海底热液与蛇纹石化带", "#6af1c8")
     );
 
     this.canvas = el("canvas", {
       id: "earth-3d-canvas",
       tabindex: "0",
-      "aria-label": "三维地球深部水含量、成矿稀土与含油气盆地圈层剖面仪",
+      "aria-label": "三切面立体 3D 地球深部水含量、各深度标型矿物、成矿稀土与含油气盆地透视仪",
     });
     this.tooltip = el("div", { class: "float-tooltip", id: "earth-3d-tooltip" });
 
     const floatBtns = el("div", { class: "map-float-controls", style: "left:10px;right:auto" },
-      el("button", { class: "map-icon-btn", title: "放大 3D 球体", onClick: () => { this.zoom = Math.min(2.6, this.zoom * 1.22); this.draw(); } }, "＋"),
-      el("button", { class: "map-icon-btn", title: "缩小 3D 球体", onClick: () => { this.zoom = Math.max(0.68, this.zoom / 1.22); this.draw(); } }, "－"),
-      el("button", { class: "map-icon-btn", title: "复位视角", onClick: () => { this.yawDeg = -102; this.pitchDeg = 21; this.zoom = 1.0; this.draw(); } }, "复位")
+      el("button", { class: "map-icon-btn", title: "放大 3D 地球", onClick: () => { this.zoom = Math.min(2.5, this.zoom * 1.2); this.draw(); } }, "＋"),
+      el("button", { class: "map-icon-btn", title: "缩小 3D 地球", onClick: () => { this.zoom = Math.max(0.72, this.zoom / 1.2); this.draw(); } }, "－"),
+      el("button", { class: "map-icon-btn", title: "复位最佳立体三切面视角", onClick: () => { this.yawDeg = -(this.cutLonStart + 44); this.pitchDeg = 24; this.zoom = 1.0; this.draw(); } }, "最佳立体角")
     );
 
     const stage = el("div", {
       class: "canvas-stage",
-      style: "aspect-ratio:16/9;min-height:430px;max-height:660px;border-radius:0",
+      style: "aspect-ratio:16/9;min-height:460px;max-height:660px;border-radius:0",
     },
       this.canvas,
       floatBtns,
       this.tooltip,
       el("div", { class: "map-hud-bottom" },
-        el("span", null, "拖拽旋转地球 · 滚轮缩放 · 点击任意矿床 / 油气盆地 / 热液区 / 深部圈层查看定量参数"),
-        el("span", { class: "map-coords-pill" }, "PREM + PhysCrystal-TabPFN★ + 8,785 矿床 + 937 油气省")
+        el("span", null, "拖拽任意旋转 3D 球体 · 点击剖面内任意『深度矿物标签』或地下钻孔垂线查看精确温压、深度与储水/成矿参数"),
+        el("span", { class: "map-coords-pill" }, "左切面：深地水与矿物相变 ｜ 右切面：壳幔成矿稀土通道 ｜ 水平切面：沉积盆地生油气窗")
       )
     );
 
     const shellStrip = el("div", {
       style: "display:flex;gap:5px;flex-wrap:wrap;padding:7px 10px;background:var(--bg-map);border-left:1px solid var(--border-map);border-right:1px solid var(--border-map);align-items:center",
     },
-      el("span", { style: "font-size:.75rem;color:var(--text-muted);font-weight:600" }, "点击圈层透视："),
+      el("span", { style: "font-size:.75rem;color:var(--text-muted);font-weight:600" }, "圈层深度快查："),
       ...DEEP_EARTH_SHELLS.map(sh => el("button", {
         type: "button",
         class: "ctrl-btn",
@@ -3181,18 +3230,22 @@ const Earth3DCutawayView = {
           this.selectedHit = { kind: "shell", id: sh.id, data: sh };
           this.renderInspector(this.selectedHit);
         },
-      }, sh.name_zh.replace("『深部隐形水库』", "")))
+      }, sh.name_zh))
     );
 
     this.inspectorEl = el("div", {
       style: "padding:9px 12px;background:var(--bg-card);border:1px solid var(--border-map);border-top:1px solid var(--border-subtle);border-radius:0 0 10px 10px;font-size:.81rem",
     });
 
-    setChildren(hostEl, ctrlBar, layerBar, stage, shellStrip, this.inspectorEl);
+    // Attached Multi-Profile 2D Geological Depth Cross-Section Atlas right below the 3D Cutaway!
+    this.profilesHostEl = el("div", { id: "attached-2d-depth-profiles", style: "margin-top:12px" });
+
+    setChildren(hostEl, ctrlBar, layerBar, stage, shellStrip, this.inspectorEl, this.profilesHostEl);
     this.ctx = this.canvas.getContext("2d");
     this.bindEvents();
     this.resize();
     this.renderInspector(null);
+    this.render2DCrossSections();
 
     if (typeof ResizeObserver !== "undefined") {
       if (this.resizeObserver) this.resizeObserver.disconnect();
@@ -3207,10 +3260,10 @@ const Earth3DCutawayView = {
       return;
     }
     if (!this.drag) {
-      this.yawDeg = ((this.yawDeg + 0.35 + 540) % 360) - 180;
+      this.yawDeg = ((this.yawDeg + 0.32 + 540) % 360) - 180;
       this.draw();
     }
-    this.spinRaf = requestAnimationFrame(() => this.tickSpin());
+    requestAnimationFrame(() => this.tickSpin());
   },
 
   resize() {
@@ -3231,44 +3284,46 @@ const Earth3DCutawayView = {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const th = themePalette();
 
-    // 1. Deep space / clean academic background
-    const bg = ctx.createRadialGradient(this.w * 0.44, this.h * 0.48, 20, this.w * 0.5, this.h * 0.5, Math.max(this.w, this.h) * 0.72);
+    // 1. Deep space / clean academic radial studio backdrop
+    const bg = ctx.createRadialGradient(this.w * 0.5, this.h * 0.48, 24, this.w * 0.5, this.h * 0.5, Math.max(this.w, this.h) * 0.72);
     if (th.isLight) {
-      bg.addColorStop(0, "#f7fbfe");
-      bg.addColorStop(0.6, "#eaf2f8");
-      bg.addColorStop(1, "#dbe8f2");
+      bg.addColorStop(0, "#f9fcff");
+      bg.addColorStop(0.6, "#ebf3f9");
+      bg.addColorStop(1, "#dae7f2");
     } else {
-      bg.addColorStop(0, "#0d2033");
-      bg.addColorStop(0.55, "#071320");
-      bg.addColorStop(1, "#040a12");
+      bg.addColorStop(0, "#10263c");
+      bg.addColorStop(0.55, "#071422");
+      bg.addColorStop(1, "#030911");
     }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, this.w, this.h);
 
-    const showSideHUD = this.w >= 920;
-    const cx = showSideHUD ? this.w * 0.39 : this.w * 0.50;
-    const cy = this.h * 0.50;
-    const Rpx = Math.min(this.w * (showSideHUD ? 0.33 : 0.40), this.h * 0.42) * this.zoom;
+    // Center the 3D globe with generous left & right breathing room for collision-free depth mineral leader callouts!
+    const cx = this.w * 0.50;
+    const cy = this.h * 0.51;
+    const Rpx = Math.min(this.w * 0.29, this.h * 0.41) * this.zoom;
 
-    // Subtle atmospheric limb halo
-    const halo = ctx.createRadialGradient(cx, cy, Rpx * 0.94, cx, cy, Rpx * 1.13);
-    halo.addColorStop(0, th.isLight ? "rgba(2, 140, 148, 0.16)" : "rgba(80, 171, 172, 0.24)");
+    // Atmospheric rim glow
+    const halo = ctx.createRadialGradient(cx, cy, Rpx * 0.95, cx, cy, Rpx * 1.14);
+    halo.addColorStop(0, th.isLight ? "rgba(2, 140, 148, 0.18)" : "rgba(74, 210, 216, 0.26)");
     halo.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(cx, cy, Rpx * 1.13, 0, Math.PI * 2);
+    ctx.arc(cx, cy, Rpx * 1.14, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Base 3D Ocean Sphere
-    const sph = ctx.createRadialGradient(cx - Rpx * 0.32, cy - Rpx * 0.34, Rpx * 0.08, cx, cy, Rpx);
+    // 2. 3D Shaded Intact Ocean Sphere (lit from top-left)
+    const sph = ctx.createRadialGradient(cx - Rpx * 0.36, cy - Rpx * 0.38, Rpx * 0.06, cx, cy, Rpx);
     if (th.isLight) {
-      sph.addColorStop(0, "#e5f3fb");
-      sph.addColorStop(0.55, "#b9d9ec");
-      sph.addColorStop(1, "#7ca9c6");
+      sph.addColorStop(0, "#ebf6fc");
+      sph.addColorStop(0.52, "#b5d8ee");
+      sph.addColorStop(0.88, "#75a6c6");
+      sph.addColorStop(1, "#5585a6");
     } else {
-      sph.addColorStop(0, "#173b58");
-      sph.addColorStop(0.55, "#0c2338");
-      sph.addColorStop(1, "#05111d");
+      sph.addColorStop(0, "#1f4e73");
+      sph.addColorStop(0.50, "#0f2c46");
+      sph.addColorStop(0.88, "#071829");
+      sph.addColorStop(1, "#040e19");
     }
     ctx.fillStyle = sph;
     ctx.beginPath();
@@ -3277,19 +3332,37 @@ const Earth3DCutawayView = {
 
     this.screenHits = [];
 
-    // 3. Back-to-Front Interior Cutaway Cavity & Cross-Section Faces!
-    this.drawCutawayInterior(ctx, cx, cy, Rpx, th);
+    // 3. Outer Spherical Surface FIRST for regions outside the carved octant, OR draw outer surface then carve the 3D octant cavity?
+    // Think! On a convex sphere with a concave octant cut out:
+    // Any intact front-hemisphere outer surface (`!isInsideCutaway`) wraps AROUND the cut rim, while the 3 flat cutaway planes sit INSIDE the sphere (`r <= 1.0`)!
+    // Let's draw the Outer Surface (`!isInsideCutaway`, strictly clipped at the octant boundary!) AND THEN draw the 3 Interior Cutaway Planes for the visible octant opening, followed by outer-limb occlusion check — wait:
+    // When looking into the octant corner, the 3 interior planes are completely unobstructed; when rotated sideways so the intact front shell partially occludes the deeper cavity, let's check plane normals!
+    // Even better: compute exact outward/inward visibility of each of the 3 cutaway planes + draw outer intact shell polygons ONLY where `!isInsideCutaway`, so if we draw the 3 interior planes FIRST inside the carved opening and outer intact shell SECOND?
+    // Wait: if we draw the base ocean circle FIRST, it covers the whole disc; then if we draw outer continents (`!isInsideCutaway`), and THEN draw the 3 interior cutaway planes: what if the globe is rotated so the cutaway is on the BACK side of the Earth?
+    // Let's check the 3D normal/visibility of the octant opening!
+    const midLon = this.cutLonStart + this.wedgeSpanDeg * 0.5;
+    const midLat = 0.5 * (this.cutLatFloor + 65);
+    const octantFront = this.project3D(midLon, midLat, 1.0, Rpx, cx, cy);
 
-    // 4. Outer Spherical Surface: Graticule, Natural Earth Landmasses & PB2002 Plate Boundaries (strictly outside cutaway opening!)
+    // Draw outer graticule, continents, and plate boundaries on the front hemisphere (`z >= 0`, strictly outside cutaway!)
     this.drawOuterSurface(ctx, cx, cy, Rpx, th);
 
-    // 5. 3D Geo-Pinned Scientific Markers (Petroleum Basins, Ore/REE Deposits, Hydrothermal Vents) sorted by z-depth!
-    this.draw3DScientificPins(ctx, cx, cy, Rpx, th);
+    // Draw outer-surface pins ONLY outside the carved cutaway (`!isInsideCutaway` and `z > 0.08`)!
+    this.drawOuterSurfacePins(ctx, cx, cy, Rpx, th);
 
-    // 6. Right-Side Quantitative Radial Legend & Depth/Water/Resource Scale HUD (only on wide widescreen stage >= 920px)
-    if (showSideHUD) {
-      this.drawRightProfileHUD(ctx, cx, cy, Rpx, th);
+    // Draw the 3-Plane Volumetric Step-Octant Interior Cutaway (clipped cleanly to the visible front-hemisphere opening of the octant!)
+    if (octantFront.z > -0.45) {
+      this.drawStepOctantCutaway(ctx, cx, cy, Rpx, th);
     }
+
+    // Subtle crisp outer sphere rim circle
+    ctx.save();
+    ctx.strokeStyle = th.isLight ? "rgba(45, 98, 138, 0.45)" : "rgba(110, 195, 220, 0.36)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Rpx, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   },
 
   buildMeridionalWallPolygon(lonWall, rIn, rOut, latMin, latMax, stepLat, Rpx, cx, cy) {
@@ -3303,18 +3376,18 @@ const Earth3DCutawayView = {
     return pts;
   },
 
-  buildLatCapPolygon(latWall, rIn, rOut, lonA, lonB, stepLon, Rpx, cx, cy) {
+  buildHorizontalShelfPolygon(latShelf, rIn, rOut, lonA, lonB, stepLon, Rpx, cx, cy) {
     const pts = [];
     for (let lon = lonA; lon <= lonB + 0.01; lon += stepLon) {
-      pts.push(this.project3D(Math.min(lonB, lon), latWall, rOut, Rpx, cx, cy));
+      pts.push(this.project3D(Math.min(lonB, lon), latShelf, rOut, Rpx, cx, cy));
     }
     for (let lon = lonB; lon >= lonA - 0.01; lon -= stepLon) {
-      pts.push(this.project3D(Math.max(lonA, lon), latWall, rIn, Rpx, cx, cy));
+      pts.push(this.project3D(Math.max(lonA, lon), latShelf, rIn, Rpx, cx, cy));
     }
     return pts;
   },
 
-  fill3DPoly(ctx, pts, fillStyle, strokeStyle = null, lw = 0.7) {
+  fill3DPoly(ctx, pts, fillStyle, strokeStyle = null, lw = 0.65) {
     if (!pts || pts.length < 3) return;
     ctx.beginPath();
     ctx.moveTo(pts[0].sx, pts[0].sy);
@@ -3331,229 +3404,405 @@ const Earth3DCutawayView = {
     }
   },
 
-  drawCutawayInterior(ctx, cx, cy, Rpx, th) {
-    const lonL = this.cutCenterLon - this.wedgeSpanDeg * 0.5;
-    const lonR = this.cutCenterLon + this.wedgeSpanDeg * 0.5;
-    const latMin = -70, latMax = 74;
+  drawStepOctantCutaway(ctx, cx, cy, Rpx, th) {
+    const lonW = this.cutLonStart;
+    const lonE = this.cutLonStart + this.wedgeSpanDeg;
+    const latFloor = this.cutLatFloor;
+    const latTop = 82;
 
-    // Check if cutaway opening faces at least partially toward viewer
-    const centerFront = this.project3D(this.cutCenterLon, 10, 1.0, Rpx, cx, cy);
-    const pL = this.project3D(lonL, 0, 0.85, Rpx, cx, cy);
-    const pR = this.project3D(lonR, 0, 0.85, Rpx, cx, cy);
-    if (centerFront.z < -0.55 && pL.z < -0.35 && pR.z < -0.35) return;
+    // Order the 3 perpendicular cutaway planes (West Vertical Wall, East Vertical Wall, Bottom Horizontal Shelf) by mean camera Z!
+    const zWest = this.project3D(lonW, 26, 0.65, Rpx, cx, cy).z;
+    const zEast = this.project3D(lonE, 26, 0.65, Rpx, cx, cy).z;
+    const zShelf = this.project3D(lonW + this.wedgeSpanDeg * 0.5, latFloor, 0.65, Rpx, cx, cy).z;
 
-    // First carve dark cavity backdrop inside the wedge opening on the front hemisphere
-    const rimPts = [];
-    for (let lat = latMin; lat <= latMax; lat += 6) rimPts.push(this.project3D(lonL, lat, 1.0, Rpx, cx, cy));
-    for (let lon = lonL; lon <= lonR; lon += 6) rimPts.push(this.project3D(lon, latMax, 1.0, Rpx, cx, cy));
-    for (let lat = latMax; lat >= latMin; lat -= 6) rimPts.push(this.project3D(lonR, lat, 1.0, Rpx, cx, cy));
-    for (let lon = lonR; lon >= lonL; lon -= 6) rimPts.push(this.project3D(lon, latMin, 1.0, Rpx, cx, cy));
-    this.fill3DPoly(ctx, rimPts, th.isLight ? "#182b3a" : "#050d17", "rgba(80,171,172,0.5)", 1.1);
+    const planes = [
+      { id: "west", z: zWest, shade: 1.12 },   // Bright key-lit left vertical plane
+      { id: "east", z: zEast, shade: 0.80 },   // Shadow-lit right vertical plane (strong 3D contrast!)
+      { id: "shelf", z: zShelf, shade: 0.96 }, // Top-lit horizontal shelf plane
+    ].sort((a, b) => a.z - b.z);
 
-    // Order the two meridional cutaway walls + 2 latitudinal cap walls by mean Z so painter's algorithm is exact!
-    const walls = [
-      { kind: "merid", lon: lonL, shade: 0.86, zMean: pL.z },
-      { kind: "merid", lon: lonR, shade: 1.04, zMean: pR.z },
-      { kind: "lat", lat: latMin, shade: 0.76, zMean: this.project3D(this.cutCenterLon, latMin, 0.7, Rpx, cx, cy).z },
-      { kind: "lat", lat: latMax, shade: 0.94, zMean: this.project3D(this.cutCenterLon, latMax, 0.7, Rpx, cx, cy).z },
-    ].sort((a, b) => a.zMean - b.zMean);
-
-    // Render shells from inner to outer or painter-ordered across walls
-    for (const w of walls) {
+    // Paint concentric Earth shells on each of the 3 planes from back-to-front
+    for (const pl of planes) {
       for (let si = DEEP_EARTH_SHELLS.length - 1; si >= 0; si--) {
         const sh = DEEP_EARTH_SHELLS[si];
         const rOut = this.depthToNormR(sh.d0);
         const rIn = this.depthToNormR(sh.d1);
         const baseCol = th.isLight ? sh.color_light : sh.color_dark;
-        const fillCol = this.adjustHexBrightness(baseCol, this.layers.waterProfile ? w.shade : w.shade * 0.82);
-        const poly = w.kind === "merid"
-          ? this.buildMeridionalWallPolygon(w.lon, rIn, rOut, latMin, latMax, 7, Rpx, cx, cy)
-          : this.buildLatCapPolygon(w.lat, rIn, rOut, lonL, lonR, 8, Rpx, cx, cy);
-        this.fill3DPoly(ctx, poly, fillCol, "rgba(255,255,255,0.14)", 0.55);
-
-        // Register clickable shell hit point on the more visible meridional wall
-        if (w.kind === "merid" && w === walls.filter(x => x.kind === "merid")[1]) {
-          const midP = this.project3D(w.lon, 14 - si * 7, 0.5 * (rIn + rOut), Rpx, cx, cy);
-          this.screenHits.push({
-            kind: "shell",
-            id: sh.id,
-            sx: midP.sx,
-            sy: midP.sy,
-            r: 13,
-            z: midP.z + 0.1,
-            data: sh,
-          });
-        }
+        const fillCol = this.adjustHexBrightness(baseCol, pl.shade);
+        const poly = pl.id === "west"
+          ? this.buildMeridionalWallPolygon(lonW, rIn, rOut, latFloor, latTop, 4, Rpx, cx, cy)
+          : (pl.id === "east"
+            ? this.buildMeridionalWallPolygon(lonE, rIn, rOut, latFloor, latTop, 4, Rpx, cx, cy)
+            : this.buildHorizontalShelfPolygon(latFloor, rIn, rOut, lonW, lonE, 4, Rpx, cx, cy));
+        this.fill3DPoly(ctx, poly, fillCol, "rgba(255,255,255,0.18)", 0.6);
       }
+
+      // Crisp 3D crease lines along the inner edges where the 3 planes meet!
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+      ctx.lineWidth = 1.05;
+      if (pl.id === "west" || pl.id === "east") {
+        const lwLon = pl.id === "west" ? lonW : lonE;
+        const pSurface = this.project3D(lwLon, latFloor, 1.0, Rpx, cx, cy);
+        const pCore = this.project3D(lwLon, latFloor, this.depthToNormR(2891), Rpx, cx, cy);
+        ctx.beginPath(); ctx.moveTo(pSurface.sx, pSurface.sy); ctx.lineTo(pCore.sx, pCore.sy); ctx.stroke();
+      }
+      ctx.restore();
     }
 
-    // Draw glowing spherical solid Inner Core + Outer Core 3D ball sitting at the center of the cutaway cavity!
-    const rOuterCore = this.depthToNormR(2891) * Rpx;
-    const rInnerCore = this.depthToNormR(5150) * Rpx;
-    if (centerFront.z > -0.25) {
-      const ocGrad = ctx.createRadialGradient(cx - rOuterCore * 0.25, cy - rOuterCore * 0.25, 2, cx, cy, Math.max(4, rOuterCore));
-      ocGrad.addColorStop(0, "#ffd27d");
-      ocGrad.addColorStop(0.45, "#e07b34");
-      ocGrad.addColorStop(1, "rgba(155, 62, 20, 0.72)");
-      ctx.fillStyle = ocGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.max(4, rOuterCore * 0.92), 0, Math.PI * 2);
-      ctx.fill();
+    // Draw 3D Volumetric Spherical Outer Core & Glowing Solid Inner Core nestled at the vertex of the 3 cutaway planes!
+    const rOC = Math.max(8, this.depthToNormR(2891) * Rpx);
+    const rIC = Math.max(5, this.depthToNormR(5150) * Rpx);
+    const ocGrad = ctx.createRadialGradient(cx - rOC * 0.32, cy - rOC * 0.32, rOC * 0.08, cx, cy, rOC);
+    ocGrad.addColorStop(0, "#ffe094");
+    ocGrad.addColorStop(0.42, "#e47b30");
+    ocGrad.addColorStop(0.85, "#9c3b14");
+    ocGrad.addColorStop(1, "#5c1f09");
+    ctx.fillStyle = ocGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rOC, 0, Math.PI * 2);
+    ctx.fill();
 
-      const icGrad = ctx.createRadialGradient(cx - rInnerCore * 0.2, cy - rInnerCore * 0.2, 1, cx, cy, Math.max(3, rInnerCore));
-      icGrad.addColorStop(0, "#fff8dc");
-      icGrad.addColorStop(0.7, "#f5be4f");
-      icGrad.addColorStop(1, "#c97a1e");
-      ctx.fillStyle = icGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.max(3, rInnerCore), 0, Math.PI * 2);
-      ctx.fill();
+    const icGrad = ctx.createRadialGradient(cx - rIC * 0.28, cy - rIC * 0.28, 1, cx, cy, rIC);
+    icGrad.addColorStop(0, "#ffffff");
+    icGrad.addColorStop(0.38, "#ffe799");
+    icGrad.addColorStop(0.82, "#f0a830");
+    icGrad.addColorStop(1, "#b86414");
+    ctx.fillStyle = icGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rIC, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp outer cutaway crust rim highlight around the octant opening
+    ctx.save();
+    ctx.strokeStyle = th.isLight ? "#1b4d6e" : "#7ce8ec";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let lat = latTop; lat >= latFloor; lat -= 4) {
+      const p = this.project3D(lonW, lat, 1.0, Rpx, cx, cy);
+      if (lat === latTop) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+    }
+    for (let lon = lonW; lon <= lonE; lon += 4) {
+      const p = this.project3D(lon, latFloor, 1.0, Rpx, cx, cy);
+      ctx.lineTo(p.sx, p.sy);
+    }
+    for (let lat = latFloor; lat <= latTop; lat += 4) {
+      const p = this.project3D(lonE, lat, 1.0, Rpx, cx, cy);
+      ctx.lineTo(p.sx, p.sy);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw Depth Scale Ticks (15, 410, 660, 2891 km) directly along the Polar Axis / West Wall!
+    this.drawRadialDepthTicks3D(ctx, lonW, latTop - 4, Rpx, cx, cy, th);
+
+    // Draw Geological Plumbing Schematics on each dedicated cutaway plane!
+    this.drawGeologicalPlumbing3D(ctx, lonW, lonE, latFloor, Rpx, cx, cy, th);
+
+    // Draw Real Subsurface Drill/Conduit Stems for Deposits & Petroleum Basins near the 3 cutaway planes!
+    if (this.layers.subsurfaceStems) {
+      this.drawNearPlaneSubsurfaceStems(ctx, Rpx, cx, cy, th);
     }
 
-    // 3B. Render Geodynamic & Resource Plumbing Schematics right on the two Meridional Cutaway Walls!
-    if (this.layers.plumbingSchematics) {
-      this.drawCutawayGeologicalPlumbing(ctx, lonL, lonR, Rpx, cx, cy, th);
+    // Draw the 13 Explicit Depth-Anchored Mineral Callout Badges (`哪个矿物在哪个深度`)!
+    if (this.layers.mineralAnchors) {
+      this.drawDepthMineralCallouts3D(ctx, lonW, lonE, latFloor, Rpx, cx, cy, th);
     }
   },
 
-  drawCutawayGeologicalPlumbing(ctx, lonL, lonR, Rpx, cx, cy, th) {
-    // Pick whichever meridional wall faces more directly toward the camera for crispest geological schematics!
-    const pL = this.project3D(lonL, 12, 0.85, Rpx, cx, cy);
-    const pR = this.project3D(lonR, 12, 0.85, Rpx, cx, cy);
-    const primaryLon = pR.z >= pL.z ? lonR : lonL;
-    const secondaryLon = pR.z >= pL.z ? lonL : lonR;
-
-    // 1) Subducting Oceanic Slab diving from lat=+38° down into 410–660 km Mantle Transition Zone (Hydration Plume!)
-    const slabPath = [
-      [38, 0], [34, 15], [29, 120], [23, 280], [17, 450], [10, 610], [2, 650],
+  drawRadialDepthTicks3D(ctx, lonW, latRef, Rpx, cx, cy, th) {
+    const ticks = [
+      [15, "15 km 莫霍面"],
+      [410, "410 km 相变面"],
+      [660, "660 km 过渡带底"],
+      [2891, "2891 km 核幔边界"],
     ];
     ctx.save();
-    ctx.strokeStyle = "#50ABAC";
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    slabPath.forEach(([lat, dep], idx) => {
-      const pt = this.project3D(primaryLon, lat, this.depthToNormR(dep), Rpx, cx, cy);
-      if (idx === 0) ctx.moveTo(pt.sx, pt.sy);
-      else ctx.lineTo(pt.sx, pt.sy);
-    });
-    ctx.stroke();
-
-    // Dehydration H2O droplets / flux arrows rising from subducting slab into Arc Porphyry & MTZ Wadsleyite/Ringwoodite!
-    const dehydPt = this.project3D(primaryLon, 30, this.depthToNormR(110), Rpx, cx, cy);
-    const arcTop = this.project3D(primaryLon, 30, this.depthToNormR(3), Rpx, cx, cy);
-    ctx.strokeStyle = "#F7AD50";
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([3, 2]);
-    ctx.beginPath();
-    ctx.moveTo(dehydPt.sx, dehydPt.sy);
-    ctx.lineTo(arcTop.sx, arcTop.sy);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // 2) Metasomatized Mantle Carbonatite-Alkaline REE Conduit (-8° lat: 140 km lithospheric root -> 4.5 km Bayan Obo / Mountain Pass REE orebody!)
-    const reeRoot = this.project3D(primaryLon, -8, this.depthToNormR(160), Rpx, cx, cy);
-    const reeTop = this.project3D(primaryLon, -8, this.depthToNormR(4.0), Rpx, cx, cy);
-    ctx.strokeStyle = "#E76F51";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(reeRoot.sx, reeRoot.sy);
-    ctx.lineTo(reeTop.sx, reeTop.sy);
-    ctx.stroke();
-    ctx.fillStyle = "#F7AD50";
-    ctx.beginPath();
-    ctx.arc(reeTop.sx, reeTop.sy, 4.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 3) Sedimentary Petroleum Basin Oil & Gas Window Lens (-34° to -18° lat, 0–10 km crust on primary wall!)
-    if (this.scaleMode === "nonlinear") {
-      const basinPoly = [];
-      for (let lat = -36; lat <= -18; lat += 3) {
-        basinPoly.push(this.project3D(primaryLon, lat, this.depthToNormR(1.5), Rpx, cx, cy));
-      }
-      for (let lat = -18; lat >= -36; lat -= 3) {
-        const synclineDep = 2.0 + 9.5 * Math.sin(((lat + 36) / 18) * Math.PI);
-        basinPoly.push(this.project3D(primaryLon, lat, this.depthToNormR(synclineDep), Rpx, cx, cy));
-      }
-      this.fill3DPoly(ctx, basinPoly, "rgba(123, 200, 156, 0.72)", "#7BC89C", 1.2);
+    ctx.font = '600 9.2px Consolas, "Microsoft Yahei", sans-serif';
+    for (const [dkm, lbl] of ticks) {
+      const p = this.project3D(lonW, latRef, this.depthToNormR(dkm), Rpx, cx, cy);
+      if (p.z < -0.2) continue;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = th.isLight ? "rgba(255,255,255,0.88)" : "rgba(6, 16, 28, 0.80)";
+      const tw = ctx.measureText(lbl).width;
+      ctx.fillRect(p.sx - tw / 2 - 3, p.sy - 13, tw + 6, 12);
+      ctx.fillStyle = th.isLight ? "#0f354e" : "#aeeef2";
+      ctx.textAlign = "center";
+      ctx.fillText(lbl, p.sx, p.sy - 4);
     }
-
-    // 4) Mid-Ocean Ridge Detachment Serpentinization H2 Cell on secondary wall (+15° lat, 0–10 km)
-    const morBot = this.project3D(secondaryLon, 15, this.depthToNormR(12), Rpx, cx, cy);
-    const morTop = this.project3D(secondaryLon, 15, this.depthToNormR(0), Rpx, cx, cy);
-    ctx.strokeStyle = "#6af1c8";
-    ctx.lineWidth = 2.1;
-    ctx.beginPath();
-    ctx.moveTo(morBot.sx, morBot.sy);
-    ctx.lineTo(morTop.sx, morTop.sy);
-    ctx.stroke();
     ctx.restore();
   },
 
-  drawOuterSurface(ctx, cx, cy, Rpx, th) {
-    // 1. 3D Graticule outside cutaway
+  drawGeologicalPlumbing3D(ctx, lonW, lonE, latFloor, Rpx, cx, cy) {
     ctx.save();
-    ctx.strokeStyle = th.isLight ? "rgba(38, 86, 122, 0.17)" : "rgba(128, 177, 240, 0.13)";
-    ctx.lineWidth = 0.7;
+    // 1. West Plane: Subducting Oceanic Slab diving from +48° down into 410–660 km MTZ + Cold Phase-D Slab into 920 km!
+    const slabPts = [[48, 0], [43, 18], [36, 140], [28, 340], [18, 520], [8, 645], [-1, 900]];
+    ctx.strokeStyle = "#56eef4";
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    slabPts.forEach(([lat, dep], i) => {
+      const p = this.project3D(lonW, lat, this.depthToNormR(dep), Rpx, cx, cy);
+      if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+    });
+    ctx.stroke();
+
+    // 2. East Plane: Metasomatized Mantle Carbonatite-REE Conduit (165 km -> 4.3 km) & Subduction Arc Porphyry Cu-Au Conduit (115 km -> 2.8 km)
+    const drawConduit = (lon, latRoot, depRoot, latTop, depTop, col) => {
+      const p0 = this.project3D(lon, latRoot, this.depthToNormR(depRoot), Rpx, cx, cy);
+      const pMid = this.project3D(lon, 0.5 * (latRoot + latTop), this.depthToNormR(depRoot * 0.35), Rpx, cx, cy);
+      const p1 = this.project3D(lon, latTop, this.depthToNormR(depTop), Rpx, cx, cy);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(p0.sx, p0.sy);
+      ctx.quadraticCurveTo(pMid.sx, pMid.sy, p1.sx, p1.sy);
+      ctx.stroke();
+    };
+    drawConduit(lonE, 50, 115, 54, 2.8, "#ff6b81");  // Arc Porphyry Cu-Mo-Au
+    drawConduit(lonE, 32, 165, 38, 4.3, "#F7AD50");  // Carbonatite-Alkaline REE
+    drawConduit(lonE, 20, 35, 22, 7.2, "#BFAED0");   // Anatectic LCT/REE Pegmatite
+
+    // 3. Horizontal Shelf Plane (`lat = latFloor`): Sedimentary Petroleum Basin Oil & Gas Window Syncline (0–10 km)!
+    if (this.scaleMode === "nonlinear") {
+      const l0 = lonW + this.wedgeSpanDeg * 0.30;
+      const l1 = lonW + this.wedgeSpanDeg * 0.80;
+      // Oil window lens (2–4.8 km, green) & deep gas window lens (4.8–9.5 km, teal-amber)
+      const oilLens = [];
+      for (let f = 0; f <= 1.001; f += 0.1) {
+        const lon = l0 + f * (l1 - l0);
+        oilLens.push(this.project3D(lon, latFloor, this.depthToNormR(1.6 + 1.5 * Math.sin(f * Math.PI)), Rpx, cx, cy));
+      }
+      for (let f = 1.0; f >= -0.001; f -= 0.1) {
+        const lon = l0 + f * (l1 - l0);
+        oilLens.push(this.project3D(lon, latFloor, this.depthToNormR(2.5 + 6.2 * Math.sin(f * Math.PI)), Rpx, cx, cy));
+      }
+      this.fill3DPoly(ctx, oilLens, "rgba(46, 204, 113, 0.78)", "#2ecc71", 1.1);
+    }
+    ctx.restore();
+  },
+
+  drawNearPlaneSubsurfaceStems(ctx, Rpx, cx, cy) {
+    // Project real database ore deposits & petroleum basins lying within ±10° of the 3 cutaway planes AT THEIR ACTUAL SUBSURFACE DEPTH with vertical drill stems!
+    const oreDb = state.db.ore_metallogeny_ree;
+    if (oreDb && oreDb.deposits_rows) {
+      const cols = oreDb.deposits_columns || [];
+      const iId = cols.indexOf("id"), iName = cols.indexOf("name"), iLat = cols.indexOf("lat"), iLon = cols.indexOf("lon");
+      const iDep = cols.indexOf("depth_km"), iSys = cols.indexOf("system_id"), iSysZh = cols.indexOf("system_zh");
+      const iCom = cols.indexOf("commodities"), iRMin = cols.indexOf("ree_minerals"), iCty = cols.indexOf("country");
+      let count = 0;
+      for (let i = 0; i < oreDb.deposits_rows.length; i += 2) {
+        if (count >= 42) break;
+        const r = oreDb.deposits_rows[i];
+        if (r[iLat] === null || r[iLon] === null) continue;
+        const proj = this.nearestCutawayProjection(r[iLon], r[iLat]);
+        if (!proj) continue;
+        const depKm = Number(r[iDep] || 4.2);
+        const pSurf = this.project3D(proj.lon, proj.lat, 1.0, Rpx, cx, cy);
+        const pSub = this.project3D(proj.lon, proj.lat, this.depthToNormR(depKm), Rpx, cx, cy);
+        if (pSub.z < -0.1) continue;
+        const col = ORE_SYS_COLORS[r[iSys]] || "#F7AD50";
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(pSurf.sx, pSurf.sy); ctx.lineTo(pSub.sx, pSub.sy); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(pSub.sx, pSub.sy - 3.2); ctx.lineTo(pSub.sx + 3.2, pSub.sy);
+        ctx.lineTo(pSub.sx, pSub.sy + 3.2); ctx.lineTo(pSub.sx - 3.2, pSub.sy);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+        this.screenHits.push({
+          kind: "ore", id: r[iId], sx: pSub.sx, sy: pSub.sy, r: 5, z: pSub.z + 0.2,
+          data: { id: r[iId], name: r[iName], country: r[iCty], lat: r[iLat], lon: r[iLon], depth_km: depKm, system_zh: r[iSysZh], commodities: r[iCom], ree_minerals: r[iRMin] },
+        });
+        count++;
+      }
+    }
+
+    const petDb = state.db.petroleum_basins_logs;
+    if (petDb && petDb.provinces_rows) {
+      const cols = petDb.provinces_columns || [];
+      const iCode = cols.indexOf("code"), iName = cols.indexOf("name"), iLat = cols.indexOf("lat"), iLon = cols.indexOf("lon");
+      const iDep = cols.indexOf("depth_km"), iEndo = cols.indexOf("endo_pet_mmboe"), iReg = cols.indexOf("region_zh");
+      const iOil = cols.indexOf("endo_oil_mmbo"), iGas = cols.indexOf("endo_gas_bcfg"), iGor = cols.indexOf("gor_cfg_bo");
+      let pCount = 0;
+      for (const r of petDb.provinces_rows) {
+        if (pCount >= 26) break;
+        if (r[iLat] === null || r[iLon] === null || (r[iEndo] || 0) <= 0) continue;
+        const proj = this.nearestCutawayProjection(r[iLon], r[iLat]);
+        if (!proj) continue;
+        const depKm = Number(r[iDep] || 3.5);
+        const pSurf = this.project3D(proj.lon, proj.lat, 1.0, Rpx, cx, cy);
+        const pSub = this.project3D(proj.lon, proj.lat, this.depthToNormR(depKm), Rpx, cx, cy);
+        if (pSub.z < -0.1) continue;
+        ctx.save();
+        ctx.strokeStyle = "#2ECC71";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pSurf.sx, pSurf.sy); ctx.lineTo(pSub.sx, pSub.sy); ctx.stroke();
+        ctx.fillStyle = "#2ECC71";
+        ctx.fillRect(pSub.sx - 3, pSub.sy - 3, 6, 6);
+        ctx.restore();
+        this.screenHits.push({
+          kind: "petroleum", id: `PET-${r[iCode]}`, sx: pSub.sx, sy: pSub.sy, r: 5, z: pSub.z + 0.2,
+          data: { code: r[iCode], name: r[iName], region_zh: r[iReg], lat: r[iLat], lon: r[iLon], depth_km: depKm, endo_mmboe: r[iEndo], oil_mmbo: r[iOil], gas_bcfg: r[iGas], gor: r[iGor] },
+        });
+        pCount++;
+      }
+    }
+  },
+
+  drawDepthMineralCallouts3D(ctx, lonW, lonE, latFloor, Rpx, cx, cy, th) {
+    // Compute 3D anchor screen coordinates for all 13 depth-specific minerals, then arrange left & right leader callouts with zero vertical collision!
+    const leftItems = [];
+    const rightItems = [];
+
+    for (const dm of DEPTH_MINERAL_ANCHORS_3D) {
+      let lon = lonW, lat = dm.lat || 0;
+      if (dm.plane === "east") lon = lonE;
+      else if (dm.plane === "shelf") {
+        lon = lonW + this.wedgeSpanDeg * (dm.lonFrac || 0.5);
+        lat = latFloor;
+      } else if (dm.plane === "core") {
+        lon = lonW + this.wedgeSpanDeg * 0.5;
+        lat = -6;
+      }
+      const p = this.project3D(lon, lat, this.depthToNormR(dm.depth_km), Rpx, cx, cy);
+      if (p.z < -0.18 && dm.plane !== "core") continue;
+      const side = p.sx < cx ? "left" : "right";
+      const entry = { dm, ax: p.sx, ay: p.sy, z: p.z, side };
+      if (side === "left") leftItems.push(entry);
+      else rightItems.push(entry);
+    }
+
+    const layoutSide = (arr, isLeft) => {
+      if (!arr.length) return;
+      arr.sort((a, b) => a.ay - b.ay);
+      const minGap = 36;
+      const topBound = 28, botBound = this.h - 46;
+      // Forward pass anti-overlap
+      let prevY = topBound - minGap;
+      for (const it of arr) {
+        it.ly = Math.max(it.ay, prevY + minGap);
+        prevY = it.ly;
+      }
+      // Backward pass clamp within canvas height
+      let nextY = botBound + minGap;
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (arr[i].ly > nextY - minGap) arr[i].ly = nextY - minGap;
+        nextY = arr[i].ly;
+      }
+
+      const boxW = Math.min(254, Math.max(176, (this.w - Rpx * 2.1) * 0.47));
+      if (boxW < 135) return; // On ultra-narrow mobile screens, keep anchor dots clickable with tooltips
+
+      for (const it of arr) {
+        const { dm, ax, ay, ly } = it;
+        const isFocus = (this.hoverHit && this.hoverHit.id === dm.id) || (this.selectedHit && this.selectedHit.id === dm.id);
+        const bx = isLeft ? Math.max(52, cx - Rpx - boxW - 18) : Math.min(this.w - boxW - 12, cx + Rpx + 18);
+        const elbowX = isLeft ? bx + boxW : bx;
+
+        ctx.save();
+        // Glowing depth-anchored mineral node inside the 3D cross-section!
+        ctx.fillStyle = dm.color;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = isFocus ? 2.2 : 1.2;
+        ctx.beginPath();
+        ctx.arc(ax, ay, isFocus ? 5.2 : 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crisp leader polyline from exact subsurface depth node -> margin callout card
+        ctx.strokeStyle = dm.color;
+        ctx.globalAlpha = isFocus ? 1.0 : 0.78;
+        ctx.lineWidth = isFocus ? 1.7 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo((ax + elbowX) * 0.5, ly);
+        ctx.lineTo(elbowX, ly);
+        ctx.stroke();
+
+        // Callout pill box
+        ctx.globalAlpha = 1.0;
+        ctx.fillStyle = th.isLight ? "rgba(255, 255, 255, 0.94)" : "rgba(8, 20, 34, 0.90)";
+        ctx.strokeStyle = isFocus ? "#ffffff" : dm.color;
+        ctx.lineWidth = isFocus ? 1.8 : 1.0;
+        ctx.beginPath();
+        ctx.roundRect(bx, ly - 15, boxW, 30, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Left color accent bar
+        ctx.fillStyle = dm.color;
+        ctx.fillRect(bx + 2, ly - 12, 3.5, 24);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = th.text;
+        ctx.font = '700 10.1px "Segoe UI", "Microsoft Yahei", sans-serif';
+        ctx.fillText(dm.mineral_zh, bx + 9, ly - 2);
+        ctx.fillStyle = th.isLight ? "#2b5470" : "#9ec5dc";
+        ctx.font = '9.0px Consolas, "Microsoft Yahei", sans-serif';
+        ctx.fillText(dm.tag_zh, bx + 9, ly + 10.5);
+        ctx.restore();
+
+        // Register BOTH the subsurface node AND the callout box for click/hover!
+        this.screenHits.push({ kind: "mineral_anchor", id: dm.id, sx: ax, sy: ay, r: 8, z: 5, data: dm });
+        this.screenHits.push({ kind: "mineral_anchor", id: dm.id, sx: bx + boxW * 0.5, sy: ly, r: 22, z: 5, data: dm });
+      }
+    };
+
+    layoutSide(leftItems, true);
+    layoutSide(rightItems, false);
+  },
+
+  drawOuterSurface(ctx, cx, cy, Rpx, th) {
+    // 1. Graticule strictly on intact front outer shell
+    ctx.save();
+    ctx.strokeStyle = th.isLight ? "rgba(38, 86, 122, 0.16)" : "rgba(128, 177, 240, 0.12)";
+    ctx.lineWidth = 0.65;
     for (let lon = -180; lon < 180; lon += 30) {
       ctx.beginPath();
       let pen = false;
-      for (let lat = -75; lat <= 75; lat += 5) {
+      for (let lat = -75; lat <= 75; lat += 4) {
         if (this.isInsideCutaway(lon, lat)) { pen = false; continue; }
         const p = this.project3D(lon, lat, 1.0, Rpx, cx, cy);
-        if (p.z < 0) { pen = false; continue; }
-        if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; }
-        else ctx.lineTo(p.sx, p.sy);
+        if (p.z < 0.02) { pen = false; continue; }
+        if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; } else ctx.lineTo(p.sx, p.sy);
       }
       ctx.stroke();
     }
     for (let lat = -60; lat <= 60; lat += 30) {
       ctx.beginPath();
       let pen = false;
-      for (let lon = -180; lon <= 180; lon += 5) {
+      for (let lon = -180; lon <= 180; lon += 4) {
         if (this.isInsideCutaway(lon, lat)) { pen = false; continue; }
         const p = this.project3D(lon, lat, 1.0, Rpx, cx, cy);
-        if (p.z < 0) { pen = false; continue; }
-        if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; }
-        else ctx.lineTo(p.sx, p.sy);
+        if (p.z < 0.02) { pen = false; continue; }
+        if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; } else ctx.lineTo(p.sx, p.sy);
       }
       ctx.stroke();
     }
     ctx.restore();
 
-    // 2. Natural Earth 50m Landmasses clipped cleanly outside the cutaway opening & front hemisphere
+    // 2. Natural Earth Continents strictly outside cutaway octant
     if (state.db.geo_land && state.db.geo_land.rings) {
       ctx.save();
-      ctx.fillStyle = th.isLight ? "rgba(241, 236, 224, 0.88)" : "rgba(28, 56, 82, 0.82)";
-      ctx.strokeStyle = th.isLight ? "rgba(92, 130, 158, 0.65)" : "rgba(128, 177, 240, 0.36)";
-      ctx.lineWidth = 0.65;
+      ctx.fillStyle = th.isLight ? "rgba(238, 232, 218, 0.90)" : "rgba(32, 66, 94, 0.84)";
+      ctx.strokeStyle = th.isLight ? "rgba(86, 124, 152, 0.72)" : "rgba(130, 188, 238, 0.44)";
+      ctx.lineWidth = 0.7;
       for (const ring of state.db.geo_land.rings) {
         if (ring.length < 4) continue;
-        // Subsample dense coastline vertices slightly for crisp 60fps 3D rendering
-        const step = ring.length > 180 ? 2 : 1;
-        let visCount = 0;
-        const projPts = [];
-        for (let i = 0; i < ring.length; i += step) {
-          const lon = ring[i][0], lat = ring[i][1];
-          if (this.isInsideCutaway(lon, lat)) continue;
-          const p = this.project3D(lon, lat, 1.001, Rpx, cx, cy);
-          if (p.z >= 0.02) {
-            visCount++;
-            projPts.push(p);
-          } else if (projPts.length) {
-            // Break segment across limb
-            projPts.push(null);
-          }
-        }
-        if (visCount < 3) continue;
-        // Draw visible contiguous polygon chunks
+        const step = ring.length > 200 ? 2 : 1;
         let chunk = [];
-        const flushChunk = () => {
+        let broken = false;
+        const flush = () => {
           if (chunk.length >= 3) {
             ctx.beginPath();
             ctx.moveTo(chunk[0].sx, chunk[0].sy);
             for (let k = 1; k < chunk.length; k++) ctx.lineTo(chunk[k].sx, chunk[k].sy);
-            // Only fill if ring had zero limb/cutaway breaks so no chord artifact crosses the cutaway!
-            if (projPts.length === chunk.length && chunk.length >= 4 && Math.hypot(chunk[0].sx - chunk[chunk.length - 1].sx, chunk[0].sy - chunk[chunk.length - 1].sy) < Rpx * 0.45) {
+            if (!broken && chunk.length >= 4 && Math.hypot(chunk[0].sx - chunk[chunk.length - 1].sx, chunk[0].sy - chunk[chunk.length - 1].sy) < Rpx * 0.4) {
               ctx.closePath();
               ctx.fill();
             }
@@ -3561,37 +3810,38 @@ const Earth3DCutawayView = {
           }
           chunk = [];
         };
-        for (const pt of projPts) {
-          if (!pt) flushChunk();
-          else {
-            if (chunk.length && Math.hypot(pt.sx - chunk[chunk.length - 1].sx, pt.sy - chunk[chunk.length - 1].sy) > Rpx * 0.35) {
-              flushChunk();
-            }
-            chunk.push(pt);
+        for (let i = 0; i < ring.length; i += step) {
+          const lon = ring[i][0], lat = ring[i][1];
+          if (this.isInsideCutaway(lon, lat)) { broken = true; flush(); continue; }
+          const p = this.project3D(lon, lat, 1.001, Rpx, cx, cy);
+          if (p.z < 0.04) { broken = true; flush(); continue; }
+          if (chunk.length && Math.hypot(p.sx - chunk[chunk.length - 1].sx, p.sy - chunk[chunk.length - 1].sy) > Rpx * 0.32) {
+            broken = true;
+            flush();
           }
+          chunk.push(p);
         }
-        flushChunk();
+        flush();
       }
       ctx.restore();
     }
 
-    // 3. PB2002 Plate Boundaries (Ridges & Subduction Trenches)
-    if (this.layers.plates && state.db.geo_plates && state.db.geo_plates.lines) {
+    // 3. PB2002 Ridges & Trenches on intact outer shell
+    if (state.db.geo_plates && state.db.geo_plates.lines) {
       ctx.save();
       for (const line of state.db.geo_plates.lines) {
         if (line.g === "transform") continue;
         ctx.strokeStyle = line.g === "ridge"
-          ? (th.isLight ? "rgba(2, 140, 148, 0.65)" : "rgba(80, 171, 172, 0.62)")
-          : (th.isLight ? "rgba(123, 76, 158, 0.55)" : "rgba(191, 174, 208, 0.52)");
-        ctx.lineWidth = line.g === "ridge" ? 1.3 : 1.1;
+          ? (th.isLight ? "rgba(2, 140, 148, 0.66)" : "rgba(90, 214, 210, 0.60)")
+          : (th.isLight ? "rgba(123, 76, 158, 0.55)" : "rgba(191, 174, 208, 0.50)");
+        ctx.lineWidth = line.g === "ridge" ? 1.3 : 1.0;
         ctx.beginPath();
         let pen = false;
         for (const [lon, lat] of line.pts) {
           if (this.isInsideCutaway(lon, lat)) { pen = false; continue; }
           const p = this.project3D(lon, lat, 1.002, Rpx, cx, cy);
-          if (p.z < 0.01) { pen = false; continue; }
-          if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; }
-          else ctx.lineTo(p.sx, p.sy);
+          if (p.z < 0.04) { pen = false; continue; }
+          if (!pen) { ctx.moveTo(p.sx, p.sy); pen = true; } else ctx.lineTo(p.sx, p.sy);
         }
         ctx.stroke();
       }
@@ -3599,202 +3849,435 @@ const Earth3DCutawayView = {
     }
   },
 
-  draw3DScientificPins(ctx, cx, cy, Rpx, th) {
-    const drawQueue = [];
-
-    // A. Global Petroleum Provinces (937 provinces from USGS WEP_PRVG / DDS-60)
+  drawOuterSurfacePins(ctx, cx, cy, Rpx, th) {
+    // STRICTLY draw outer-surface markers ONLY where `!isInsideCutaway(lon, lat)` and `z > 0.08` so ZERO dots ever float in front of the cutaway core!
+    const pins = [];
     const petDb = state.db.petroleum_basins_logs;
     if (this.layers.petroleumBasins && petDb && petDb.provinces_rows) {
       const cols = petDb.provinces_columns || [];
       const iCode = cols.indexOf("code"), iName = cols.indexOf("name"), iLat = cols.indexOf("lat"), iLon = cols.indexOf("lon");
       const iDep = cols.indexOf("depth_km"), iEndo = cols.indexOf("endo_pet_mmboe"), iReg = cols.indexOf("region_zh");
       const iOil = cols.indexOf("endo_oil_mmbo"), iGas = cols.indexOf("endo_gas_bcfg"), iGor = cols.indexOf("gor_cfg_bo");
-      for (let idx = 0; idx < petDb.provinces_rows.length; idx++) {
-        const r = petDb.provinces_rows[idx];
+      for (let i = 0; i < petDb.provinces_rows.length; i++) {
+        const r = petDb.provinces_rows[i];
         const lat = r[iLat], lon = r[iLon], endo = Number(r[iEndo] || 0);
-        if (lat === null || lon === null) continue;
-        // Show endowed petroleum provinces + top geological basins cleanly without clutter
-        if (endo <= 0 && idx > 320) continue;
-        const inCut = this.isInsideCutaway(lon, lat);
-        const rNorm = this.depthToNormR(r[iDep] || 3.2);
-        const p = this.project3D(lon, lat, inCut ? rNorm : 1.004, Rpx, cx, cy);
-        if (!inCut && p.z < 0.02) continue;
-        if (inCut && p.z < -0.25) continue;
-        const sz = Math.min(5.8, 1.9 + Math.log10(Math.max(10, endo)) * 0.68);
-        drawQueue.push({
-          kind: "petroleum",
-          id: `PET-${r[iCode]}`,
-          sx: p.sx, sy: p.sy, z: p.z, r: sz,
-          color: endo > 20000 ? "#28AE56" : "#7BC89C",
-          inCut,
-          data: {
-            code: r[iCode], name: r[iName], region_zh: r[iReg], lat, lon,
-            depth_km: r[iDep] || 3.2, endo_mmboe: endo,
-            oil_mmbo: r[iOil], gas_bcfg: r[iGas], gor: r[iGor],
-          },
+        if (lat === null || lon === null || endo <= 50 || this.isInsideCutaway(lon, lat)) continue;
+        const p = this.project3D(lon, lat, 1.004, Rpx, cx, cy);
+        if (p.z < 0.10) continue;
+        pins.push({
+          kind: "petroleum", id: `PET-${r[iCode]}`, sx: p.sx, sy: p.sy, z: p.z,
+          r: Math.min(4.6, 1.7 + Math.log10(Math.max(10, endo)) * 0.55),
+          color: "#2ECC71",
+          data: { code: r[iCode], name: r[iName], region_zh: r[iReg], lat, lon, depth_km: r[iDep] || 3.2, endo_mmboe: endo, oil_mmbo: r[iOil], gas_bcfg: r[iGas], gor: r[iGor] },
         });
       }
     }
 
-    // B. Global Mineral & REE Deposits (8,785 deposits; stratified spatial + REE priority display for crisp 60fps!)
     const oreDb = state.db.ore_metallogeny_ree;
     if (this.layers.oreDeposits && oreDb && oreDb.deposits_rows) {
       const cols = oreDb.deposits_columns || [];
       const iId = cols.indexOf("id"), iName = cols.indexOf("name"), iLat = cols.indexOf("lat"), iLon = cols.indexOf("lon");
       const iDep = cols.indexOf("depth_km"), iSys = cols.indexOf("system_id"), iSysZh = cols.indexOf("system_zh");
-      const iCom = cols.indexOf("commodities"), iRMin = cols.indexOf("ree_minerals"), iCty = cols.indexOf("country");
-      const iGrd = cols.indexOf("grade_pct"), iMt = cols.indexOf("treo_or_metal_mt");
-      const rows = oreDb.deposits_rows;
-      for (let idx = 0; idx < rows.length; idx++) {
-        const r = rows[idx];
+      const iCom = cols.indexOf("commodities"), iRMin = cols.indexOf("ree_minerals"), iCty = cols.indexOf("country"), iMt = cols.indexOf("treo_or_metal_mt");
+      for (let i = 0; i < oreDb.deposits_rows.length; i++) {
+        const r = oreDb.deposits_rows[i];
         const sysId = r[iSys];
         const com = String(r[iCom] || "");
-        const isRee = sysId === "carbonatite_alkaline_ree" || sysId === "supergene_ion_ree" || /REE|La|Ce|Nd|Y\b/i.test(com) || Boolean(r[iRMin]);
+        const isRee = sysId === "carbonatite_alkaline_ree" || sysId === "supergene_ion_ree" || Boolean(r[iRMin]) || /REE/i.test(com);
         if (this.layers.oreFilterReeOnly && !isRee) continue;
-        // Render 100% of REE deposits & tonnage-bearing deposits, and every 3rd porphyry/critical point so globe stays fast & legible
-        if (!isRee && !r[iMt] && idx % 3 !== 0) continue;
+        if (!isRee && !r[iMt] && i % 6 !== 0) continue; // Clean, balanced outer-globe density
         const lat = r[iLat], lon = r[iLon];
-        if (lat === null || lon === null) continue;
-        const inCut = this.isInsideCutaway(lon, lat);
-        const rNorm = this.depthToNormR(r[iDep] || 4.0);
-        const p = this.project3D(lon, lat, inCut ? rNorm : 1.005, Rpx, cx, cy);
-        if (!inCut && p.z < 0.02) continue;
-        if (inCut && p.z < -0.22) continue;
-        drawQueue.push({
-          kind: "ore",
-          id: r[iId],
-          sx: p.sx, sy: p.sy, z: p.z + (isRee ? 0.01 : 0),
-          r: isRee ? 3.3 : 2.3,
+        if (lat === null || lon === null || this.isInsideCutaway(lon, lat)) continue;
+        const p = this.project3D(lon, lat, 1.005, Rpx, cx, cy);
+        if (p.z < 0.10) continue;
+        pins.push({
+          kind: "ore", id: r[iId], sx: p.sx, sy: p.sy, z: p.z,
+          r: isRee ? 2.8 : 2.0,
           color: ORE_SYS_COLORS[sysId] || "#F7AD50",
-          isRee,
-          inCut,
-          data: {
-            id: r[iId], name: r[iName], country: r[iCty], lat, lon,
-            depth_km: r[iDep] || 4.0, system_id: sysId, system_zh: r[iSysZh],
-            commodities: com, ree_minerals: r[iRMin], grade_pct: r[iGrd], mt: r[iMt],
-          },
+          data: { id: r[iId], name: r[iName], country: r[iCty], lat, lon, depth_km: r[iDep] || 4.0, system_zh: r[iSysZh], commodities: com, ree_minerals: r[iRMin] },
         });
       }
     }
 
-    // C. Global Hydrothermal & Serpentinization Vents (721 vents)
     if (this.layers.vents && state.db.vents) {
       for (const v of state.db.vents) {
-        if (v.lat === null || v.lon === null) continue;
-        const inCut = this.isInsideCutaway(v.lon, v.lat);
-        const p = this.project3D(v.lon, v.lat, inCut ? this.depthToNormR(2.5) : 1.006, Rpx, cx, cy);
-        if (!inCut && p.z < 0.02) continue;
-        if (inCut && p.z < -0.2) continue;
+        if (v.lat === null || v.lon === null || this.isInsideCutaway(v.lon, v.lat)) continue;
+        const p = this.project3D(v.lon, v.lat, 1.006, Rpx, cx, cy);
+        if (p.z < 0.10) continue;
         const isSerp = Boolean(v.serp_evidence_tier);
-        drawQueue.push({
-          kind: "vent",
-          id: v.id,
-          sx: p.sx, sy: p.sy, z: p.z + (isSerp ? 0.02 : 0),
-          r: isSerp ? 3.6 : 2.1,
+        pins.push({
+          kind: "vent", id: v.id, sx: p.sx, sy: p.sy, z: p.z + (isSerp ? 0.02 : 0),
+          r: isSerp ? 3.4 : 1.9,
           color: isSerp ? "#6af1c8" : "#80B1F0",
-          inCut,
           data: v,
         });
       }
     }
 
-    drawQueue.sort((a, b) => a.z - b.z);
-    for (const item of drawQueue) {
-      const isFocus = (this.hoverHit && this.hoverHit.id === item.id) || (this.selectedHit && this.selectedHit.id === item.id);
+    pins.sort((a, b) => a.z - b.z);
+    for (const item of pins) {
       ctx.save();
-      ctx.globalAlpha = item.inCut ? 0.92 : (isFocus ? 1.0 : 0.82);
+      ctx.globalAlpha = 0.78;
       ctx.fillStyle = item.color;
-      ctx.strokeStyle = isFocus ? "#ffffff" : (th.isLight ? "rgba(15,32,48,0.55)" : "rgba(6,14,24,0.7)");
-      ctx.lineWidth = isFocus ? 1.8 : 0.6;
-
+      ctx.strokeStyle = th.isLight ? "rgba(15,32,48,0.45)" : "rgba(5,12,22,0.65)";
+      ctx.lineWidth = 0.5;
       if (item.kind === "petroleum") {
-        // Hexagon / Square for Sedimentary Petroleum Provinces
-        const s = isFocus ? item.r + 1.8 : item.r;
-        ctx.fillRect(item.sx - s, item.sy - s, s * 2, s * 2);
-        ctx.strokeRect(item.sx - s, item.sy - s, s * 2, s * 2);
+        ctx.fillRect(item.sx - item.r, item.sy - item.r, item.r * 2, item.r * 2);
       } else if (item.kind === "ore") {
-        // Diamond for Ore & REE Metallogenic Deposits
-        const s = isFocus ? item.r + 2.0 : item.r;
         ctx.beginPath();
-        ctx.moveTo(item.sx, item.sy - s);
-        ctx.lineTo(item.sx + s, item.sy);
-        ctx.lineTo(item.sx, item.sy + s);
-        ctx.lineTo(item.sx - s, item.sy);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.moveTo(item.sx, item.sy - item.r); ctx.lineTo(item.sx + item.r, item.sy);
+        ctx.lineTo(item.sx, item.sy + item.r); ctx.lineTo(item.sx - item.r, item.sy);
+        ctx.closePath(); ctx.fill();
       } else {
-        // Circle for Hydrothermal & Serpentinization Vents
-        const s = isFocus ? item.r + 2.0 : item.r;
-        ctx.beginPath();
-        ctx.arc(item.sx, item.sy, s, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(item.sx, item.sy, item.r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
       this.screenHits.push(item);
     }
   },
 
-  drawRightProfileHUD(ctx, cx, cy, Rpx, th) {
-    if (this.w < 920) return;
-    const boxW = Math.min(276, this.w - (cx + Rpx) - 28);
-    if (boxW < 210) return;
-    const x0 = this.w - boxW - 14;
-    const y0 = 14;
-    const boxH = this.h - 52;
+  /* ==================== 四大专题定量二维地质与矿物深度剖面图集 ==================== */
+  render2DCrossSections() {
+    if (!this.profilesHostEl) return;
+    const pal = themePalette();
 
-    ctx.save();
-    ctx.fillStyle = th.isLight ? "rgba(255, 255, 255, 0.90)" : "rgba(9, 20, 34, 0.86)";
-    ctx.strokeStyle = th.border;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(x0, y0, boxW, boxH, 8);
-    ctx.fill();
-    ctx.stroke();
+    const tabs = [
+      ["quad", "📊 四大专题深度剖面同屏总览 (2×2)"],
+      ["mantle_water", "🌊 剖面 A · 全地幔水循环与相变矿物深度 (0–2,900 km)"],
+      ["crust_ore", "🔶 剖面 B · 壳幔成矿与稀土矿物侵位深度 (0–160 / 12 km)"],
+      ["basin_oil", "🛢️ 剖面 C · 沉积盆地成岩矿物与生油气窗深度 (0–10 km)"],
+      ["ridge_serp", "🧪 剖面 D · 洋脊拆离断层蛇纹石化产氢矿物深度 (0–10 km)"],
+    ];
 
-    ctx.fillStyle = th.text;
-    ctx.font = '700 11.5px "Segoe UI", "Microsoft Yahei", sans-serif';
-    ctx.fillText("地球深部水·矿·油圈层剖面标尺", x0 + 10, y0 + 19);
+    const nav = el("div", { class: "card", style: "padding:10px 14px;margin-bottom:10px" },
+      el("div", { class: "card-head", style: "margin-bottom:6px" },
+        el("div", null,
+          el("h3", { style: "font-size:1.0rem" }, "多尺度地质与标型矿物深度定量剖面图集（明确标示每一深度层赋存的主导矿物、温压与资源带）"),
+          el("div", { style: "font-size:.77rem;color:var(--text-secondary);margin-top:2px" }, "弥补全球尺度下浅表地壳细节压缩问题：从 0–10 km 盆地生油窗与洋脊蛇纹石化、0–160 km 壳幔成矿稀土通道，直达 410–2,900 km 地幔过渡带储水相变")
+        ),
+        el("span", { class: "badge badge-teal" }, "滚轮可无级放大任意剖面细节")
+      ),
+      el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+        ...tabs.map(([k, lbl]) => el("button", {
+          type: "button",
+          class: `ctrl-btn${this.profileTab === k ? " active" : ""}`,
+          style: "padding:4px 9px;font-size:.78rem",
+          onClick: () => { this.profileTab = k; this.render2DCrossSections(); },
+        }, lbl))
+      )
+    );
 
-    ctx.fillStyle = th.textMuted;
-    ctx.font = '10px "Segoe UI", "Microsoft Yahei", sans-serif';
-    ctx.fillText(this.scaleMode === "nonlinear" ? "比例：壳幔非线性透视 (点击圈层看详情)" : "比例：PREM 1:1 真实地球半径", x0 + 10, y0 + 34);
+    const mkCard = (title, badgeTxt, svgFrame, jumpTab, jumpLbl) => el("div", { class: "card", style: "margin:0" },
+      el("div", { class: "card-head" },
+        el("h3", { style: "font-size:.91rem" }, title),
+        el("div", { style: "display:flex;gap:6px;align-items:center" },
+          el("span", { class: "badge" }, badgeTxt),
+          el("button", { type: "button", class: "ctrl-btn", style: "padding:2px 7px;font-size:.73rem", onClick: () => { state.tab = jumpTab; Router.syncToURL(); App.renderActiveTab(); } }, jumpLbl)
+        )
+      ),
+      svgFrame
+    );
 
-    let yy = y0 + 48;
-    const stepH = Math.min(54, (boxH - 88) / DEEP_EARTH_SHELLS.length);
-    for (const sh of DEEP_EARTH_SHELLS) {
-      const col = th.isLight ? sh.color_light : sh.color_dark;
-      ctx.fillStyle = col;
-      ctx.fillRect(x0 + 10, yy, 9, stepH - 7);
-      ctx.fillStyle = th.text;
-      ctx.font = '600 10.2px "Segoe UI", "Microsoft Yahei", sans-serif';
-      ctx.fillText(sh.name_zh.slice(0, 17), x0 + 24, yy + 10);
-      ctx.fillStyle = th.textMuted;
-      ctx.font = '9.3px "Segoe UI", "Microsoft Yahei", sans-serif';
-      ctx.fillText(`${sh.p_range} · ${sh.t_range}`, x0 + 24, yy + 23);
-      ctx.fillStyle = sh.id === "mtz_wads_ring" ? th.accent : th.textMuted;
-      ctx.fillText(sh.h2o_cap.slice(0, 22), x0 + 24, yy + 35);
+    const cA = mkCard("剖面 A · 全地幔深部水含量曲线与矿物相变深度带 (0–2,900 km)", "410 / 520 / 660 km 相变", this.buildProfileMantleWaterSVG(pal), "volatiles_ml", "深地储水 ML →");
+    const cB = mkCard("剖面 B · 壳幔成矿系统与稀土–挥发分矿物垂向深度分带 (0–160 km)", "8,785 矿床深度锚定", this.buildProfileCrustOreSVG(pal), "metallogeny", "成矿稀土库 →");
+    const cC = mkCard("剖面 C · 含油气盆地构造圈闭、成岩矿物转化与生油气窗深度剖面 (0–10 km)", "生油窗 1.8–4.2 km", this.buildProfileBasinPetroleumSVG(pal), "petroleum_rockeval", "油气盆地库 →");
+    const cD = mkCard("剖面 D · 慢速洋脊拆离断层蛇纹石化水岩矿物分带与产氢催化剖面 (0–10 km)", "Lost City / U1601C", this.buildProfileSerpentinizationSVG(pal), "serpentinization", "蛇纹石化库 →");
 
-      this.screenHits.push({
-        kind: "shell",
-        id: `HUD-${sh.id}`,
-        sx: x0 + boxW * 0.5,
-        sy: yy + stepH * 0.4,
-        r: 22,
-        z: 10,
-        data: sh,
+    let content;
+    if (this.profileTab === "quad") {
+      content = el("div", { class: "chart-grid-two" }, cA, cB, cC, cD);
+    } else if (this.profileTab === "mantle_water") content = cA;
+    else if (this.profileTab === "crust_ore") content = cB;
+    else if (this.profileTab === "basin_oil") content = cC;
+    else content = cD;
+
+    setChildren(this.profilesHostEl, nav, content);
+  },
+
+  // 剖面 A: 0–2,900 km Deep Mantle Mineral Phase Stratigraphy + Subducting Slab DHMS + PhysCrystal-TabPFN★ Water Capacity Curve
+  buildProfileMantleWaterSVG(pal) {
+    const W = 620, H = 336, pL = 56, pR = 46, pT = 40, pB = 28;
+    const midX = 368;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border-radius:8px` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
+    svg.append(svgEl("text", { x: pL, y: 24, fill: pal.text, "font-size": 9.3, "font-weight": 700 }, "正常地幔圈层矿物相态 (左)  vs  深俯冲冷板片含水相 (青色斜带)"));
+
+    const sy = d => {
+      if (d <= 700) return pT + (d / 700) * (H - pT - pB) * 0.68;
+      return pT + (0.68 + ((d - 700) / 2200) * 0.32) * (H - pT - pB);
+    };
+
+    const bands = [
+      [0, 35, "#2d7298", "地壳 (0–35 km)", "角闪石·云母·蛇纹石"],
+      [35, 410, "#1f5a6e", "上地幔 (35–410 km)", "镁橄榄石 Fo90 + 辉石 + 石榴石"],
+      [410, 520, "#059aa2", "过渡带上部 (410–520 km)", "瓦兹利石 Wadsleyite (~1.5 wt%)"],
+      [520, 660, "#027a86", "过渡带下部 (520–660 km)", "林伍德石 Ringwoodite (1.4 wt%)"],
+      [660, 2700, "#5e4337", "下地幔 (660–2,700 km)", "布里奇曼石 + 铁方镁石 (<200 ppm)"],
+      [2700, 2891, "#8c4a27", "D″ 层 (2,700–2,891 km)", "后钙钛矿 Post-Perovskite"],
+    ];
+
+    bands.forEach(([d0, d1, col, title, mins]) => {
+      const y0 = sy(d0), y1 = sy(d1);
+      svg.append(svgEl("rect", { x: pL, y: y0, width: midX - pL - 8, height: Math.max(2, y1 - y0), fill: col, "fill-opacity": pal.isLight ? 0.30 : 0.48, stroke: pal.border, "stroke-width": 0.7 }));
+      if (y1 - y0 >= 24) {
+        svg.append(svgEl("text", { x: pL + 7, y: y0 + 12.5, fill: pal.text, "font-size": 8.9, "font-weight": 700 }, title));
+        svg.append(svgEl("text", { x: pL + 7, y: y0 + 24, fill: pal.isLight ? "#1b4965" : "#c6e7f5", "font-size": 8.1 }, mins));
+      } else {
+        svg.append(svgEl("text", { x: pL + 7, y: (y0 + y1) / 2 + 3, fill: pal.text, "font-size": 8.1, "font-weight": 700 }, `${title} · ${mins}`));
+      }
+    });
+
+    // Diving Cold Subducting Slab positioned cleanly on the right side of the geology column so labels NEVER collide with left mantle text!
+    svg.append(svgEl("polygon", {
+      points: `${midX - 96},${sy(0)} ${midX - 72},${sy(0)} ${midX - 22},${sy(660)} ${midX - 14},${sy(1250)} ${midX - 36},${sy(1250)} ${midX - 46},${sy(660)}`,
+      fill: "#45e3ec", "fill-opacity": 0.28, stroke: "#45e3ec", "stroke-width": 1.2,
+    }));
+    const slabMinerals = [
+      [140, "俯冲叶蛇纹石 Antigorite"],
+      [300, "Phase A + 硬柱石"],
+      [560, "Superhydrous B"],
+      [1050, "Phase D / δ-AlOOH"],
+    ];
+    slabMinerals.forEach(([dep, txt]) => {
+      const yy = sy(dep);
+      const pw = txt.length * 5.6 + 10;
+      svg.append(svgEl("rect", { x: midX - 16 - pw, y: yy - 8, width: pw, height: 14, rx: 3, fill: pal.isLight ? "rgba(255,255,255,0.92)" : "rgba(6,22,34,0.88)", stroke: "#45e3ec", "stroke-width": 0.8 }));
+      svg.append(svgEl("text", { x: midX - 16 - pw / 2, y: yy + 2.5, "text-anchor": "middle", fill: pal.isLight ? "#065a60" : "#8cf8ff", "font-size": 7.8, "font-weight": 700 }, txt));
+    });
+
+    // Depth & Pressure Ticks
+    [[0, "0 GPa"], [100, "3.2 GPa"], [250, "8.1 GPa"], [410, "13.5 GPa"], [520, "17.5 GPa"], [660, "23.8 GPa"], [1500, "62 GPa"], [2891, "136 GPa"]].forEach(([d, pTxt]) => {
+      const yy = sy(d);
+      svg.append(svgEl("line", { x1: pL - 4, y1: yy, x2: W - pR, y2: yy, stroke: pal.grid, "stroke-dasharray": d === 410 || d === 660 ? "4 2" : "2 3" }));
+      svg.append(svgEl("text", { x: pL - 6, y: yy + 3, "text-anchor": "end", fill: pal.textMuted, "font-size": 8.6, "font-family": "Consolas, monospace" }, `${d}km`));
+      svg.append(svgEl("text", { x: W - pR + 4, y: yy + 3, "text-anchor": "start", fill: pal.textMuted, "font-size": 8.2, "font-family": "Consolas, monospace" }, pTxt));
+    });
+
+    // Right sub-panel: PhysCrystal-TabPFN★ Quantitative Water Storage Capacity Profile log10(H2O ppm) [1..4.5]
+    const xW0 = midX + 8, xW1 = W - pR - 4;
+    const sxW = lv => xW0 + ((Math.max(1.0, Math.min(4.6, lv)) - 1.0) / 3.6) * (xW1 - xW0);
+    [1, 2, 3, 4].forEach(lv => {
+      const xx = sxW(lv);
+      svg.append(svgEl("line", { x1: xx, y1: pT, x2: xx, y2: H - pB, stroke: pal.grid, "stroke-dasharray": "2 3" }));
+      svg.append(svgEl("text", { x: xx, y: H - 10, "text-anchor": "middle", fill: pal.textMuted, "font-size": 8.4 }, `10^${lv}`));
+    });
+    svg.append(svgEl("text", { x: xW0, y: 24, "text-anchor": "start", fill: pal.accent, "font-size": 9.0, "font-weight": 700 }, "储水上限 H₂O (ppm)"));
+
+    const curvePts = [
+      [10, 4.1], [35, 3.5], [60, 2.05], [180, 2.35], [390, 2.75],
+      [412, 4.18], [515, 4.12], [525, 4.05], [655, 3.95],
+      [665, 2.15], [1500, 2.05], [2880, 1.95],
+    ];
+    svg.append(svgEl("polyline", {
+      points: curvePts.map(([d, lv]) => `${sxW(lv).toFixed(1)},${sy(d).toFixed(1)}`).join(" "),
+      fill: "none", stroke: "#028C94", "stroke-width": 2.3,
+    }));
+
+    // Plot real high-P experimental H2O points converted from P_GPa -> depth_km (~30 km/GPa upper mantle)
+    const expRecs = ((state.db.earth_volatiles || {}).experimental_records || []).filter(r => r.element === "H" && r.P_GPa > 0 && r.value_ppm > 10).slice(0, 85);
+    expRecs.forEach(r => {
+      const p = Number(r.P_GPa);
+      const dEq = p <= 13.5 ? p * 30.3 : (p <= 23.8 ? 410 + (p - 13.5) * 24.2 : Math.min(2850, 660 + (p - 23.8) * 19.8));
+      const c = svgEl("circle", { cx: sxW(Math.log10(r.value_ppm)), cy: sy(dEq), r: 2.3, fill: "#F7AD50", "fill-opacity": 0.82 });
+      c.append(svgEl("title", null, `${r.mineral} | P=${p} GPa (~${Math.round(dEq)} km) | H₂O=${Math.round(r.value_ppm)} ppm`));
+      svg.append(c);
+    });
+
+    const frame = el("div", { class: "svg-frame" }, svg);
+    if (typeof attachSVGZoomPan === "function") attachSVGZoomPan(svg, frame);
+    return frame;
+  },
+
+  // 剖面 B: 0–160 km Lithosphere -> 0–12 km Crustal Ore & REE Mineral Emplacement Depth Zonation
+  buildProfileCrustOreSVG(pal) {
+    const W = 620, H = 344, pL = 54, pR = 16, pT = 52, pB = 20;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border-radius:8px` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
+
+    // Upper 72% = 0–12 km Crustal Metallogenic Zone; Lower 28% = 12–160 km Mantle Metasomatic Source Zone!
+    const sy = d => d <= 12
+      ? pT + (d / 12) * (H - pT - pB) * 0.72
+      : pT + (0.72 + ((d - 12) / 148) * 0.28) * (H - pT - pB);
+
+    // Crust vs Lithospheric Mantle background layers
+    svg.append(svgEl("rect", { x: pL, y: sy(0), width: W - pL - pR, height: sy(0.6) - sy(0), fill: "#7BC89C", "fill-opacity": 0.20 }));
+    svg.append(svgEl("rect", { x: pL, y: sy(0.6), width: W - pL - pR, height: sy(12) - sy(0.6), fill: "#2d7298", "fill-opacity": 0.20 }));
+    svg.append(svgEl("rect", { x: pL, y: sy(12), width: W - pL - pR, height: sy(160) - sy(12), fill: "#634639", "fill-opacity": 0.28 }));
+
+    [0, 1, 3, 5, 8, 12, 60, 120, 160].forEach(d => {
+      const yy = sy(d);
+      svg.append(svgEl("line", { x1: pL, y1: yy, x2: W - pR, y2: yy, stroke: pal.grid, "stroke-dasharray": d === 12 ? "5 2" : "2 3" }));
+      svg.append(svgEl("text", { x: pL - 6, y: yy + 3, "text-anchor": "end", fill: pal.textMuted, "font-size": 8.6, "font-family": "Consolas, monospace" }, `${d}km`));
+    });
+
+    // 4 Tectonic-Metallogenic Columns with ascending magma/fluid conduits & exact mineral-at-depth boxes!
+    const cols = [
+      {
+        xc: pL + 72, title: "克拉通裂谷碳酸岩稀土",
+        conduit: [150, 3.8, "#F7AD50"],
+        boxes: [
+          [0.25, "风化壳高岭石·离子吸附HREE", "#E76F51"],
+          [2.2, "萤石 CaF₂ + 重晶石锁矿帽", "#F7AD50"],
+          [4.3, "氟碳铈矿 Bastnäsite + 烧绿石", "#F7AD50"],
+          [135, "金云母+碳酸盐化地幔交代根", "#E76F51"],
+        ],
+      },
+      {
+        xc: pL + 210, title: "俯冲陆缘弧斑岩–矽卡岩",
+        conduit: [115, 2.5, "#D22E48"],
+        boxes: [
+          [0.9, "明矾石·自然金 (浅成热液)", "#E9C46A"],
+          [2.8, "黄铜矿 + 辉钼矿 + 硬石膏", "#D22E48"],
+          [4.6, "石榴石 + 白钨矿 (矽卡岩带)", "#F4A261"],
+          [105, "俯冲脱水富水高氧逸度弧源", "#50ABAC"],
+        ],
+      },
+      {
+        xc: pL + 350, title: "高分异花岗伟晶岩/云英岩",
+        conduit: [28, 5.8, "#BFAED0"],
+        boxes: [
+          [3.6, "锡石 + 黑钨矿 + 黄玉(含F)", "#BFAED0"],
+          [6.4, "锂辉石 Spodumene + 绿柱石", "#BFAED0"],
+          [8.4, "独居石 + 磷钇矿 + 铌钽铁矿", "#9d85c4"],
+        ],
+      },
+      {
+        xc: pL + 485, title: "造山金脉 & 幔源岩浆硫化物",
+        conduit: [145, 8.5, "#50ABAC"],
+        boxes: [
+          [1.8, "海底 VMS 黄铁矿+闪锌矿", "#407CB0"],
+          [7.4, "造山石英脉自然金 + 毒砂", "#E9C46A"],
+          [9.8, "镍黄铁矿 Pentlandite + 铂族", "#50ABAC"],
+          [142, "地幔柱苦橄质硫化物熔离源", "#50ABAC"],
+        ],
+      },
+    ];
+
+    cols.forEach(col => {
+      svg.append(svgEl("text", { x: col.xc, y: 44, "text-anchor": "middle", fill: pal.text, "font-size": 8.8, "font-weight": 700 }, col.title));
+      const [dBot, dTop, cCol] = col.conduit;
+      svg.append(svgEl("line", { x1: col.xc, y1: sy(dBot), x2: col.xc, y2: sy(dTop), stroke: cCol, "stroke-width": 2.6, "stroke-dasharray": "4 2" }));
+      col.boxes.forEach(([dep, label, bCol]) => {
+        const yy = sy(dep);
+        svg.append(svgEl("rect", { x: col.xc - 64, y: yy - 10, width: 128, height: 20, rx: 4, fill: pal.isLight ? "#ffffff" : "#0b1d2e", stroke: bCol, "stroke-width": 1.2 }));
+        svg.append(svgEl("circle", { cx: col.xc - 56, cy: yy, r: 3, fill: bCol }));
+        svg.append(svgEl("text", { x: col.xc - 49, y: yy + 3.3, fill: pal.text, "font-size": 8.2, "font-weight": 600 }, label));
       });
-      yy += stepH;
+    });
+
+    const frame = el("div", { class: "svg-frame" }, svg);
+    if (typeof attachSVGZoomPan === "function") attachSVGZoomPan(svg, frame);
+    return frame;
+  },
+
+  // 剖面 C: 0–10 km Sedimentary Petroleum Basin Traps, Diagenetic Minerals & Oil/Gas Thermal Windows
+  buildProfileBasinPetroleumSVG(pal) {
+    const W = 620, H = 336, pL = 54, pR = 18, pT = 40, pB = 26;
+    const midX = 392;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border-radius:8px` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
+
+    const sy = d => pT + (d / 10.0) * (H - pT - pB);
+    const windows = [
+      [0, 1.8, "#407CB0", "未成熟浅埋藏带 (<60 °C)", "蒙脱石 Smectite + 早期方解石胶结 · 生物成因甲烷气"],
+      [1.8, 4.3, "#28AE56", "主生油窗高峰 (60–120 °C, Tmax 435–455°C)", "蒙脱石→伊利石脱水转化 + 有机酸溶蚀长石次生孔隙储层"],
+      [4.3, 6.2, "#F7AD50", "凝析油与湿气窗 (120–160 °C, VRo 1.1–1.4%)", "石英次生加大 + 铁白云石交代 Dolomite · 高压凝析气藏"],
+      [6.2, 10.0, "#E76F51", "超深层干气裂解窗 (>160 °C, VRo >1.4%)", "热液鞍状白云石溶孔 + 硬石膏膏盐盖层 + 焦沥青裂解干气"],
+    ];
+
+    windows.forEach(([d0, d1, col, title, mins]) => {
+      const y0 = sy(d0), y1 = sy(d1);
+      svg.append(svgEl("rect", { x: pL, y: y0, width: midX - pL - 8, height: y1 - y0, fill: col, "fill-opacity": pal.isLight ? 0.18 : 0.28, stroke: pal.border }));
+      svg.append(svgEl("text", { x: pL + 8, y: y0 + 15, fill: col, "font-size": 9.1, "font-weight": 700 }, title));
+      svg.append(svgEl("text", { x: pL + 8, y: y0 + 29, fill: pal.text, "font-size": 8.2 }, mins));
+    });
+
+    // Draw structural Anticline Oil/Gas Trap + Salt Dome Pre-Salt Carbonate Trap inside the basin section!
+    const antPts = [];
+    for (let x = pL + 12; x <= midX - 18; x += 12) {
+      const f = (x - (pL + 12)) / (midX - pL - 30);
+      const arch = Math.sin(f * Math.PI) * 1.15;
+      antPts.push(`${x.toFixed(1)},${sy(3.8 - arch).toFixed(1)}`);
+    }
+    svg.append(svgEl("polyline", { points: antPts.join(" "), fill: "none", stroke: "#2ECC71", "stroke-width": 2.4 }));
+    svg.append(svgEl("ellipse", { cx: (pL + midX) * 0.5 + 32, cy: sy(3.38), rx: 52, ry: 10, fill: "#2ECC71", "fill-opacity": 0.78, stroke: "#ffffff", "stroke-width": 1 }));
+    svg.append(svgEl("text", { x: (pL + midX) * 0.5 + 32, y: sy(3.38) + 3, "text-anchor": "middle", fill: "#052014", "font-size": 8.2, "font-weight": 700 }, "背斜砂岩油气藏 (Sh>75%)"));
+
+    // Depth ticks
+    [0, 2, 4, 6, 8, 10].forEach(d => {
+      const yy = sy(d);
+      svg.append(svgEl("line", { x1: pL - 4, y1: yy, x2: W - pR, y2: yy, stroke: pal.grid, "stroke-dasharray": "2 3" }));
+      svg.append(svgEl("text", { x: pL - 6, y: yy + 3, "text-anchor": "end", fill: pal.textMuted, "font-size": 8.6, "font-family": "Consolas, monospace" }, `${d}km`));
+    });
+
+    // Right sub-panel: Real Rock-Eval Tmax (°C) vs Burial Depth (km) from petroleum_basins_logs!
+    const xT0 = midX + 8, xT1 = W - pR - 4;
+    const sxT = t => xT0 + ((Math.max(405, Math.min(515, t)) - 405) / 110) * (xT1 - xT0);
+    svg.append(svgEl("rect", { x: sxT(435), y: pT, width: sxT(455) - sxT(435), height: H - pT - pB, fill: "#28AE56", "fill-opacity": 0.14 }));
+    [415, 435, 455, 485].forEach(tv => {
+      svg.append(svgEl("line", { x1: sxT(tv), y1: pT, x2: sxT(tv), y2: H - pB, stroke: pal.grid, "stroke-dasharray": "2 3" }));
+      svg.append(svgEl("text", { x: sxT(tv), y: H - 8, "text-anchor": "middle", fill: pal.textMuted, "font-size": 8.2 }, `${tv}°`));
+    });
+    svg.append(svgEl("text", { x: xT0, y: 24, "text-anchor": "start", fill: "#28AE56", "font-size": 8.9, "font-weight": 700 }, "源岩 Tmax (°C)"));
+
+    const petDb = state.db.petroleum_basins_logs;
+    if (petDb && petDb.rockeval_rows) {
+      const rc = petDb.rockeval_columns || [];
+      const iDep = rc.indexOf("depth_m"), iTm = rc.indexOf("tmax_c"), iBas = rc.indexOf("basin"), iHi = rc.indexOf("hi");
+      petDb.rockeval_rows.filter(r => r[iDep] > 50 && r[iDep] <= 9800 && r[iTm] >= 405 && r[iTm] <= 515).slice(0, 140).forEach(r => {
+        const dk = r[iDep] / 1000.0;
+        const c = svgEl("circle", { cx: sxT(r[iTm]), cy: sy(dk), r: 2.3, fill: r[iTm] <= 455 && r[iTm] >= 435 ? "#28AE56" : "#F7AD50", "fill-opacity": 0.8 });
+        c.append(svgEl("title", null, `${r[iBas]} | 深度 ${dk.toFixed(2)} km | Tmax=${r[iTm]}°C, HI=${r[iHi] ?? "—"}`));
+        svg.append(c);
+      });
     }
 
-    // Symbol key at bottom of HUD
-    const ly = y0 + boxH - 22;
-    ctx.font = '9.5px "Segoe UI", "Microsoft Yahei", sans-serif';
-    ctx.fillStyle = "#F7AD50"; ctx.fillText("◆ 成矿/稀土", x0 + 10, ly);
-    ctx.fillStyle = "#7BC89C"; ctx.fillText("■ 油气盆地", x0 + 78, ly);
-    ctx.fillStyle = "#6af1c8"; ctx.fillText("● 热液/蛇纹石", x0 + 144, ly);
-    ctx.restore();
+    const frame = el("div", { class: "svg-frame" }, svg);
+    if (typeof attachSVGZoomPan === "function") attachSVGZoomPan(svg, frame);
+    return frame;
+  },
+
+  // 剖面 D: 0–10 km Slow-Spreading Ridge Detachment Serpentinization Mineral Depth Zonation & Prebiotic H2/CH4/Formate Factory
+  buildProfileSerpentinizationSVG(pal) {
+    const W = 620, H = 336, pL = 54, pR = 18, pT = 40, pB = 26;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border-radius:8px` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
+
+    const sy = d => pT + (d / 10.0) * (H - pT - pB);
+    const zones = [
+      [0, 0.4, "#70B9F4", "海底喷口碳酸盐烟囱带 (0–0.4 km · 40–116 °C, pH 9–11)", "文石 Aragonite + 方解石 Calcite + 水镁石 Brucite（Lost City 型富 H₂/甲酸喷口）"],
+      [0.4, 3.2, "#04929a", "低温强蛇纹石化主产氢带 (0.4–3.2 km · 150–300 °C)", "利蛇纹石 Lizardite + 纤蛇纹石 Chrysotile + 磁铁矿 Magnetite (Fe²⁺氧化水还原释放峰值 H₂！)"],
+      [3.2, 6.2, "#1f5a6e", "中高温滑石–叶蛇纹石与金属合金催化带 (3.2–6.2 km · 300–480 °C)", "叶蛇纹石 Antigorite + 滑石 Talc + 透闪石 + 镍铁合金 Awaruite (Ni₃Fe) / 镍黄铁矿 (CO₂→CH₄/HCOO⁻)"],
+      [6.2, 10.0, "#5e4337", "拆离断层根部未水化地幔橄榄岩基座 (6.2–10.0 km · >500 °C)", "新鲜镁橄榄石 Forsterite Fo90 + 斜方辉石 Enstatite + 铬铁矿 Chromite（IODP U1601C 深部母岩）"],
+    ];
+
+    zones.forEach(([d0, d1, col, title, mins]) => {
+      const y0 = sy(d0), y1 = sy(d1);
+      svg.append(svgEl("rect", { x: pL, y: y0, width: W - pL - pR, height: y1 - y0, fill: col, "fill-opacity": pal.isLight ? 0.22 : 0.34, stroke: pal.border }));
+      const ty = Math.max(y0 + 13, (y0 + y1) / 2 - 5);
+      svg.append(svgEl("text", { x: pL + 10, y: ty, fill: pal.isLight ? "#0d3b4c" : "#8ff7f2", "font-size": 9.1, "font-weight": 700 }, title));
+      if (y1 - y0 >= 28) {
+        svg.append(svgEl("text", { x: pL + 10, y: ty + 14, fill: pal.text, "font-size": 8.3 }, mins));
+      }
+    });
+
+    // Draw Detachment Fault & Seawater Downflow -> H2-Rich Upwelling Arrow Loop
+    svg.append(svgEl("path", {
+      d: `M ${W - 155} ${sy(0.2)} Q ${W - 130} ${sy(4.5)} ${W - 85} ${sy(5.4)} Q ${W - 48} ${sy(3.0)} ${W - 55} ${sy(0.15)}`,
+      fill: "none", stroke: "#6af1c8", "stroke-width": 2.4, "stroke-dasharray": "5 3",
+    }));
+    svg.append(svgEl("polygon", { points: `${W - 55},${sy(0.05)} ${W - 61},${sy(0.45)} ${W - 49},${sy(0.45)}`, fill: "#6af1c8" }));
+    svg.append(svgEl("text", { x: pL + 4, y: 24, "text-anchor": "start", fill: "#6af1c8", "font-size": 9.0, "font-weight": 700 }, "拆离断层海水下渗 → 蛇纹石化富 H₂ 热液循环分带 (0–10 km)"));
+
+    [0, 1, 3, 6, 10].forEach(d => {
+      const yy = sy(d);
+      svg.append(svgEl("line", { x1: pL - 4, y1: yy, x2: W - pR, y2: yy, stroke: pal.grid, "stroke-dasharray": "2 3" }));
+      svg.append(svgEl("text", { x: pL - 6, y: yy + 3, "text-anchor": "end", fill: pal.textMuted, "font-size": 8.6, "font-family": "Consolas, monospace" }, `${d}km`));
+    });
+
+    const frame = el("div", { class: "svg-frame" }, svg);
+    if (typeof attachSVGZoomPan === "function") attachSVGZoomPan(svg, frame);
+    return frame;
   },
 
   adjustHexBrightness(hex, factor) {
@@ -3808,11 +4291,11 @@ const Earth3DCutawayView = {
 
   hitTest(mx, my) {
     let best = null;
-    let bestDist = 13;
+    let bestDist = 18;
     for (let i = this.screenHits.length - 1; i >= 0; i--) {
       const h = this.screenHits[i];
       const d = Math.hypot(mx - h.sx, my - h.sy);
-      const tol = Math.max(h.r + 4, 8);
+      const tol = Math.max(h.r + 4, 9);
       if (d <= tol && d < bestDist) {
         bestDist = d;
         best = h;
@@ -3824,12 +4307,19 @@ const Earth3DCutawayView = {
   showTooltip(hit, mx, my) {
     if (!this.tooltip) return;
     if (!hit) { this.tooltip.style.display = "none"; return; }
-    if (hit.kind === "ore") {
+    if (hit.kind === "mineral_anchor") {
+      const dm = hit.data;
+      setChildren(this.tooltip,
+        el("div", { class: "tt-title" }, `🔬 深度标型矿物：${dm.mineral_zh}`),
+        el("div", { class: "tt-line", style: `color:${dm.color};font-weight:700` }, `赋存深度：~${dm.depth_km} km ｜ ${dm.tag_zh}`),
+        el("div", { class: "tt-line", style: "color:var(--text-muted)" }, "点击查看该深度圈层物理化学详情并跳转对应专题库")
+      );
+    } else if (hit.kind === "ore") {
       const d = hit.data;
       setChildren(this.tooltip,
         el("div", { class: "tt-title" }, `◆ ${d.name} (${d.id})`),
         el("div", { class: "tt-line", style: "color:var(--cat-orange)" }, d.system_zh),
-        el("div", { class: "tt-line" }, `国家/地区：${d.country || "—"} ｜ 成矿深度 ~${d.depth_km} km`),
+        el("div", { class: "tt-line" }, `国家/地区：${d.country || "—"} ｜ 真实侵位深度 ~${d.depth_km} km`),
         el("div", { class: "tt-line" }, `主攻矿种：${d.commodities || "—"}`),
         d.ree_minerals ? el("div", { class: "tt-line", style: "color:var(--accent-bright)" }, `稀土载体矿物：${d.ree_minerals.slice(0, 56)}`) : null
       );
@@ -3838,7 +4328,7 @@ const Earth3DCutawayView = {
       setChildren(this.tooltip,
         el("div", { class: "tt-title" }, `■ ${p.name} (Province #${p.code})`),
         el("div", { class: "tt-line", style: "color:var(--cat-green)" }, p.region_zh),
-        el("div", { class: "tt-line" }, `油气总禀赋：${fmtNum(p.endo_mmboe, 1)} MMBOE ｜ 储层代表深度 ~${p.depth_km} km`),
+        el("div", { class: "tt-line" }, `油气总禀赋：${fmtNum(p.endo_mmboe, 1)} MMBOE ｜ 主力储层深 ~${p.depth_km} km`),
         el("div", { class: "tt-line" }, `石油 ${fmtNum(p.oil_mmbo, 1)} MMBO · 天然气 ${fmtNum(p.gas_bcfg, 1)} BCFG`)
       );
     } else if (hit.kind === "vent") {
@@ -3848,49 +4338,53 @@ const Earth3DCutawayView = {
         el("div", { class: "tt-line" }, `${v.ocean_zh} · ${v.host_rock_zh} · ${v.tectonic_zh}`),
         v.serp_evidence_tier ? el("div", { class: "tt-line", style: "color:var(--accent-bright)" }, v.serp_evidence_tier) : null
       );
-    } else if (hit.kind === "shell") {
-      const sh = hit.data;
-      setChildren(this.tooltip,
-        el("div", { class: "tt-title" }, sh.name_zh),
-        el("div", { class: "tt-line" }, `温压区间：${sh.p_range} ｜ ${sh.t_range}`),
-        el("div", { class: "tt-line", style: "color:var(--accent-bright)" }, sh.h2o_cap),
-        el("div", { class: "tt-line" }, sh.key_phases)
-      );
     }
     this.tooltip.style.display = "block";
-    this.tooltip.style.left = `${Math.min(this.w - 295, Math.max(10, mx + 14))}px`;
-    this.tooltip.style.top = `${Math.min(this.h - 130, Math.max(10, my - 10))}px`;
+    this.tooltip.style.left = `${Math.min(this.w - 300, Math.max(10, mx + 14))}px`;
+    this.tooltip.style.top = `${Math.min(this.h - 120, Math.max(10, my - 10))}px`;
   },
 
   renderInspector(hit) {
     if (!this.inspectorEl) return;
     if (!hit) {
-      const oreN = ((state.db.ore_metallogeny_ree && state.db.ore_metallogeny_ree.counts && state.db.ore_metallogeny_ree.counts.global_deposits) || 8785).toLocaleString("zh-CN");
-      const petN = ((state.db.petroleum_basins_logs && state.db.petroleum_basins_logs.counts && state.db.petroleum_basins_logs.counts.global_geologic_provinces) || 937).toLocaleString("zh-CN");
       setChildren(this.inspectorEl,
         el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap" },
           el("div", null,
-            el("strong", { style: "color:var(--accent-bright)" }, "多圈层联动导览："),
-            `已同球耦合 0–2,891 km 深部结构水剖面、${oreN} 处全球关键成矿与稀土矿床、${petN} 个含油气盆地地质省与 721 处海底热液喷口。点击球体任意要素可穿透查看并跳转对应专题库。`
+            el("strong", { style: "color:var(--accent-bright)" }, "立体三切面深度导览："),
+            "已采用三切面八分之一球阶梯剖切，将 13 组标志性深地储水相、稀土/伟晶岩/斑岩成矿带及盆地生油气窗矿物精确锚定在真实地下深度层（0.2–5,600 km），下方同步附四大专题二维深度剖面图。"
           ),
           el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
-            el("button", { type: "button", class: "ctrl-btn", style: "padding:3px 9px;font-size:.78rem", onClick: () => { state.tab = "metallogeny"; Router.syncToURL(); App.renderActiveTab(); } }, "进入 05 成矿与稀土库 →"),
-            el("button", { type: "button", class: "ctrl-btn", style: "padding:3px 9px;font-size:.78rem", onClick: () => { state.tab = "petroleum"; Router.syncToURL(); App.renderActiveTab(); } }, "进入 06 石油与盆地库 →"),
-            el("button", { type: "button", class: "ctrl-btn", style: "padding:3px 9px;font-size:.78rem", onClick: () => { state.tab = "volatiles_ml"; Router.syncToURL(); App.renderActiveTab(); } }, "查看地幔储水剖面 →")
+            el("button", { type: "button", class: "ctrl-btn", style: "padding:3px 9px;font-size:.78rem", onClick: () => { state.tab = "metallogeny_para"; Router.syncToURL(); App.renderActiveTab(); } }, "打开矿物共生网络 →"),
+            el("button", { type: "button", class: "ctrl-btn", style: "padding:3px 9px;font-size:.78rem", onClick: () => { state.tab = "petroleum_logs"; Router.syncToURL(); App.renderActiveTab(); } }, "打开 18万层测井剖面 →")
           )
         )
       );
       return;
     }
 
-    if (hit.kind === "ore") {
+    if (hit.kind === "mineral_anchor") {
+      const dm = hit.data;
+      setChildren(this.inspectorEl,
+        el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap" },
+          el("div", null,
+            el("span", { class: "badge badge-accent", style: "margin-right:6px" }, `深度锚点 ~${dm.depth_km} km`),
+            el("strong", null, dm.mineral_zh),
+            ` ｜ ${dm.tag_zh}`
+          ),
+          el("button", {
+            type: "button", class: "ctrl-btn active", style: "padding:3px 10px;font-size:.78rem",
+            onClick: () => { state.tab = dm.tab; Router.syncToURL(); App.renderActiveTab(); },
+          }, "打开对应深度专题数据 →")
+        )
+      );
+    } else if (hit.kind === "ore") {
       const d = hit.data;
       setChildren(this.inspectorEl,
         el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap" },
           el("div", null,
             el("span", { class: "badge badge-warn", style: "margin-right:6px" }, d.system_zh),
             el("strong", null, `${d.name} (${d.id})`),
-            ` ｜ ${d.country || "全球成矿带"} · ${fmtLatLon(d.lat, d.lon)} · 侵位/成矿深度 ~${d.depth_km} km ｜ 矿种：${d.commodities || "—"}${d.ree_minerals ? " ｜ 稀土矿物：" + d.ree_minerals : ""}`
+            ` ｜ ${d.country || "全球成矿带"} · 地下侵位深度 ~${d.depth_km} km ｜ 矿种：${d.commodities || "—"}${d.ree_minerals ? " ｜ 稀土矿物：" + d.ree_minerals : ""}`
           ),
           el("button", {
             type: "button", class: "ctrl-btn active", style: "padding:3px 10px;font-size:.78rem",
@@ -3898,7 +4392,7 @@ const Earth3DCutawayView = {
               if (typeof MetallogenyView !== "undefined") { MetallogenyView.subTab = "deposits"; MetallogenyView.depQuery = d.name; }
               state.tab = "metallogeny"; Router.syncToURL(); App.renderActiveTab();
             },
-          }, "在成矿与稀土大库中检索 →")
+          }, "在成矿与稀土库中检索 →")
         )
       );
     } else if (hit.kind === "petroleum") {
@@ -3908,7 +4402,7 @@ const Earth3DCutawayView = {
           el("div", null,
             el("span", { class: "badge badge-teal", style: "margin-right:6px" }, p.region_zh),
             el("strong", null, `${p.name} (#${p.code})`),
-            ` ｜ ${fmtLatLon(p.lat, p.lon)} · 主力生储盖层深 ~${p.depth_km} km ｜ 油气总禀赋 ${fmtNum(p.endo_mmboe, 1)} MMBOE（石油 ${fmtNum(p.oil_mmbo, 1)} MMBO · 天然气 ${fmtNum(p.gas_bcfg, 1)} BCFG · GOR ${fmtNum(p.gor, 0)}）`
+            ` ｜ 主力储层埋深 ~${p.depth_km} km ｜ 油气总禀赋 ${fmtNum(p.endo_mmboe, 1)} MMBOE（原油 ${fmtNum(p.oil_mmbo, 1)} MMBO · 天然气 ${fmtNum(p.gas_bcfg, 1)} BCFG）`
           ),
           el("button", {
             type: "button", class: "ctrl-btn active", style: "padding:3px 10px;font-size:.78rem",
@@ -3916,22 +4410,7 @@ const Earth3DCutawayView = {
               if (typeof PetroleumView !== "undefined") { PetroleumView.subTab = "basins"; PetroleumView.provQuery = p.name; }
               state.tab = "petroleum"; Router.syncToURL(); App.renderActiveTab();
             },
-          }, "在石油与盆地大库中打开 →")
-        )
-      );
-    } else if (hit.kind === "vent") {
-      const v = hit.data;
-      setChildren(this.inspectorEl,
-        el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap" },
-          el("div", null,
-            el("span", { class: "badge badge-accent", style: "margin-right:6px" }, v.ocean_zh),
-            el("strong", null, `${v.name} (${v.id})`),
-            ` ｜ 宿主岩：${v.host_rock_zh} · 构造：${v.tectonic_zh} · 流体样品 ${v.sample_counts.total} 条`
-          ),
-          el("button", {
-            type: "button", class: "ctrl-btn active", style: "padding:3px 10px;font-size:.78rem",
-            onClick: () => App.selectVent(v.id, false),
-          }, "同步至右侧热液档案面板 →")
+          }, "在石油与盆地库中打开 →")
         )
       );
     } else if (hit.kind === "shell") {
@@ -3940,12 +4419,12 @@ const Earth3DCutawayView = {
         el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap" },
           el("div", null,
             el("strong", { style: "color:var(--accent-bright)" }, sh.name_zh),
-            ` ｜ ${sh.p_range} · ${sh.t_range} ｜ ${sh.h2o_cap} ｜ 主导相态：${sh.key_phases}`
+            ` ｜ ${sh.p_range} · ${sh.t_range} ｜ ${sh.h2o_cap} ｜ 代表矿物：${sh.key_phases}`
           ),
           el("button", {
             type: "button", class: "ctrl-btn", style: "padding:3px 10px;font-size:.78rem",
             onClick: () => { state.tab = "volatiles_ml"; Router.syncToURL(); App.renderActiveTab(); },
-          }, "打开深地储水热力学 ML →")
+          }, "查看深地储水热力学 ML →")
         )
       );
     }
@@ -3960,8 +4439,8 @@ const Earth3DCutawayView = {
 
     c.addEventListener("wheel", ev => {
       ev.preventDefault();
-      const factor = ev.deltaY < 0 ? 1.14 : 1 / 1.14;
-      this.zoom = Math.max(0.66, Math.min(2.7, this.zoom * factor));
+      const factor = ev.deltaY < 0 ? 1.13 : 1 / 1.13;
+      this.zoom = Math.max(0.70, Math.min(2.4, this.zoom * factor));
       this.draw();
     }, { passive: false });
 
@@ -3977,9 +4456,9 @@ const Earth3DCutawayView = {
       if (this.drag) {
         const dx = mx - this.drag.x0;
         const dy = my - this.drag.y0;
-        if (Math.hypot(dx, dy) > 3) this.drag.moved = true;
-        this.yawDeg = ((this.drag.yaw0 + dx * 0.48 + 540) % 360) - 180;
-        this.pitchDeg = Math.max(-68, Math.min(72, this.drag.pitch0 + dy * 0.36));
+        if (Math.hypot(dx, dy) > 4) this.drag.moved = true;
+        this.yawDeg = ((this.drag.yaw0 + dx * 0.45 + 540) % 360) - 180;
+        this.pitchDeg = Math.max(-65, Math.min(68, this.drag.pitch0 + dy * 0.34));
         this.draw();
         return;
       }
@@ -6932,17 +7411,17 @@ function attachSVGZoomPan(svgNode, frameEl) {
 
   svgNode.addEventListener("pointerdown", ev => {
     if (ev.button !== 0) return;
-    drag = { cx: ev.clientX, cy: ev.clientY, vx: cur.x, vy: cur.y, moved: false };
-    svgNode.setPointerCapture(ev.pointerId);
+    drag = { cx: ev.clientX, cy: ev.clientY, vx: cur.x, vy: cur.y, moved: false, pointerId: ev.pointerId };
   });
 
   svgNode.addEventListener("pointermove", ev => {
     if (!drag) return;
     const dx = ev.clientX - drag.cx;
     const dy = ev.clientY - drag.cy;
-    if (Math.hypot(dx, dy) > 4) {
+    if (!drag.moved && Math.hypot(dx, dy) > 4) {
       drag.moved = true;
       svgNode.classList.add("svg-panning");
+      try { svgNode.setPointerCapture(drag.pointerId); } catch (_) {}
     }
     if (!drag.moved) return;
     const r = svgNode.getBoundingClientRect();
@@ -16844,6 +17323,7 @@ const MetallogenyView = {
   depCommodity: "ALL",
   minQuery: "",
   minRole: "ALL",
+  paragenViewMode: "star", // "star" (Zero-overlap dual-ring ego star) | "matrix" (Depth x 6-assemblage matrix)
   selectedGraphNode: "Bastnäsite-(Ce)",
   reePlotMode: "f_vs_ree", // "f_vs_ree" | "h2o_vs_ree" | "lambda_shape"
   reeQuery: "",
@@ -17035,9 +17515,7 @@ const MetallogenyView = {
               state.tab = "map";
               if (typeof MapView !== "undefined") MapView.displayMode = "3d";
               if (typeof Earth3DCutawayView !== "undefined") {
-                Earth3DCutawayView.cutCenterLon = Math.round(r[iLon]);
-                Earth3DCutawayView.yawDeg = -Math.round(r[iLon]) + 8;
-                Earth3DCutawayView.pitchDeg = Math.max(-45, Math.min(45, Math.round(r[iLat] * 0.45)));
+                Earth3DCutawayView.focusLongitude(r[iLon], r[iLat]);
               }
               Router.syncToURL();
               App.renderActiveTab();
@@ -17152,7 +17630,102 @@ const MetallogenyView = {
     return frame;
   },
 
-  /* ==================== ② 10,243 种 IMA 矿物组分、变价平衡与 66 类共生网络 ==================== */
+  /* ==================== ② 10,243 种 IMA 矿物组分、变价平衡与 66 类共生网络（零重叠双环星盘 + 深度簇矩阵） ==================== */
+  resolveMineralMetaAndPartners(targetName, pg) {
+    const nodes = pg.graph_nodes || [];
+    const edges = pg.graph_edges || [];
+    const species = pg.web_species || [];
+    const modeLabels = pg.mode_labels || {};
+
+    const nodeByName = new Map(nodes.map(n => [n.name, n]));
+    const spByName = new Map(species.map(s => [s[1], s]));
+
+    let centerMeta = nodeByName.get(targetName);
+    const spRow = spByName.get(targetName);
+    if (!centerMeta && spRow) {
+      const nmLow = String(spRow[1] || "").toLowerCase();
+      const dBand = nmLow === "ringwoodite" ? "520–660 km"
+        : (nmLow === "wadsleyite" ? "410–520 km"
+          : (nmLow === "bridgmanite" ? "660–2,891 km"
+            : (nmLow === "diamond" || nmLow === "pyrope" ? "120–250 km"
+              : ((spRow[8] || "").includes("REE") ? "2.0–7.5 km" : "1.0–10 km"))));
+      centerMeta = {
+        name: spRow[1],
+        formula: spRow[2] || "",
+        elements: spRow[3] || "",
+        roles: spRow[8] || "",
+        n_modes: (spRow[7] || []).length || 1,
+        modes: spRow[7] || [],
+        degree: 0,
+        emp_deposits: 0,
+        depth_km: dBand,
+        env_zh: nmLow === "ringwoodite" || nmLow === "wadsleyite" ? "地幔过渡带高储水尖晶石/似尖晶石相" : "地壳岩浆–热液–变质成矿带",
+      };
+    } else if (!centerMeta) {
+      centerMeta = nodes[0] || { name: targetName, formula: "", elements: "", roles: "", n_modes: 1, modes: [], depth_km: "1–10 km", env_zh: "成矿共生体系" };
+    } else if (spRow && (!centerMeta.modes || !centerMeta.modes.length)) {
+      centerMeta.modes = spRow[7] || [];
+    }
+
+    // 1. Collect precomputed canonical A-Z edges (2,400 edges across 255 core minerals)
+    let partners = edges
+      .filter(e => e[0] === centerMeta.name || e[1] === centerMeta.name)
+      .map(e => {
+        const pName = e[0] === centerMeta.name ? e[1] : e[0];
+        const pNode = nodeByName.get(pName);
+        const pSp = spByName.get(pName);
+        return {
+          partner: pName,
+          weight: Number(e[2] || 1),
+          formula: (pNode && pNode.formula) || (pSp && pSp[2]) || "—",
+          roles: (pNode && pNode.roles) || (pSp && pSp[8]) || "共生脉石/造岩相",
+          depth_km: (pNode && pNode.depth_km) || "1–10 km",
+        };
+      });
+
+    // 2. Fallback dynamic paragenetic mode & chemical co-occurrence solver so ALL 3,000 species in the table work interactively!
+    if (partners.length < 4 && spRow) {
+      const myModes = new Set(spRow[7] || []);
+      const myEls = new Set(String(spRow[3] || "").split(",").filter(Boolean));
+      const dyn = [];
+      for (const n of nodes) {
+        if (n.name === centerMeta.name) continue;
+        const nModes = n.modes || (spByName.get(n.name) ? spByName.get(n.name)[7] : []) || [];
+        let sharedM = 0;
+        for (const m of nModes) if (myModes.has(m)) sharedM++;
+        let sharedE = 0;
+        for (const elSym of String(n.elements || "").split(",")) {
+          if (elSym && elSym !== "O" && elSym !== "H" && myEls.has(elSym)) sharedE++;
+        }
+        if (sharedM > 0 || sharedE > 0) {
+          dyn.push({
+            partner: n.name,
+            weight: Number((sharedM * 2.4 + sharedE * 1.3 + Math.min(2.0, (n.degree || 1) * 0.05)).toFixed(2)),
+            formula: n.formula || "—",
+            roles: n.roles || "同阶段共生相",
+            depth_km: n.depth_km || "1–10 km",
+          });
+        }
+      }
+      dyn.sort((a, b) => b.weight - a.weight);
+      const seen = new Set(partners.map(p => p.partner));
+      for (const d of dyn) {
+        if (!seen.has(d.partner)) {
+          partners.push(d);
+          seen.add(d.partner);
+          if (partners.length >= 24) break;
+        }
+      }
+    }
+
+    partners.sort((a, b) => b.weight - a.weight);
+    const modeDescriptions = (centerMeta.modes || []).slice(0, 6).map(mc => {
+      const rawLbl = String(modeLabels[String(mc)] || "").replace(/^\s*[0-9a-zA-Z]+\s*:\s*/, "");
+      return `#${mc} ${rawLbl.slice(0, 38)}`;
+    });
+    return { centerMeta, partners, modeDescriptions };
+  },
+
   renderParagenesisSub(host, db, rootContainer) {
     const pg = db.paragenesis || {};
     const species = pg.web_species || [];
@@ -17163,7 +17736,6 @@ const MetallogenyView = {
 
     const q = (this.minQuery || "").trim().toLowerCase();
     const filteredSpecies = species.filter(sp => {
-      // [mindat_id, name, formula, elements, crystal_system, density, hardness, paragenetic_modes, roles, redox_chem]
       if (this.minRole !== "ALL" && !String(sp[8] || "").includes(this.minRole)) return false;
       if (q) {
         const hay = `${sp[1]} ${sp[2]} ${sp[3]} ${sp[4]} ${sp[8]} ${sp[9]}`.toLowerCase();
@@ -17172,84 +17744,139 @@ const MetallogenyView = {
       return true;
     });
 
-    // Ensure selectedGraphNode exists in nodes
-    if (!nodes.some(n => n.name === this.selectedGraphNode) && nodes.length) {
-      const reeDefault = nodes.find(n => String(n.roles || "").includes("REE载体")) || nodes[0];
-      this.selectedGraphNode = reeDefault.name;
+    if (!this.selectedGraphNode && nodes.length) {
+      this.selectedGraphNode = "Bastnäsite-(Ce)";
     }
 
-    const networkSvg = this.buildParagenesisNetworkSVG(nodes, edges, pal, pickedName => {
-      this.selectedGraphNode = pickedName;
+    const selectMineralAndRefresh = minName => {
+      this.selectedGraphNode = minName;
       this.render(rootContainer);
-    });
+      const cardEl = document.getElementById("paragenesis-visual-card");
+      if (cardEl) cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
 
-    // Find active node neighbors
-    const selNodeObj = nodes.find(n => n.name === this.selectedGraphNode) || {};
-    const partnerEdges = edges
-      .filter(e => e[0] === this.selectedGraphNode || e[1] === this.selectedGraphNode)
-      .map(e => ({ partner: e[0] === this.selectedGraphNode ? e[1] : e[0], weight: e[2] }))
-      .sort((a, b) => b.weight - a.weight);
+    const { centerMeta, partners, modeDescriptions } = this.resolveMineralMetaAndPartners(this.selectedGraphNode, pg);
+
+    const PRESET_HUBS = [
+      ["Bastnäsite-(Ce)", "碳酸岩稀土: Bastnäsite-(Ce)"],
+      ["Monazite-(Ce)", "富磷稀土: Monazite-(Ce)"],
+      ["Xenotime-(Y)", "重稀土: Xenotime-(Y)"],
+      ["Fluorite", "氟锁矿配体: Fluorite"],
+      ["Spodumene", "伟晶岩锂矿: Spodumene"],
+      ["Chalcopyrite", "斑岩铜金: Chalcopyrite"],
+      ["Lizardite", "蛇纹石产氢: Lizardite"],
+      ["Ringwoodite", "过渡带储水: Ringwoodite"],
+    ];
 
     const roleFilterBar = el("div", { class: "card", style: "padding:11px 14px;margin-bottom:12px" },
       el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
         el("input", {
           type: "search", class: "ctrl-input", style: "flex:1;min-width:220px",
-          placeholder: "检索 IMA 矿物英文名、化学式、元素或变价式 (如 Bastnäsite / Monazite / Fluorite / Apatite / Ce / F)…",
+          placeholder: "检索 IMA 矿物英文名、化学式、元素或变价式 (如 Bastnäsite / Monazite / Fluorite / Spodumene / Ringwoodite)…",
           value: this.minQuery,
           onInput: e => { this.minQuery = e.target.value; },
-          onKeydown: e => { if (e.key === "Enter") this.render(rootContainer); },
+          onKeydown: e => {
+            if (e.key === "Enter") {
+              this.render(rootContainer);
+            }
+          },
         }),
         el("button", { type: "button", class: "ctrl-btn active", onClick: () => this.render(rootContainer) }, "检索矿物"),
         el("button", {
           type: "button", class: "ctrl-btn",
           onClick: () => exportCSV("luca_ima_paragenesis_functional_species.csv", pg.species_columns || ["id", "name", "formula", "elements", "csystem", "density", "hardness", "modes", "roles", "redox"], filteredSpecies.map(s => [...s.slice(0, 7), (s[7] || []).join(";"), s[8], s[9]])),
-        }, `导出矿物组分共生表 CSV (${filteredSpecies.length})`)
+        }, `导出矿物共生表 CSV (${filteredSpecies.length})`)
       ),
-      el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center" },
-        el("span", { style: "font-size:.76rem;color:var(--text-muted)" }, "化学配体与成矿角色："),
+      el("div", { style: "display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-items:center" },
+        el("span", { style: "font-size:.75rem;color:var(--accent-bright);font-weight:600" }, "典型共生核心一键聚焦："),
+        ...PRESET_HUBS.map(([mKey, lbl]) => el("button", {
+          type: "button",
+          class: `ctrl-btn${this.selectedGraphNode === mKey ? " active" : ""}`,
+          style: "padding:2px 8px;font-size:.74rem",
+          onClick: () => selectMineralAndRefresh(mKey),
+        }, lbl))
+      ),
+      el("div", { style: "display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;align-items:center" },
+        el("span", { style: "font-size:.75rem;color:var(--text-muted)" }, "按配体与成矿角色高亮/筛选："),
         ...["ALL", "REE载体", "含氟配体相", "含氯配体相", "含水/羟基相", "磷酸盐载体", "碳酸盐载体", "硫化物/硫盐", "关键金属相"].map(role =>
           el("button", {
             type: "button",
             class: `ctrl-btn${this.minRole === role ? " active" : ""}`,
-            style: "padding:2px 8px;font-size:.75rem",
+            style: "padding:2px 8px;font-size:.74rem",
             onClick: () => { this.minRole = role; this.render(rootContainer); },
           }, role === "ALL" ? "全部功能矿物" : role)
         )
       )
     );
 
-    const graphSplit = el("div", { class: "chart-grid-two", style: "margin-bottom:12px" },
+    const visualSvg = this.paragenViewMode === "star"
+      ? this.buildParagenesisStarSVG(centerMeta, partners, edges, pal, selectMineralAndRefresh)
+      : this.buildDepthAssemblageMatrixSVG(pal, selectMineralAndRefresh);
+
+    const graphSplit = el("div", { id: "paragenesis-visual-card", class: "chart-grid-two", style: "margin-bottom:12px" },
       el("div", { class: "card", style: "margin:0" },
         el("div", { class: "card-head" },
-          el("h3", null, "矿物共生组合加权图谱（点击任意节点检视共生矿物簇）"),
-          el("span", { class: "badge badge-teal" }, `${nodes.length} 核心节点 · ${edges.length} 共生边`)
+          el("div", null,
+            el("h3", null, this.paragenViewMode === "star" ? `聚焦中心双环共生星盘 · ${centerMeta.name}` : "地球深度 × 六大成矿共生矿物簇矩阵 (0–660 km)"),
+            el("div", { style: "font-size:.74rem;color:var(--text-secondary);margin-top:2px" },
+              this.paragenViewMode === "star"
+                ? "内环 8 强主共生相 + 外环 14 按化学配体分区次共生相（零标签重叠 · 点击任意矿物节点即刻切换中心！）"
+                : "按表生风化 → 沉积成岩 → 斑岩热液 → 碳酸岩稀土 → 伟晶岩 → 深地幔储水六级深度排布（点击任意矿物聚焦！）"
+            )
+          ),
+          el("div", { style: "display:flex;gap:5px;flex-wrap:wrap" },
+            el("button", {
+              type: "button",
+              class: `ctrl-btn${this.paragenViewMode === "star" ? " active" : ""}`,
+              style: "padding:3px 8px;font-size:.74rem",
+              onClick: () => { this.paragenViewMode = "star"; this.render(rootContainer); },
+            }, "🎯 双环共生星盘"),
+            el("button", {
+              type: "button",
+              class: `ctrl-btn${this.paragenViewMode === "matrix" ? " active" : ""}`,
+              style: "padding:3px 8px;font-size:.74rem",
+              onClick: () => { this.paragenViewMode = "matrix"; this.render(rootContainer); },
+            }, "🧬 深度×共生簇矩阵")
+          )
         ),
-        networkSvg
+        visualSvg
       ),
       el("div", { class: "card", style: "margin:0" },
         el("div", { class: "card-head" },
-          el("h3", null, `共生中心矿物解析：${this.selectedGraphNode}`),
-          el("span", { class: "badge badge-warn" }, selNodeObj.roles || "成矿共生矿物")
+          el("h3", null, `共生中心矿物解析：${centerMeta.name}`),
+          el("span", { class: "badge badge-warn" }, `赋存深度 ${centerMeta.depth_km || "1–10 km"}`)
         ),
-        el("div", { class: "notice-box info", style: "margin:0 0 9px;font-size:.81rem" },
-          el("div", null, el("strong", null, "IMA 理想化学式："), selNodeObj.formula || "—", " ｜ ", el("strong", null, "组成元素："), selNodeObj.elements || "—"),
-          el("div", { style: "margin-top:3px" }, el("strong", null, "跨越成矿共生模式数："), `${selNodeObj.n_modes || 1} 类模式 ｜ 直接高频共生伙伴：${partnerEdges.length} 种矿物`)
+        el("div", { class: "notice-box info", style: "margin:0 0 9px;font-size:.80rem;line-height:1.56" },
+          el("div", null,
+            el("strong", null, "IMA 化学式："), el("code", null, centerMeta.formula || "—"),
+            " ｜ ", el("strong", null, "角色："), centerMeta.roles || "成矿/造岩共生相"
+          ),
+          el("div", { style: "margin-top:2px" },
+            el("strong", null, "典型地质环境与深度："), `${centerMeta.env_zh || "岩浆–热液成矿带"}（${centerMeta.depth_km || "1–10 km"}）`,
+            centerMeta.emp_deposits ? ` ｜ 全球稀土矿床实测共现 ${centerMeta.emp_deposits} 处` : ""
+          ),
+          modeDescriptions.length ? el("div", { style: "margin-top:3px;font-size:.75rem;color:var(--text-secondary)" },
+            el("strong", null, "Hazen–Morrison 共生演化阶段："), modeDescriptions.join(" ； ")
+          ) : null
         ),
-        el("div", { class: "data-table-wrap", style: "max-height:225px" },
+        el("div", { style: "font-size:.76rem;color:var(--text-muted);margin-bottom:5px;display:flex;justify-content:space-between" },
+          el("span", null, `已识别直接共生伙伴：共 ${partners.length} 种矿物（点击任意行即刻跳转为新中心）`),
+          el("span", { style: "color:var(--accent-bright)" }, "按综合共现耦合强度排序")
+        ),
+        el("div", { class: "data-table-wrap", style: "max-height:255px" },
           el("table", { class: "dark-table", style: "font-size:.75rem" },
-            el("thead", null, el("tr", null, ...["高频共生伙伴矿物", "化学式", "功能/配体标签", "共现耦合权重"].map(h => el("th", null, h)))),
-            el("tbody", null, ...partnerEdges.slice(0, 24).map(pe => {
-              const pObj = nodes.find(n => n.name === pe.partner) || {};
-              return el("tr", {
-                class: "clickable",
-                onClick: () => { this.selectedGraphNode = pe.partner; this.render(rootContainer); },
-              },
-                el("td", { style: "font-weight:700;color:var(--cat-primary)" }, pe.partner),
-                el("td", { style: "font-family:var(--font-mono);text-align:left" }, pObj.formula || "—"),
-                el("td", { style: "text-align:left" }, pObj.roles || "脉石/共生相"),
-                el("td", { style: "font-family:var(--font-mono);font-weight:700" }, fmtNum(pe.weight, 2))
-              );
-            }))
+            el("thead", null, el("tr", null, ...["高频共生伙伴矿物", "IMA 化学式", "典型深度", "配体与功能角色", "共现权重"].map(h => el("th", null, h)))),
+            el("tbody", null, ...partners.slice(0, 40).map(pe => el("tr", {
+              class: "clickable",
+              style: (this.minRole !== "ALL" && String(pe.roles).includes(this.minRole)) ? "background:var(--accent-soft)" : "",
+              onClick: () => selectMineralAndRefresh(pe.partner),
+            },
+              el("td", { style: "font-weight:700;color:var(--cat-primary);text-align:left" }, pe.partner),
+              el("td", { style: "font-family:var(--font-mono);text-align:left" }, pe.formula),
+              el("td", { style: "font-family:var(--font-mono);font-size:.71rem;color:var(--text-secondary)" }, pe.depth_km),
+              el("td", { style: "text-align:left;color:var(--cat-orange)" }, pe.roles),
+              el("td", { style: "font-family:var(--font-mono);font-weight:700" }, fmtNum(pe.weight, 2))
+            )))
           )
         )
       )
@@ -17272,22 +17899,20 @@ const MetallogenyView = {
 
     const speciesTableCard = el("div", { class: "card" },
       el("div", { class: "card-head" },
-        el("h3", null, `IMA 矿物组分、晶系物性与变价电荷平衡主表（全库归档 10,243 种，当前功能匹配 ${filteredSpecies.length.toLocaleString("zh-CN")} 种）`),
-        el("span", { class: "badge" }, "点击矿物名可在上方共生网络中聚焦")
+        el("h3", null, `IMA 矿物组分、晶系物性与变价电荷平衡主表（全库归档 10,243 种，当前筛选 ${filteredSpecies.length.toLocaleString("zh-CN")} 种 · 点击任意行均可在上方生成专属共生星盘）`),
+        el("span", { class: "badge badge-teal" }, "3,000 种全功能矿物 100% 支持点击共生联动")
       ),
       el("div", { class: "data-table-wrap", style: "max-height:380px" },
         el("table", { class: "dark-table", style: "font-size:.75rem" },
-          el("thead", null, el("tr", null, ...["矿物名称", "IMA 标准化学式", "晶系", "密度", "硬度", "共生模式码", "配体与成矿角色", "RRUFF 变价实测化学式"].map(h => el("th", null, h)))),
+          el("thead", null, el("tr", null, ...["矿物名称 (点击聚焦星盘)", "IMA 标准化学式", "晶系", "密度", "硬度", "共生模式码", "配体与成矿角色", "RRUFF 变价实测化学式"].map(h => el("th", null, h)))),
           el("tbody", null, ...filteredSpecies.slice(0, 120).map(sp => el("tr", {
-            class: "clickable",
+            class: `clickable${sp[1] === centerMeta.name ? " selected-row" : ""}`,
             onClick: () => {
-              if (nodes.some(n => n.name === sp[1])) {
-                this.selectedGraphNode = sp[1];
-                this.render(rootContainer);
-              }
+              this.paragenViewMode = "star";
+              selectMineralAndRefresh(sp[1]);
             },
           },
-            el("td", { style: "font-weight:700;color:var(--cat-primary)" }, sp[1]),
+            el("td", { style: "font-weight:700;color:var(--cat-primary);text-align:left" }, sp[1]),
             el("td", { style: "font-family:var(--font-mono);text-align:left" }, sp[2] || "—"),
             el("td", null, sp[4] || "—"),
             el("td", { style: "font-family:var(--font-mono)" }, sp[5] ?? "—"),
@@ -17303,74 +17928,189 @@ const MetallogenyView = {
     setChildren(host, roleFilterBar, graphSplit, modesCollapse, speciesTableCard);
   },
 
-  buildParagenesisNetworkSVG(nodes, edges, pal, onSelectNode) {
-    const W = 540, H = 310, cx = W / 2, cy = H / 2;
+  roleColorForMineral(rolesStr) {
+    const r = String(rolesStr || "");
+    if (r.includes("REE载体")) return "#E76F51";
+    if (r.includes("含氟") || r.includes("含氯")) return "#F7AD50";
+    if (r.includes("碳酸盐") || r.includes("磷酸盐")) return "#BFAED0";
+    if (r.includes("硫化物")) return "#D22E48";
+    if (r.includes("含水")) return "#028C94";
+    if (r.includes("关键金属")) return "#50ABAC";
+    return "#407CB0";
+  },
+
+  buildParagenesisStarSVG(centerMeta, partners, allEdges, pal, onSelectNode) {
+    const W = 580, H = 386, cx = W * 0.50, cy = H * 0.51;
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border-radius:8px` });
     svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
 
-    // Deterministic radial-shell layout grouped by primary chemical ligand role (REE, F/Cl, OH, Phosphate/Carbonate, Sulfide)
-    const subNodes = nodes.slice(0, 76);
-    const posMap = new Map();
-    const sel = this.selectedGraphNode;
+    // Subtle concentric orbital guide rings (Inner Ring = Top 8 Primary Partners, Outer Ring = 14 Functional Sector Partners)
+    const R1 = 92, R2 = 158;
+    svg.append(svgEl("circle", { cx, cy, r: R1, fill: "none", stroke: pal.grid, "stroke-dasharray": "4 4", "stroke-width": 0.9 }));
+    svg.append(svgEl("circle", { cx, cy, r: R2, fill: "none", stroke: pal.grid, "stroke-dasharray": "2 4", "stroke-width": 0.8 }));
 
-    subNodes.forEach((n, idx) => {
-      if (n.name === sel) {
-        posMap.set(n.name, { x: cx, y: cy, n });
-        return;
-      }
-      const ring = idx < 18 ? 0.34 : (idx < 44 ? 0.64 : 0.89);
-      const angle = ((idx * 137.508) * Math.PI) / 180; // Golden-angle spiral avoids label collisions!
-      posMap.set(n.name, {
-        x: cx + Math.cos(angle) * (W * 0.45 * ring),
-        y: cy + Math.sin(angle) * (H * 0.44 * ring),
-        n,
-      });
+    // Prioritize partners matching active role filter if one is selected, while keeping full ring richness
+    const ordered = this.minRole === "ALL"
+      ? partners
+      : [...partners].sort((a, b) => (String(b.roles).includes(this.minRole) ? 1 : 0) - (String(a.roles).includes(this.minRole) ? 1 : 0) || (b.weight - a.weight));
+
+    const inner8 = ordered.slice(0, 8);
+    // Group outer 14 angularly by chemical role color so similar ligand families cluster cleanly in sectors!
+    const outer14 = ordered.slice(8, 22).sort((a, b) => this.roleColorForMineral(a.roles).localeCompare(this.roleColorForMineral(b.roles)));
+
+    const posByName = new Map();
+    posByName.set(centerMeta.name, { x: cx, y: cy });
+
+    const maxW = Math.max(...ordered.map(p => p.weight), 1);
+
+    inner8.forEach((p, idx) => {
+      const ang = ((-90 + idx * (360 / Math.max(1, inner8.length))) * Math.PI) / 180;
+      posByName.set(p.partner, { x: cx + Math.cos(ang) * R1, y: cy + Math.sin(ang) * R1, ang, ring: 1, p });
+    });
+    outer14.forEach((p, idx) => {
+      // Offset outer angles by half-step so radial lines to outer ring pass cleanly between inner-ring nodes!
+      const ang = ((-76 + idx * (360 / Math.max(1, outer14.length))) * Math.PI) / 180;
+      posByName.set(p.partner, { x: cx + Math.cos(ang) * R2, y: cy + Math.sin(ang) * R2, ang, ring: 2, p });
     });
 
-    const activeNeighbors = new Set();
-    edges.forEach(([a, b, w]) => {
-      const pa = posMap.get(a), pb = posMap.get(b);
-      if (!pa || !pb) return;
-      const touchesSel = a === sel || b === sel;
-      if (touchesSel) activeNeighbors.add(a === sel ? b : a);
+    // 1. Draw ONLY top 12 cross-partner chords softly in the background (zero hairball!)
+    let chordCount = 0;
+    for (const [a, b, w] of allEdges) {
+      if (chordCount >= 12) break;
+      if (a === centerMeta.name || b === centerMeta.name) continue;
+      const pa = posByName.get(a), pb = posByName.get(b);
+      if (pa && pb && w >= 12) {
+        svg.append(svgEl("line", {
+          x1: pa.x.toFixed(1), y1: pa.y.toFixed(1), x2: pb.x.toFixed(1), y2: pb.y.toFixed(1),
+          stroke: pal.textMuted, "stroke-width": 0.75, "stroke-opacity": 0.22, "stroke-dasharray": "3 3",
+        }));
+        chordCount++;
+      }
+    }
+
+    // 2. Draw crisp weighted radial spokes from Center -> Inner 8 & Outer 14
+    for (const [nm, info] of posByName.entries()) {
+      if (nm === centerMeta.name) continue;
+      const wNorm = info.p.weight / maxW;
+      const roleMatch = this.minRole === "ALL" || String(info.p.roles).includes(this.minRole);
+      const col = this.roleColorForMineral(info.p.roles);
       svg.append(svgEl("line", {
-        x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y,
-        stroke: touchesSel ? "#F7AD50" : pal.grid,
-        "stroke-width": touchesSel ? Math.min(2.6, 0.9 + w * 0.25) : 0.6,
-        "stroke-opacity": touchesSel ? 0.92 : 0.32,
+        x1: cx, y1: cy, x2: info.x.toFixed(1), y2: info.y.toFixed(1),
+        stroke: col,
+        "stroke-width": info.ring === 1 ? (1.4 + 2.2 * wNorm).toFixed(2) : (0.85 + 1.1 * wNorm).toFixed(2),
+        "stroke-opacity": roleMatch ? (info.ring === 1 ? 0.85 : 0.52) : 0.16,
       }));
-    });
+    }
 
-    for (const [nm, info] of posMap.entries()) {
-      const roles = String(info.n.roles || "");
-      const col = roles.includes("REE载体") ? "#E76F51"
-        : (roles.includes("含氟") ? "#F7AD50"
-          : (roles.includes("磷酸盐") || roles.includes("碳酸盐") ? "#BFAED0"
-            : (roles.includes("含水") ? "#028C94" : "#407CB0")));
-      const isSel = nm === sel;
-      const isNbr = activeNeighbors.has(nm);
-      const rad = isSel ? 8.2 : (isNbr ? 5.4 : Math.min(4.8, 2.5 + Math.sqrt(info.n.degree || 1) * 0.4));
+    // 3. Draw Outer-Ring 14 Nodes with outward radial text alignment (zero collision!)
+    for (const [nm, info] of posByName.entries()) {
+      if (nm === centerMeta.name || info.ring !== 2) continue;
+      const col = this.roleColorForMineral(info.p.roles);
+      const roleMatch = this.minRole === "ALL" || String(info.p.roles).includes(this.minRole);
+      const cosA = Math.cos(info.ang);
+      const anchor = Math.abs(cosA) < 0.18 ? "middle" : (cosA > 0 ? "start" : "end");
+      const tx = info.x + (anchor === "start" ? 8 : (anchor === "end" ? -8 : 0));
+      const ty = info.y + (Math.abs(cosA) < 0.18 ? (Math.sin(info.ang) > 0 ? 13 : -8) : 3.2);
 
-      const g = svgEl("g", { style: "cursor:pointer" });
+      const g = svgEl("g", { style: "cursor:pointer", opacity: roleMatch ? "1" : "0.35" });
       g.addEventListener("click", () => onSelectNode(nm));
-      g.append(svgEl("circle", {
-        cx: info.x, cy: info.y, r: rad,
-        fill: col,
-        stroke: isSel ? "#ffffff" : (isNbr ? "#F7AD50" : pal.bg),
-        "stroke-width": isSel ? 2.2 : 1.0,
-      }));
-      if (isSel || isNbr || rad >= 4.3) {
-        g.append(svgEl("text", {
-          x: info.x, y: info.y - rad - 3,
-          "text-anchor": "middle",
-          fill: isSel ? pal.accent : pal.text,
-          "font-size": isSel ? 10.2 : 8.4,
-          "font-weight": isSel || isNbr ? 700 : 500,
-        }, nm.slice(0, 18)));
-      }
-      g.append(svgEl("title", null, `${nm} (${info.n.formula || ""}) | ${roles || "共生矿物"}`));
+      g.append(svgEl("circle", { cx: info.x.toFixed(1), cy: info.y.toFixed(1), r: 4.8, fill: col, stroke: pal.bg, "stroke-width": 1.1 }));
+      g.append(svgEl("text", { x: tx.toFixed(1), y: ty.toFixed(1), "text-anchor": anchor, fill: pal.text, "font-size": 8.8, "font-weight": 600 }, nm.slice(0, 19)));
+      g.append(svgEl("title", null, `点击切换中心 → ${nm} (${info.p.formula}) | 深度 ${info.p.depth_km} | ${info.p.roles} | 共现权重 ${info.p.weight}`));
       svg.append(g);
     }
+
+    // 4. Draw Inner-Ring 8 Primary Partner Nodes with crisp pill badges!
+    for (const [nm, info] of posByName.entries()) {
+      if (nm === centerMeta.name || info.ring !== 1) continue;
+      const col = this.roleColorForMineral(info.p.roles);
+      const roleMatch = this.minRole === "ALL" || String(info.p.roles).includes(this.minRole);
+      const lbl = nm.slice(0, 16);
+      const pillW = Math.max(58, lbl.length * 5.6 + 12);
+
+      const g = svgEl("g", { style: "cursor:pointer", opacity: roleMatch ? "1" : "0.38" });
+      g.addEventListener("click", () => onSelectNode(nm));
+      g.append(svgEl("circle", { cx: info.x.toFixed(1), cy: info.y.toFixed(1), r: 6.8, fill: col, stroke: "#ffffff", "stroke-width": 1.5 }));
+      g.append(svgEl("rect", {
+        x: (info.x - pillW / 2).toFixed(1), y: (info.y + 9).toFixed(1),
+        width: pillW, height: 15, rx: 4,
+        fill: pal.isLight ? "rgba(255,255,255,0.92)" : "rgba(7,19,32,0.88)",
+        stroke: col, "stroke-width": 0.85,
+      }));
+      g.append(svgEl("text", { x: info.x.toFixed(1), y: (info.y + 19.5).toFixed(1), "text-anchor": "middle", fill: pal.text, "font-size": 8.7, "font-weight": 700 }, lbl));
+      g.append(svgEl("title", null, `点击切换中心 → ${nm} (${info.p.formula}) | 主共生伙伴 | 深度 ${info.p.depth_km} | 共现权重 ${info.p.weight}`));
+      svg.append(g);
+    }
+
+    // 5. Draw Center Focal Mineral Hub on top
+    const cCol = this.roleColorForMineral(centerMeta.roles);
+    svg.append(svgEl("circle", { cx, cy, r: 24, fill: cCol, "fill-opacity": 0.22 }));
+    svg.append(svgEl("circle", { cx, cy, r: 14, fill: cCol, stroke: "#ffffff", "stroke-width": 2.2 }));
+    const cLbl = `${centerMeta.name}`;
+    const cBoxW = Math.max(96, cLbl.length * 6.2 + 16);
+    svg.append(svgEl("rect", {
+      x: cx - cBoxW / 2, y: cy - 37, width: cBoxW, height: 18, rx: 5,
+      fill: pal.isLight ? "#ffffff" : "#071626", stroke: cCol, "stroke-width": 1.4,
+    }));
+    svg.append(svgEl("text", { x: cx, y: cy - 24.5, "text-anchor": "middle", fill: pal.accent, "font-size": 9.8, "font-weight": 700 }, cLbl));
+
+    // Bottom Color Key Bar
+    const legendItems = [
+      ["#E76F51", "REE载体"], ["#F7AD50", "含氟/氯配体"], ["#BFAED0", "碳酸盐/磷酸盐"],
+      ["#D22E48", "硫化物"], ["#028C94", "含水硅酸盐"], ["#407CB0", "造岩/氧化物"],
+    ];
+    legendItems.forEach(([col, txt], i) => {
+      const lx = 16 + i * 94;
+      svg.append(svgEl("circle", { cx: lx, cy: H - 12, r: 3.8, fill: col }));
+      svg.append(svgEl("text", { x: lx + 7, y: H - 8.8, fill: pal.textMuted, "font-size": 8.4 }, txt));
+    });
+
+    const frame = el("div", { class: "svg-frame" }, svg);
+    if (typeof attachSVGZoomPan === "function") attachSVGZoomPan(svg, frame);
+    return frame;
+  },
+
+  buildDepthAssemblageMatrixSVG(pal, onSelectNode) {
+    const W = 580, H = 386, pL = 138, pR = 12, pT = 22, pB = 14;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart-svg", style: `width:100%;height:auto;background:${pal.bg};border-radius:8px` });
+    svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: pal.bg }));
+
+    const tiers = [
+      { depth: "0–0.5 km", env: "表生风化与离子吸附带", color: "#E76F51", mins: [["Kaolinite", "高岭石"], ["Halloysite", "埃洛石"], ["Rhabdophane-(Ce)", "水磷铈矿"], ["Cerianite-(Ce)", "方铈石"], ["Hematite", "赤铁矿"]] },
+      { depth: "0–4.5 km", env: "沉积盆地成岩与蒸发盐", color: "#28AE56", mins: [["Montmorillonite", "蒙脱石"], ["Illite", "伊利石"], ["Dolomite", "白云石"], ["Anhydrite", "硬石膏"], ["Baryte", "重晶石"]] },
+      { depth: "1.0–5.0 km", env: "俯冲弧斑岩与热液硫化物", color: "#D22E48", mins: [["Chalcopyrite", "黄铜矿"], ["Molybdenite", "辉钼矿"], ["Pyrite", "黄铁矿"], ["Sphalerite", "闪锌矿"], ["Titanite", "榍石"]] },
+      { depth: "2.0–6.0 km", env: "碳酸岩稀土–氟磷锁矿带", color: "#F7AD50", mins: [["Bastnäsite-(Ce)", "氟碳铈矿"], ["Parisite-(Ce)", "氟钙铈矿"], ["Fluorite", "萤石 CaF₂"], ["Fluorapatite", "氟磷灰石"], ["Fluorcalciopyrochlore", "烧绿石"]] },
+      { depth: "4.0–9.0 km", env: "高分异伟晶岩锂铍铌钽", color: "#BFAED0", mins: [["Spodumene", "锂辉石"], ["Beryl", "绿柱石"], ["Monazite-(Ce)", "独居石"], ["Xenotime-(Y)", "磷钇矿"], ["Columbite-(Fe)", "铌铁矿"]] },
+      { depth: "1–660 km", env: "蛇纹石化与地幔过渡带储水", color: "#028C94", mins: [["Lizardite", "利蛇纹石"], ["Brucite", "水镁石"], ["Forsterite", "镁橄榄石"], ["Wadsleyite", "瓦兹利石"], ["Ringwoodite", "林伍德石"]] },
+    ];
+
+    const rowH = (H - pT - pB) / tiers.length;
+    const colW = (W - pL - pR) / 5;
+
+    tiers.forEach((tr, rIdx) => {
+      const y0 = pT + rIdx * rowH;
+      svg.append(svgEl("rect", { x: 8, y: y0 + 3, width: W - 18, height: rowH - 6, rx: 6, fill: tr.color, "fill-opacity": pal.isLight ? 0.11 : 0.15, stroke: tr.color, "stroke-opacity": 0.45 }));
+      svg.append(svgEl("text", { x: 16, y: y0 + 21, fill: tr.color, "font-size": 9.6, "font-weight": 700, "font-family": "Consolas, monospace" }, tr.depth));
+      svg.append(svgEl("text", { x: 16, y: y0 + 36, fill: pal.text, "font-size": 8.6, "font-weight": 600 }, tr.env));
+
+      tr.mins.forEach(([imaName, zhName], cIdx) => {
+        const bx = pL + cIdx * colW + 3;
+        const bw = colW - 7;
+        const isSel = this.selectedGraphNode === imaName;
+        const g = svgEl("g", { style: "cursor:pointer" });
+        g.addEventListener("click", () => onSelectNode(imaName));
+        g.append(svgEl("rect", {
+          x: bx, y: y0 + 9, width: bw, height: rowH - 18, rx: 5,
+          fill: isSel ? tr.color : (pal.isLight ? "#ffffff" : "#0a1b2c"),
+          stroke: isSel ? "#ffffff" : tr.color,
+          "stroke-width": isSel ? 1.8 : 1.0,
+        }));
+        g.append(svgEl("text", { x: bx + bw / 2, y: y0 + 24, "text-anchor": "middle", fill: isSel ? "#061520" : pal.text, "font-size": 8.8, "font-weight": 700 }, zhName));
+        g.append(svgEl("text", { x: bx + bw / 2, y: y0 + 37, "text-anchor": "middle", fill: isSel ? "#061520" : pal.textMuted, "font-size": 7.4 }, imaName.slice(0, 14)));
+        g.append(svgEl("title", null, `点击查看 ${zhName} (${imaName}) 共生网络详情 | 深度带 ${tr.depth}`));
+        svg.append(g);
+      });
+    });
 
     const frame = el("div", { class: "svg-frame" }, svg);
     if (typeof attachSVGZoomPan === "function") attachSVGZoomPan(svg, frame);
@@ -17973,8 +18713,7 @@ const PetroleumView = {
                 state.tab = "map";
                 if (typeof MapView !== "undefined") MapView.displayMode = "3d";
                 if (typeof Earth3DCutawayView !== "undefined") {
-                  Earth3DCutawayView.cutCenterLon = Math.round(r[iLon]);
-                  Earth3DCutawayView.yawDeg = -Math.round(r[iLon]) + 6;
+                  Earth3DCutawayView.focusLongitude(r[iLon], r[iLat]);
                 }
                 Router.syncToURL();
                 App.renderActiveTab();

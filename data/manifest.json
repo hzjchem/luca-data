@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R10",
   "built_at": "2026-12-30",
-  "built_at_iso": "2026-12-30T02:20:50Z",
-  "build_sha256": "0bf61b24d939927445550dbeb500bdef455a88eb7f3e230441ecd9c46a3e48b4",
+  "built_at_iso": "2026-12-30T03:06:10Z",
+  "build_sha256": "1dd375099c963637db1169b600df929d671a4b3ce45078d39344d3fa520d5beb",
   "chunk_limit_bytes": 3000000,
   "boot_total_bytes": 5646380,
-  "all_total_bytes": 12701592,
+  "all_total_bytes": 12721357,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -501,14 +501,14 @@
     "ore_metallogeny_ree": {
       "tier": "lazy",
       "desc": "全球 8,785 处成矿与稀土矿床、10,243 种 IMA 矿物共生网络与 9,320 条全镧系×挥发分大库",
-      "raw_bytes": 4016479,
-      "gz_bytes": 682730,
-      "gz_sha256": "83e7529cd053ef6e9abea6c00d1cb59605b0794b2e2704e701557b47711c5dcd",
+      "raw_bytes": 4141263,
+      "gz_bytes": 702495,
+      "gz_sha256": "fd7c7b6a0c4f8fd11208f091e5a249b51a3fd6b1d13f9c5ad842b3df7a77d22c",
       "parts": [
         {
           "file": "data/ore_metallogeny_ree.json.gz.part0",
-          "bytes": 682730,
-          "sha256": "83e7529cd053ef6e9abea6c00d1cb59605b0794b2e2704e701557b47711c5dcd"
+          "bytes": 702495,
+          "sha256": "fd7c7b6a0c4f8fd11208f091e5a249b51a3fd6b1d13f9c5ad842b3df7a77d22c"
         }
       ]
     },
