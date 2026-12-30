@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R11",
   "built_at": "2026-12-30",
-  "built_at_iso": "2026-12-30T05:45:54Z",
-  "build_sha256": "b09d45ec4e196121332e89551e7c5eb63ca568a76df83e40c9bb12a102dc2cc0",
+  "built_at_iso": "2026-12-30T09:34:22Z",
+  "build_sha256": "5b6e3557d70613a48bb05c9bdafef185eeb7509cf636575a2c6e5548c2c66e91",
   "chunk_limit_bytes": 3000000,
   "boot_total_bytes": 1475960,
-  "all_total_bytes": 13639597,
+  "all_total_bytes": 13725576,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -487,14 +487,28 @@
     "multidomain_model_zoo": {
       "tier": "lazy",
       "desc": "八大地球科学场景开源框架基线 vs 物理升级专模评测总库与 68 套 2024–2026 AI4S 模型百科",
-      "raw_bytes": 69048,
-      "gz_bytes": 19325,
-      "gz_sha256": "0d2a124c51f7edd70a1d5517e521db7e50e9a4702160892bd74f07eee9d10d26",
+      "raw_bytes": 69059,
+      "gz_bytes": 19338,
+      "gz_sha256": "813dc6dd67cb2d5da93d82438e6ef4380cc95db0644bd4bdaa89679c99838533",
       "parts": [
         {
           "file": "data/multidomain_model_zoo.json.gz.part0",
-          "bytes": 19325,
-          "sha256": "0d2a124c51f7edd70a1d5517e521db7e50e9a4702160892bd74f07eee9d10d26"
+          "bytes": 19338,
+          "sha256": "813dc6dd67cb2d5da93d82438e6ef4380cc95db0644bd4bdaa89679c99838533"
+        }
+      ]
+    },
+    "model_architectures_atlas": {
+      "tier": "lazy",
+      "desc": "74 套 AI4S 与地球科学模型独立具体架构框图、精确算子方程与原文献示意图总库",
+      "raw_bytes": 214957,
+      "gz_bytes": 85966,
+      "gz_sha256": "1d04da9236fc3999bc5f1678558f9f1f8edf504fe6b87e02ef86ba796841d47e",
+      "parts": [
+        {
+          "file": "data/model_architectures_atlas.json.gz.part0",
+          "bytes": 85966,
+          "sha256": "1d04da9236fc3999bc5f1678558f9f1f8edf504fe6b87e02ef86ba796841d47e"
         }
       ]
     },
