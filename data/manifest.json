@@ -1,12 +1,12 @@
 {
   "site_name": "guasstasp's LUCA data",
-  "build_version": "2026.12.R9",
-  "built_at": "2026-12-29",
-  "built_at_iso": "2026-12-29T13:54:25Z",
-  "build_sha256": "decf949981781b28be3b3d13b43f9cbf62aadda1e60c0007a55de5f7bc5278d2",
+  "build_version": "2026.12.R10",
+  "built_at": "2026-12-30",
+  "built_at_iso": "2026-12-30T02:20:50Z",
+  "build_sha256": "0bf61b24d939927445550dbeb500bdef455a88eb7f3e230441ecd9c46a3e48b4",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 5646212,
-  "all_total_bytes": 11701939,
+  "boot_total_bytes": 5646380,
+  "all_total_bytes": 12701592,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -459,14 +459,14 @@
     "ai4s_smart_hub": {
       "tier": "boot",
       "desc": "AI4S 智能语义检索、1000 条分层随机抽样质检与 Croissant 架构总览",
-      "raw_bytes": 8522,
-      "gz_bytes": 3767,
-      "gz_sha256": "3ee3c619758bb1b1972879a585ef70c73aed7933e0e7c08b578cae17f3c41c7b",
+      "raw_bytes": 8847,
+      "gz_bytes": 3935,
+      "gz_sha256": "9ce1778bfd580c82a7136d1e873b120a20cf9c204c4f535cbaa558a53f4debd5",
       "parts": [
         {
           "file": "data/ai4s_smart_hub.json.gz.part0",
-          "bytes": 3767,
-          "sha256": "3ee3c619758bb1b1972879a585ef70c73aed7933e0e7c08b578cae17f3c41c7b"
+          "bytes": 3935,
+          "sha256": "9ce1778bfd580c82a7136d1e873b120a20cf9c204c4f535cbaa558a53f4debd5"
         }
       ]
     },
@@ -484,17 +484,59 @@
         }
       ]
     },
+    "multidomain_model_zoo": {
+      "tier": "lazy",
+      "desc": "五大地球科学场景开源框架基线 vs 领域物理升级专模评测总库",
+      "raw_bytes": 175978,
+      "gz_bytes": 13439,
+      "gz_sha256": "789fc3419e76738d36afd7abadb57d56f911af680739b169cd30f95eb2bb975d",
+      "parts": [
+        {
+          "file": "data/multidomain_model_zoo.json.gz.part0",
+          "bytes": 13439,
+          "sha256": "789fc3419e76738d36afd7abadb57d56f911af680739b169cd30f95eb2bb975d"
+        }
+      ]
+    },
+    "ore_metallogeny_ree": {
+      "tier": "lazy",
+      "desc": "全球 8,785 处成矿与稀土矿床、10,243 种 IMA 矿物共生网络与 9,320 条全镧系×挥发分大库",
+      "raw_bytes": 4016479,
+      "gz_bytes": 682730,
+      "gz_sha256": "83e7529cd053ef6e9abea6c00d1cb59605b0794b2e2704e701557b47711c5dcd",
+      "parts": [
+        {
+          "file": "data/ore_metallogeny_ree.json.gz.part0",
+          "bytes": 682730,
+          "sha256": "83e7529cd053ef6e9abea6c00d1cb59605b0794b2e2704e701557b47711c5dcd"
+        }
+      ]
+    },
+    "petroleum_basins_logs": {
+      "tier": "lazy",
+      "desc": "全球 937 个含油气盆地省、18.1 万层段多井测井岩心剖面与 3,029 条烃源岩 Rock-Eval 热解大库",
+      "raw_bytes": 1714249,
+      "gz_bytes": 302955,
+      "gz_sha256": "b14fa8f1916e5bf730286389c45ea24bfdc8bc476350a36c42c457c11a60149a",
+      "parts": [
+        {
+          "file": "data/petroleum_basins_logs.json.gz.part0",
+          "bytes": 302955,
+          "sha256": "b14fa8f1916e5bf730286389c45ea24bfdc8bc476350a36c42c457c11a60149a"
+        }
+      ]
+    },
     "croissant_metadata": {
       "tier": "lazy",
       "desc": "MLCommons Croissant 1.0 AI-Ready 数据集 JSON-LD 元数据",
-      "raw_bytes": 4051,
-      "gz_bytes": 1460,
-      "gz_sha256": "6e4cb9127162a375043f03037ccbfd683f74238541b97ae063fd18a3dd735203",
+      "raw_bytes": 5611,
+      "gz_bytes": 1821,
+      "gz_sha256": "09244d65dda696f811d8a759298102efda3391eebed23bf7d79c33a1b0e2fbed",
       "parts": [
         {
           "file": "data/croissant_metadata.json.gz.part0",
-          "bytes": 1460,
-          "sha256": "6e4cb9127162a375043f03037ccbfd683f74238541b97ae063fd18a3dd735203"
+          "bytes": 1821,
+          "sha256": "09244d65dda696f811d8a759298102efda3391eebed23bf7d79c33a1b0e2fbed"
         }
       ]
     },

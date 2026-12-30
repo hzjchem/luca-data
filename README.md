@@ -1,8 +1,8 @@
-# guasstasp's LUCA data · 行星水、深地挥发分、矿物水岩反应与生命的化学起源科研数据库 (R9.0 AI-Ready Edition)
+# guasstasp's LUCA data · 深地水循环、热液蛇纹石化、关键成矿稀土与含油气盆地多场景 AI4S 科研数据库 (R10.0 Edition)
 
 🌐 **线上公网访问（GitHub Pages）**：https://hzjchem.github.io/luca-data/
 
-本站点是一个**纯前端、无后端、遵循 MLCommons Croissant 1.0 标准且可完全离线运行**的跨尺度 AI for Science 科研数据库网站，围绕“**水如何进入一颗行星、储存在矿物晶格、驱动蛇纹石化水岩反应并孕育前生物分子**”构建。系统融合了全球海底热液空间分布、0–1000 Ma GPlates 全球板块重建、喷口流体化学与块状硫化物、地球深部矿物与熔体挥发分大库、64 种地幔/俯冲带/热液矿物三维实测晶胞（COD CIF，不含沸石）、矿物–熔体挥发分分配系数与氢晶格扩散动力学、65 种生命起源核心前生物分子化学信息学图谱（PubChem 核碱基/氨基酸/rTCA 中间体）、多体系稳定与团簇同位素、太阳系与 JWST 系外行星大气挥发分光谱基准，以及基于 `TabPFN-v2`（*Nature* 2025）、`TabICL-v2`（2026）与 `CHGNet` 三维晶体图预训练大模型的物理状态方程残差微调基准（`PhysCrystal-TabPFN★` / `Thermo-TabPFN★`）。视觉配色遵循 *Science* (2026, `10.1126/science.adt3130`) 学术色彩体系。
+本站点是一个**纯前端、无后端、遵循 MLCommons Croissant 1.0 标准且可完全离线运行**的跨圈层 AI for Science 一体化地球与行星科学数据库平台。首页提供 **2D 全球多圈层构造地图**与**交互式 3D 地球深部水含量·成矿稀土·含油气盆地圈层剖面透视仪**同屏联动，贯通六大核心板块：**01 海底热液与蛇纹石化**、**02 深地挥发分与三维晶体库**、**03 行星与 JWST 寻水**、**04 全球成矿系统与稀土–挥发分共生网络**、**05 全球含油气盆地与 18.1 万层多井测井/源岩热解**、以及 **06 多场景专模专用开源基座与物理升级 AI4S 工作台**。视觉配色遵循 *Science* (2026, `10.1126/science.adt3130`) 学术色彩体系。
 
 ## 一、数据底座、来源与许可证
 
@@ -23,6 +23,7 @@
 | Peter Bird PB2002 Plate Boundaries | 2003 (`fraxen/tectonicplates`) | 1,687 条洋中脊 / 海沟 / 转换断层矢量线 | ODC-By 1.0 | `10.1029/2001GC000252` |
 | Natural Earth Land & Bathymetry | 50m / 10m | 陆地海岸线 + 200m / 2000m / 6000m / 8000m 深海等深线 | Public Domain | `naturalearthdata.com` |
 | R9.0 跨尺度扩展与 AI4S 预训练基准层 | 2026.12.R9 | 64 种 COD 三维矿物晶胞 CIF + 34 组矿物–熔体分配系数 + 16 组氢扩散动力学 + 65 种 PubChem 前生物分子图谱 (3,799 条有机实测) + 58,940 条岩石挥发分主库 + 142,687 条同位素主库 + 9,948 张原文献表 + 129,274 唯一 DOI + 9 颗 JWST 系外大气光谱基准 + 1,000 条分层随机抽样质检审计 + Croissant 1.0 元数据 | CC-BY-NC-SA-4.0 / CC-BY-4.0 | COD / PubChem / PANGAEA / EuropePMC / Zenodo / NASA |
+| R10.0 全球成矿稀土共生库与含油气盆地测井源岩专模层 | 2026.12.R10 | **成矿与稀土板块**：8,785 处全球成矿与稀土矿床（九大成矿系统）+ 10,243 种 IMA/Mindat 矿物 × 1,976 条 RRUFF 变价平衡化学式 × 66 类 Hazen–Morrison 共生演化模式（`PrabhuLab/GeoFM`）+ 9,320 条全镧系稀土 × 挥发分（F, Cl, H₂O, CO₂, P₂O₅）全岩/矿石地球化学（含 1,147 条 F+H₂O+REE 三元共测）+ 12 组实验分配定律；**石油与盆地板块**：937 个全球地质省 + 492 个总含油气系统（TPS）评价单元（USGS DDS-60）+ 181,346 层实测多井测井剖面（SEG 2016 10 井 + 北海 Equinor Volve 14 井岩心标定 + 挪威 FORCE 2020 10 井）+ 3,029 条多盆地烃源岩 Rock-Eval 热解；**专模升级仓库**：归档 `EIS`、`GeoFM`、`SEG-2016`、`FORCE-2020`、`Volve`、`TabPFN-v2`、`CHGNet` 开源基座与六大场景物理升级模型 | CC-BY-4.0 / Public Domain / MIT | USGS ScienceBase / GeoFM / Zenodo / PANGAEA / SEG / Equinor |
 
 ## 二、目录结构
 
