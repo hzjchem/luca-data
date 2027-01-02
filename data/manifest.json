@@ -2,11 +2,11 @@
   "site_name": "guasstasp's LUCA data",
   "build_version": "2026.12.R11",
   "built_at": "2027-01-02",
-  "built_at_iso": "2027-01-02T10:38:27Z",
-  "build_sha256": "df186cb7ff7ddd872205814edb411a6937b808ae3c0a8efc060726415d9035a3",
+  "built_at_iso": "2027-01-02T11:24:38Z",
+  "build_sha256": "070a2700e147f6d11112a5ddc07e2426a9cbd3152d070b27c7824ec7cdbcf934",
   "chunk_limit_bytes": 3000000,
-  "boot_total_bytes": 1476046,
-  "all_total_bytes": 14673873,
+  "boot_total_bytes": 1476047,
+  "all_total_bytes": 14922658,
   "datasets": {
     "vents": {
       "tier": "boot",
@@ -264,13 +264,13 @@
       "tier": "boot",
       "desc": "文献 DOI 去重审计、跨对象库存口径、专利族汇总与版本日志",
       "raw_bytes": 3757,
-      "gz_bytes": 2188,
-      "gz_sha256": "778ccd950c1c0b82f22c7c3043e6e3da7f12fb94d71b2a727d715c6b7b5e27dd",
+      "gz_bytes": 2187,
+      "gz_sha256": "40bb1a3770c51b09b3ebe19b188d23b6c526910995e73f56c5ddcdf8999df71c",
       "parts": [
         {
           "file": "data/review3_audit.json.gz.part0",
-          "bytes": 2188,
-          "sha256": "778ccd950c1c0b82f22c7c3043e6e3da7f12fb94d71b2a727d715c6b7b5e27dd"
+          "bytes": 2187,
+          "sha256": "40bb1a3770c51b09b3ebe19b188d23b6c526910995e73f56c5ddcdf8999df71c"
         }
       ]
     },
@@ -278,41 +278,41 @@
       "tier": "boot",
       "desc": "全球海陆一体化大数据库（Gard 2019 海洋 3,298 + 陆地 22,813 超基性岩 + 溶解 Ni 产氢 + Galápagos Fe + 阿曼/亚平宁/USGS MINER + 跨区块海陆 ML 基准）",
       "raw_bytes": 436942,
-      "gz_bytes": 46528,
-      "gz_sha256": "93a0ee99818ca180306b80db0eccd3c63c131fc5844b94906e4d9684b105dc89",
+      "gz_bytes": 46530,
+      "gz_sha256": "e68c9115094c3ce6f628ed55c50c7d5bac131f4bd2981f8330b7063cd0eaa117",
       "parts": [
         {
           "file": "data/global_marine_terrestrial.json.gz.part0",
-          "bytes": 46528,
-          "sha256": "93a0ee99818ca180306b80db0eccd3c63c131fc5844b94906e4d9684b105dc89"
+          "bytes": 46530,
+          "sha256": "e68c9115094c3ce6f628ed55c50c7d5bac131f4bd2981f8330b7063cd0eaa117"
         }
       ]
     },
     "literature_screened": {
       "tier": "lazy",
       "desc": "OpenAlex 自动文献筛查库（含 2024–2026 新文献与 LUCA 专题）",
-      "raw_bytes": 3481832,
-      "gz_bytes": 989678,
-      "gz_sha256": "346616f08623dfc1db422bb964f7cf12aebc21728c993a1febe768620e3f349e",
+      "raw_bytes": 4213787,
+      "gz_bytes": 1224727,
+      "gz_sha256": "d8994f2875de2844e8447a1ac9b12d4a857152aba453dce3bb0c8f890086d820",
       "parts": [
         {
           "file": "data/literature_screened.json.gz.part0",
-          "bytes": 989678,
-          "sha256": "346616f08623dfc1db422bb964f7cf12aebc21728c993a1febe768620e3f349e"
+          "bytes": 1224727,
+          "sha256": "d8994f2875de2844e8447a1ac9b12d4a857152aba453dce3bb0c8f890086d820"
         }
       ]
     },
     "patents": {
       "tier": "lazy",
       "desc": "蛇纹石化、地质氢与热液技术公开专利库（Google Patents 原件核验）",
-      "raw_bytes": 1078367,
-      "gz_bytes": 167639,
-      "gz_sha256": "6d61e7ba4edcd6876ca7cf77191f98f1892c969eb46ab84e85265770f739a193",
+      "raw_bytes": 1092405,
+      "gz_bytes": 171472,
+      "gz_sha256": "34f17a634f78abd49a276905f56331cff6a4eccc893530d03497967b49f8bc01",
       "parts": [
         {
           "file": "data/patents.json.gz.part0",
-          "bytes": 167639,
-          "sha256": "6d61e7ba4edcd6876ca7cf77191f98f1892c969eb46ab84e85265770f739a193"
+          "bytes": 171472,
+          "sha256": "34f17a634f78abd49a276905f56331cff6a4eccc893530d03497967b49f8bc01"
         }
       ]
     },
@@ -403,14 +403,14 @@
     "earth_volatiles": {
       "tier": "lazy",
       "desc": "地球与行星挥发分（H/F/N/C/S/P）、126 种三维矿物晶胞 (MACE-MP-0 + CHGNet)、火星 CRISM 光谱、系外复合参数表与同位素库",
-      "raw_bytes": 9326060,
-      "gz_bytes": 1084926,
-      "gz_sha256": "f94d12cb88df5da3b00e40b2dc028fa38a520f6c7af5fafc16b8ed3aa43bae91",
+      "raw_bytes": 9340098,
+      "gz_bytes": 1089488,
+      "gz_sha256": "8083cefadeb5fa8e951a04fdf11938d479d73652923ff112d057a556b56523ec",
       "parts": [
         {
           "file": "data/earth_volatiles.json.gz.part0",
-          "bytes": 1084926,
-          "sha256": "f94d12cb88df5da3b00e40b2dc028fa38a520f6c7af5fafc16b8ed3aa43bae91"
+          "bytes": 1089488,
+          "sha256": "8083cefadeb5fa8e951a04fdf11938d479d73652923ff112d057a556b56523ec"
         }
       ]
     },
@@ -431,14 +431,14 @@
     "lit_extracted_tables": {
       "tier": "lazy",
       "desc": "LUCA-Data 原文献逐表实测数据抽取库（保留原表列名与原值写法）",
-      "raw_bytes": 18243761,
-      "gz_bytes": 2316271,
-      "gz_sha256": "7cae70c7329f3cd0a602491cdf8ebda36bd4134c791668c4f7c7d43f81463a98",
+      "raw_bytes": 18244838,
+      "gz_bytes": 2316793,
+      "gz_sha256": "b6b2ecac8697f6f821e919d8bae3331c321a4c56cdffdaf6c9b1b4bab041b559",
       "parts": [
         {
           "file": "data/lit_extracted_tables.json.gz.part0",
-          "bytes": 2316271,
-          "sha256": "7cae70c7329f3cd0a602491cdf8ebda36bd4134c791668c4f7c7d43f81463a98"
+          "bytes": 2316793,
+          "sha256": "b6b2ecac8697f6f821e919d8bae3331c321a4c56cdffdaf6c9b1b4bab041b559"
         }
       ]
     },
@@ -461,12 +461,12 @@
       "desc": "AI4S 智能语义检索、1000 条分层随机抽样质检与 Croissant 架构总览",
       "raw_bytes": 7240,
       "gz_bytes": 3848,
-      "gz_sha256": "a7ea8231118245334cd0534d4d849db802a14a604d049042044ad2fe5a20bdc9",
+      "gz_sha256": "7e3d9398971ce46c96294bb9e3b48f332769e451d0692b21ca3f6fd19a2578c1",
       "parts": [
         {
           "file": "data/ai4s_smart_hub.json.gz.part0",
           "bytes": 3848,
-          "sha256": "a7ea8231118245334cd0534d4d849db802a14a604d049042044ad2fe5a20bdc9"
+          "sha256": "7e3d9398971ce46c96294bb9e3b48f332769e451d0692b21ca3f6fd19a2578c1"
         }
       ]
     },
@@ -683,19 +683,19 @@
     "literature_12k": {
       "tier": "lazy",
       "desc": "OpenAlex + 人工精核 11,599 篇唯一 DOI 六大支柱跨学科文献总库",
-      "raw_bytes": 9955185,
-      "gz_bytes": 3169789,
-      "gz_sha256": "5c045d2e4a8fcf957db15c528122f4d9e4ad354505487d5cd0b5ce272efeaaae",
+      "raw_bytes": 9994421,
+      "gz_bytes": 3174607,
+      "gz_sha256": "ff14210c2a28d9f65496bd6d8ee4bfdfc24a5707dee72a3b2e3ca536ec03d214",
       "parts": [
         {
           "file": "data/literature_12k.json.gz.part0",
           "bytes": 3000000,
-          "sha256": "0d29188c8c54489614a8f11fe4c8672f80611768b96eae2e2475785c4c53f2ff"
+          "sha256": "7a6c264d25f99a2d3e9b86109e8246aa0f943fabe8b3662d49e7036c9d06e040"
         },
         {
           "file": "data/literature_12k.json.gz.part1",
-          "bytes": 169789,
-          "sha256": "3aa4b3cfbd6e07de077674f5011c2d35b7a0d152eed6358b37fe0776fd838749"
+          "bytes": 174607,
+          "sha256": "c54ff5490d6bd56833ae8256ea20df46d62d735883638bd96d2165f8b9827ff8"
         }
       ]
     }
